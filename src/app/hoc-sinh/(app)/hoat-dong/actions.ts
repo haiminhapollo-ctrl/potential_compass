@@ -158,3 +158,61 @@ export async function submitQuizAction(formData: FormData): Promise<void> {
   }
   redirect(`${back}#quiz`);
 }
+
+/** Luu ket qua quiz khong redirect (dung cho che do phan hoi tuc thi tung cau o QuizSection.tsx). */
+export async function saveQuizAttemptAction(input: {
+  activityId: string;
+  startedAt: string;
+  answers: Record<string, number>;
+}): Promise<{ ok: boolean }> {
+  const session = await getSession();
+  if (!session || session.role !== "student") return { ok: false };
+
+  const activityId = String(input.activityId ?? "");
+  if (!activityId) return { ok: false };
+
+  const repo = getRepository();
+  const today = todayISOVN();
+  const [activities, logs, attempts] = await Promise.all([
+    repo.listActivities(),
+    repo.listActivityLogsByStudent(session.id),
+    repo.listQuizAttempts([session.id]),
+  ]);
+
+  const activity = activities.find((a) => a.id === activityId);
+  if (!activity || activity.quiz.length === 0) return { ok: false };
+
+  const doneToday = logs.some((l) => l.activityId === activityId && l.date === today);
+  if (!doneToday) return { ok: false };
+  if (attempts.some((a) => a.activityId === activityId && a.date === today)) {
+    return { ok: true };
+  }
+
+  const chosen = new Map<string, number>();
+  for (const q of activity.quiz) {
+    const val = input.answers?.[q.id];
+    if (typeof val === "number" && Number.isInteger(val)) {
+      chosen.set(q.id, val);
+    }
+  }
+  const scored = scoreQuiz(activity.quiz, chosen);
+  if (!scored) return { ok: false };
+
+  const now = Date.now();
+  try {
+    await repo.createQuizAttempt({
+      studentId: session.id,
+      activityId,
+      date: today,
+      quizVersion: quizVersion(activity.quiz),
+      ...scored,
+      startedAt: parseOpenedAt(input.startedAt, now, 6),
+      finishedAt: new Date(now).toISOString(),
+    });
+  } catch (err) {
+    console.error("[quiz] Khong ghi duoc bai lam (co the bam nop 2 lan):", err);
+  }
+  revalidatePath(`/hoc-sinh/hoat-dong/${encodeURIComponent(activityId)}`);
+  return { ok: true };
+}
+
