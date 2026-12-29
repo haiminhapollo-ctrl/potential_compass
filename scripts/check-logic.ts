@@ -73,14 +73,19 @@ import {
   validateExplorationTask,
 } from "../src/lib/work-samples/engine";
 import {
+  countLegacyUntaggedForUser,
   createInitialAttemptDraft,
   enqueuePendingTaskAttempt,
   flushPendingTaskAttempts,
   listPendingTaskAttempts,
   loadAttemptDraft,
+  loadDebriefCache,
   saveAttemptDraft,
+  saveDebriefCache,
   type StorageLike,
 } from "../src/lib/work-samples/offline-storage";
+import { toPublicExplorationTask } from "../src/lib/work-samples/contracts";
+import { buildWidgetsForTask } from "../src/lib/work-samples/widgets";
 import { isWorkSamplesEnabled } from "../src/lib/work-samples/feature-flag";
 import { taskAttemptSchema, type ExplorationTask, type TaskAttempt, type TaskStep } from "../src/lib/work-samples/types";
 
@@ -1379,16 +1384,21 @@ async function workSampleChecks() {
     taskVersion: PILOT_RAIN_LOG_TASK.version,
   });
   draftA.stepResponses = { step_1_faulty_day: "d4" };
-  assert(saveAttemptDraft(draftA, mockStorage), "luu nhap TaskAttempt vao localStorage thanh cong");
+  assert(saveAttemptDraft(draftA, "HS9A01", mockStorage), "luu nhap TaskAttempt theo studentCode thanh cong");
   assert(
-    loadAttemptDraft("student-a", PILOT_RAIN_LOG_TASK.id, PILOT_RAIN_LOG_TASK.version, mockStorage)?.stepResponses
+    loadAttemptDraft("hs9a01", PILOT_RAIN_LOG_TASK.id, PILOT_RAIN_LOG_TASK.version, mockStorage)?.stepResponses
       .step_1_faulty_day === "d4",
-    "doc lai dung nhap cua student-a"
+    "doc lai dung nhap cua hs9a01 (khong phan biet hoa/thuong)"
   );
   assert(
-    loadAttemptDraft("student-b", PILOT_RAIN_LOG_TASK.id, PILOT_RAIN_LOG_TASK.version, mockStorage) === null,
-    "nhap localStorage tach biet theo userId (student-b khong thay bai cua student-a)"
+    loadAttemptDraft("HS9A02", PILOT_RAIN_LOG_TASK.id, PILOT_RAIN_LOG_TASK.version, mockStorage) === null,
+    "nhap localStorage tach biet theo studentCode (HS9A02 khong thay bai cua HS9A01)"
   );
+
+  // Legacy v2 untagged queue bi cach ly, khong tu dong day cho hoc sinh moi
+  mockStorage.setItem("pc_ws_pending_v2:student-a", JSON.stringify([{ attemptId: "old" }]));
+  assert(countLegacyUntaggedForUser("student-a", mockStorage) === 1, "phat hien ban ghi legacy chua gan studentCode");
+  assert(listPendingTaskAttempts("HS9A01", mockStorage).length === 0, "ban ghi legacy khong bi tron vao hang doi v3 cua HS9A01");
 
   const completedOfflineA: TaskAttempt = { ...baseCompletedAttempt, attemptId: draftA.attemptId, userId: "student-a" };
   const secondOfflineA: TaskAttempt = {
@@ -1396,19 +1406,31 @@ async function workSampleChecks() {
     attemptId: "33333333-3333-4333-8333-333333333333",
     userId: "student-a",
   };
-  enqueuePendingTaskAttempt(completedOfflineA, mockStorage);
-  enqueuePendingTaskAttempt(secondOfflineA, mockStorage);
+  const rejectedOfflineA: TaskAttempt = {
+    ...baseCompletedAttempt,
+    attemptId: "44444444-4444-4444-8444-444444444444",
+    userId: "student-a",
+  };
+  enqueuePendingTaskAttempt(completedOfflineA, "HS9A01", mockStorage);
+  enqueuePendingTaskAttempt(secondOfflineA, "HS9A01", mockStorage);
+  enqueuePendingTaskAttempt(rejectedOfflineA, "HS9A01", mockStorage);
   assert(
-    loadAttemptDraft("student-a", PILOT_RAIN_LOG_TASK.id, PILOT_RAIN_LOG_TASK.version, mockStorage) === null,
+    loadAttemptDraft("HS9A01", PILOT_RAIN_LOG_TASK.id, PILOT_RAIN_LOG_TASK.version, mockStorage) === null,
     "sau khi nop vao hang doi offline thi xoa nhap dang do"
   );
-  assert(listPendingTaskAttempts("student-a", mockStorage).length === 2, "hang doi offline co 2 attempt cho dong bo");
+  assert(listPendingTaskAttempts("HS9A01", mockStorage).length === 3, "hang doi offline co 3 attempt cho dong bo");
+  assert(listPendingTaskAttempts("HS9A02", mockStorage).length === 0, "HS9A02 khong thay hang doi cua HS9A01");
 
   const flushRes = await flushPendingTaskAttempts(
-    "student-a",
-    async (att) => {
-      if (att.attemptId === draftA.attemptId) return { ok: true, syncedAt: "2026-12-29T09:00:00Z" };
-      return { ok: false };
+    "HS9A01",
+    async (item) => {
+      if (item.attempt.attemptId === draftA.attemptId) {
+        return { ok: true, syncedAt: "2026-12-29T09:00:00Z" };
+      }
+      if (item.attempt.attemptId === rejectedOfflineA.attemptId) {
+        return { ok: false, retryable: false, error: "student_code_mismatch" };
+      }
+      return { ok: false, retryable: true };
     },
     mockStorage
   );
@@ -1416,8 +1438,55 @@ async function workSampleChecks() {
     flushRes.synced.length === 1 &&
       flushRes.synced[0]?.syncedAt === "2026-12-29T09:00:00Z" &&
       flushRes.failed.length === 1 &&
-      listPendingTaskAttempts("student-a", mockStorage).length === 1,
-    "flushPendingTaskAttempts dong bo item thanh cong, gan syncedAt va giu lai item loi de thu lai"
+      flushRes.rejected.length === 1 &&
+      listPendingTaskAttempts("HS9A01", mockStorage).length === 1,
+    "flushPendingTaskAttempts tach rieng synced, failed (giu lai) va rejected (khong gia bao thanh cong)"
+  );
+
+  // Debrief cache co lap nghiem ngat theo studentCode
+  const sampleDebrief = {
+    schemaVersion: 1 as const,
+    taskId: PILOT_RAIN_LOG_TASK.id,
+    taskVersion: PILOT_RAIN_LOG_TASK.version,
+    attemptId: draftA.attemptId,
+    studentCode: "HS9A01",
+    gateStatus: "unlocked" as const,
+    unlockedAt: "2026-12-29T10:00:00Z",
+    fetchedAt: "2026-12-29T10:01:00Z",
+    steps: [],
+    calibrationSummary: { matched: 3, partial: 0, missed: 0, pendingOpenReview: 1, total: 4 },
+    hintSignalLabel: null,
+    postTaskSummary: {
+      disconfirmationInsight: "test",
+      microNextStep: "test",
+      pathwayBridge: PILOT_RAIN_LOG_TASK.postTaskLoop.pathwayBridge,
+      parentSummarySnippet: "test",
+    },
+  };
+  assert(!saveDebriefCache("HS9A02", sampleDebrief, mockStorage), "khong cho luu debrief cua HS9A01 vao cache HS9A02");
+  assert(saveDebriefCache("hs9a01", sampleDebrief, mockStorage), "luu debrief cache cho dung HS9A01");
+  assert(
+    loadDebriefCache("HS9A01", PILOT_RAIN_LOG_TASK.id, PILOT_RAIN_LOG_TASK.version, mockStorage) !== null,
+    "doc lai debrief cache offline cho HS9A01"
+  );
+  assert(
+    loadDebriefCache("HS9A02", PILOT_RAIN_LOG_TASK.id, PILOT_RAIN_LOG_TASK.version, mockStorage) === null,
+    "HS9A02 khong doc duoc debrief cache cua HS9A01"
+  );
+
+  // DTO stripper & micro-widget purity: TUYET DOI khong lo modelAnswer / dap an
+  const widgets = buildWidgetsForTask(PILOT_RAIN_LOG_TASK);
+  const publicTask = toPublicExplorationTask(PILOT_RAIN_LOG_TASK, widgets);
+  const serializedPublic = JSON.stringify(publicTask);
+  assert(!serializedPublic.includes("modelAnswer"), "PublicExplorationTask cat sach key modelAnswer");
+  assert(!serializedPublic.includes("exactValue"), "PublicExplorationTask cat sach key exactValue");
+  assert(!serializedPublic.includes("expertReasoning"), "PublicExplorationTask cat sach key expertReasoning");
+  assert(!serializedPublic.includes("commonMistake"), "PublicExplorationTask cat sach key commonMistake");
+  assert(!serializedPublic.includes("rubricChecks"), "PublicExplorationTask cat sach key rubricChecks");
+  assert(!serializedPublic.includes("isAnswer") && !serializedPublic.includes("isFaulty"), "widget config khong chua co dap an");
+  assert(
+    publicTask.steps[0]?.widget?.widgetType === "anomaly_bar_table",
+    "step_1_faulty_day gan dung widget anomaly_bar_table tu registry"
   );
 
   assert(

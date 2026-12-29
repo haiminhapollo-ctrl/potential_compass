@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { Card } from "@/components/ui/Card";
-import type { DataBlock, ExplorationTask } from "@/lib/work-samples/types";
+import type { PublicExplorationTask } from "@/lib/work-samples/contracts";
+import type { DataBlock } from "@/lib/work-samples/types";
 
 export function WorkSampleFramingAndData({
   task,
   defaultExpanded = true,
 }: {
-  task: ExplorationTask;
+  task: PublicExplorationTask;
   defaultExpanded?: boolean;
 }) {
   const [expanded, setExpanded] = useState(defaultExpanded);

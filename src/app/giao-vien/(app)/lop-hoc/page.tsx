@@ -16,6 +16,13 @@ import {
   setCurriculumTermAction,
   setRiasecAction,
 } from "./actions";
+import { isWorkSamplesEnabled } from "@/lib/work-samples/feature-flag";
+import {
+  loadActiveExplorationTasks,
+  loadClassDebriefGates,
+  loadClassTaskAttempts,
+} from "@/lib/work-samples/loader";
+import { DebriefGateControl } from "./DebriefGateControl";
 
 const ERROR_MESSAGES: Record<string, string> = {
   duplicate_code: "Mã học sinh này đã được dùng - hãy chọn mã khác.",
@@ -35,11 +42,20 @@ export default async function ClassManagementPage({
   const activeClass = classes.find((c) => c.id === classId) ?? classes[0] ?? null;
   const students = activeClass ? await repo.listStudentsByClass(activeClass.id) : [];
   // 1 truy van cho ca lop (truoc day: 1 truy van / hoc sinh - N+1).
-  const [profileList, attempts, riasecAttempts] = await Promise.all([
-    repo.listProfilesByStudents(students.map((s) => s.id)),
-    repo.listSurveyAttempts(students.map((s) => s.id)),
-    repo.listRiasecAttempts(students.map((s) => s.id)),
-  ]);
+  const showWorkSamples = isWorkSamplesEnabled();
+  const [profileList, attempts, riasecAttempts, workSampleTasks, classTaskAttempts, classDebriefGates] =
+    await Promise.all([
+      repo.listProfilesByStudents(students.map((s) => s.id)),
+      repo.listSurveyAttempts(students.map((s) => s.id)),
+      repo.listRiasecAttempts(students.map((s) => s.id)),
+      showWorkSamples ? loadActiveExplorationTasks() : Promise.resolve([]),
+      showWorkSamples && activeClass
+        ? loadClassTaskAttempts(students.map((s) => s.id))
+        : Promise.resolve([]),
+      showWorkSamples && activeClass
+        ? loadClassDebriefGates(activeClass.id)
+        : Promise.resolve([]),
+    ]);
   const profiles = students.map((s) => profileList.find((p) => p.studentId === s.id) ?? null);
   const openWave = activeClass?.retestWave ?? null;
   const doneOpenWave = new Set(attempts.filter((a) => openWave && a.measurementWave === openWave).map((a) => a.studentId));
@@ -301,6 +317,129 @@ export default async function ClassManagementPage({
                   </table>
                 </div>
               </Card>
+
+              {showWorkSamples && workSampleTasks.length > 0 && (
+                <Card className="space-y-4">
+                  <div>
+                    <CardTitle>Trải nghiệm nghề sâu — Cổng mở đối chiếu</CardTitle>
+                    <p className="mt-1 text-sm text-ink-500">
+                      Học sinh chỉ nhận được đáp án mẫu và phần phân tích sau khi thầy cô bấm{" "}
+                      <span className="font-semibold text-ink-800">Mở đối chiếu</span> cho lớp{" "}
+                      <span className="font-semibold text-ink-800">{activeClass.name}</span>.
+                    </p>
+                  </div>
+
+                  <div className="space-y-3">
+                    {workSampleTasks.map((task) => {
+                      const gate = classDebriefGates.find((g) => g.taskId === task.id) ?? null;
+                      const taskAttempts = classTaskAttempts.filter(
+                        (a) => a.taskId === task.id && a.taskVersion === task.version
+                      );
+                      const completedIds = new Set(
+                        taskAttempts
+                          .filter((a) => a.status === "completed")
+                          .map((a) => a.userId)
+                      );
+                      const abandonedIds = new Set(
+                        taskAttempts
+                          .filter((a) => a.status === "abandoned" && !completedIds.has(a.userId))
+                          .map((a) => a.userId)
+                      );
+
+                      return (
+                        <div
+                          key={`${task.id}_v${task.version}`}
+                          className="space-y-3 rounded border border-border-passive bg-surface-page p-4"
+                        >
+                          <div className="space-y-0.5">
+                            <p className="text-sm font-semibold text-ink-900">{task.title}</p>
+                            <p className="nums text-xs text-ink-600">
+                              Bản v{task.version} · Đã nộp:{" "}
+                              <span className="font-semibold text-status-success-deep">
+                                {completedIds.size}/{students.length}
+                              </span>
+                              {abandonedIds.size > 0
+                                ? ` · Dừng giữa chừng: ${abandonedIds.size}`
+                                : ""}
+                            </p>
+                          </div>
+
+                          <DebriefGateControl
+                            classId={activeClass.id}
+                            taskId={task.id}
+                            initialUnlocked={Boolean(gate?.isUnlocked)}
+                            initialUnlockedAt={gate?.unlockedAt ?? null}
+                          />
+
+                          {students.length > 0 && (
+                            <div className="overflow-x-auto border-t border-border-passive pt-2">
+                              <table className="w-full text-left text-xs [&_tbody_tr]:border-b [&_tbody_tr]:border-border-passive [&_thead_tr]:border-b [&_thead_tr]:border-border-passive">
+                                <thead>
+                                  <tr className="font-semibold uppercase tracking-[0.04em] text-ink-500">
+                                    <th className="py-1.5 pr-2">Học sinh</th>
+                                    <th className="py-1.5 pr-2">Trạng thái</th>
+                                    <th className="py-1.5 pr-2">Thời gian</th>
+                                    <th className="py-1.5 pr-2">Gợi ý</th>
+                                    <th className="py-1.5">Cảm nhận ma sát</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {students.map((s) => {
+                                    const completed = taskAttempts.find(
+                                      (a) => a.userId === s.id && a.status === "completed"
+                                    );
+                                    const abandoned = !completed
+                                      ? taskAttempts.find(
+                                          (a) => a.userId === s.id && a.status === "abandoned"
+                                        )
+                                      : undefined;
+                                    return (
+                                      <tr key={s.id}>
+                                        <td className="py-1.5 pr-2 font-semibold text-ink-800">
+                                          {s.displayName}{" "}
+                                          <span className="nums font-normal text-ink-500">
+                                            ({s.studentCode})
+                                          </span>
+                                        </td>
+                                        <td className="py-1.5 pr-2">
+                                          {completed ? (
+                                            <span className="font-semibold text-status-success-deep">
+                                              Đã nộp
+                                            </span>
+                                          ) : abandoned ? (
+                                            <span className="font-semibold text-status-warning">
+                                              Dừng ngang
+                                            </span>
+                                          ) : (
+                                            <span className="text-ink-400">Chưa làm</span>
+                                          )}
+                                        </td>
+                                        <td className="nums py-1.5 pr-2 text-ink-600">
+                                          {completed
+                                            ? `${Math.max(1, Math.round(completed.totalActiveSec / 60))} phút`
+                                            : "—"}
+                                        </td>
+                                        <td className="nums py-1.5 pr-2 text-ink-600">
+                                          {completed ? completed.usedHintStepIds.length : "—"}
+                                        </td>
+                                        <td className="nums py-1.5 text-ink-600">
+                                          {completed?.reflection
+                                            ? `${completed.reflection.frictionTolerance}/5`
+                                            : "—"}
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </Card>
+              )}
             </>
           ) : (
             <Card>

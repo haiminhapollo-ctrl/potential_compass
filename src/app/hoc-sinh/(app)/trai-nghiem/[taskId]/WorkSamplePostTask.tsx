@@ -6,194 +6,279 @@ import { getDomain } from "@/lib/domains";
 import { Badge } from "@/components/ui/Badge";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { Card, CardTitle } from "@/components/ui/Card";
-import { evaluateScoringSignals, recommendContrastingTasks } from "@/lib/work-samples/engine";
-import type { ExplorationTask, TaskAttempt } from "@/lib/work-samples/types";
+import type {
+  DebriefComparisonPayload,
+  DebriefStatusResponse,
+  PublicExplorationTask,
+} from "@/lib/work-samples/contracts";
+import { recommendContrastingTasks } from "@/lib/work-samples/engine";
+import type { TaskAttempt } from "@/lib/work-samples/types";
+import { WorkSampleDebriefView } from "./WorkSampleDebriefView";
+
+function formatStepChoice(
+  task: PublicExplorationTask,
+  stepId: string,
+  value: unknown
+): string {
+  const step = task.steps.find((s) => s.id === stepId);
+  if (value === null || value === undefined || value === "") return "Chưa ghi";
+  if (step?.options && typeof value === "string") {
+    return step.options.find((o) => o.id === value)?.label ?? value;
+  }
+  return String(value);
+}
 
 export function WorkSamplePostTask({
+  studentCode,
   task,
   attempt,
   allTasks,
   queuedOffline,
-  onRetryFresh,
+  initialDebriefStatus,
 }: {
-  task: ExplorationTask;
+  studentCode: string;
+  task: PublicExplorationTask;
   attempt: TaskAttempt;
-  allTasks: ExplorationTask[];
+  allTasks: PublicExplorationTask[];
   queuedOffline: boolean;
-  onRetryFresh: () => void;
+  initialDebriefStatus: DebriefStatusResponse | null;
 }) {
-  const [copied, setCopied] = useState(false);
-  const signals = evaluateScoringSignals(task, attempt);
+  const [copiedAlert, setCopiedAlert] = useState(false);
+  const [copiedParent, setCopiedParent] = useState(false);
+  const [loadedDebrief, setLoadedDebrief] = useState<DebriefComparisonPayload | null>(
+    initialDebriefStatus?.ok && initialDebriefStatus.status === "unlocked"
+      ? initialDebriefStatus.debrief
+      : null
+  );
+
+  const isOfflinePending = queuedOffline || attempt.syncedAt === null;
   const frictionTolerance = attempt.reflection?.frictionTolerance ?? 3;
   const lowTolerance = frictionTolerance <= 2;
-  const contrastingActiveTasks = recommendContrastingTasks(task.domainCode, allTasks, new Set([task.id]));
+  const contrastingActiveTasks = recommendContrastingTasks(
+    task.domainCode,
+    allTasks,
+    new Set([task.id])
+  );
+
+  // Dung truc tiep "Phieu canh bao sat lo gui Truong ban" phia client tu TaskAttempt cuc bo
+  const isRainLog = task.id === "task_khoa_hoc_rain_log";
+  const faultyDayLabel = formatStepChoice(
+    task,
+    "step_1_faulty_day",
+    attempt.stepResponses["step_1_faulty_day"]
+  );
+  const totalRainRaw = attempt.stepResponses["step_2_cumulative_threshold"];
+  const totalRainLabel =
+    totalRainRaw !== null && totalRainRaw !== undefined && totalRainRaw !== ""
+      ? `${totalRainRaw} mm`
+      : "Chưa ghi";
+  const decisionLabel = formatStepChoice(
+    task,
+    "step_3_tradeoff_sjt",
+    attempt.stepResponses["step_3_tradeoff_sjt"]
+  );
+  const alertMessage = String(attempt.stepResponses["step_4_alert_msg"] ?? "").trim();
+
+  const alertCardText = [
+    `PHIẾU CẢNH BÁO SẠT LỞ GỬI TRƯỞNG BẢN`,
+    `Mã học sinh: ${studentCode}`,
+    `- Ngày nghi máy đo mưa lỗi: ${faultyDayLabel}`,
+    `- Tổng lượng mưa 3 ngày (N5–N7): ${totalRainLabel}`,
+    `- Hướng xử lý chọn: ${decisionLabel}`,
+    `- Nội dung tin báo: ${alertMessage || "(Chưa viết)"}`,
+  ].join("\n");
+
+  async function handleCopyAlert() {
+    try {
+      await navigator.clipboard.writeText(alertCardText);
+      setCopiedAlert(true);
+      setTimeout(() => setCopiedAlert(false), 3000);
+    } catch {
+      setCopiedAlert(false);
+    }
+  }
 
   async function handleCopyParentSnippet() {
     try {
       await navigator.clipboard.writeText(task.postTaskLoop.parentSummarySnippet);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 3000);
+      setCopiedParent(true);
+      setTimeout(() => setCopiedParent(false), 3000);
     } catch {
-      setCopied(false);
+      setCopiedParent(false);
     }
   }
 
   return (
-    <div className="space-y-5">
-      <Card
-        className={` p-5 ${
-          queuedOffline ? "bg-status-warning-wash" : "bg-status-success-wash"
-        }`}
-      >
-        <p
-          className={`text-xs font-semibold uppercase tracking-[0.08em] ${
-            queuedOffline ? "text-status-warning" : "text-status-success"
-          }`}
+    <div className="space-y-4">
+      {/* Bang-ron canh bao bat buoc khi chua dong bo len server: #92400E tren #FEF3C7 */}
+      {isOfflinePending ? (
+        <div
+          role="alert"
+          style={{ backgroundColor: "#FEF3C7", color: "#92400E", borderColor: "#92400E" }}
+          className="rounded border px-4 py-3 text-sm"
         >
-          {queuedOffline ? "Đã lưu trên máy (chờ có mạng)" : "Đã hoàn thành trải nghiệm nghề"}
-        </p>
-        <h2
-          className={`mt-1 text-lg font-semibold ${
-            queuedOffline ? "text-ink-900" : "text-status-success-deep"
-          }`}
+          <p className="font-semibold">Đã lưu trên máy — chưa gửi lên máy chủ</p>
+          <p className="mt-1 leading-relaxed">
+            Bài làm và phiếu bên dưới đang giữ an toàn theo mã{" "}
+            <span className="nums font-semibold">{studentCode}</span>. Khi có mạng, hệ thống sẽ tự
+            gửi lên máy chủ và cập nhật trạng thái đối chiếu.
+          </p>
+        </div>
+      ) : (
+        <div
+          role="status"
+          className="rounded border border-status-success bg-status-success-wash px-4 py-3 text-sm text-status-success-deep"
         >
-          {task.title}
-        </h2>
-        <p
-          className={`mt-1 text-sm font-semibold leading-relaxed ${
-            queuedOffline ? "text-status-warning" : "text-status-success"
-          }`}
-        >
-          {queuedOffline
-            ? "Bài làm của em đã được lưu an toàn trên trình duyệt và sẽ tự gửi lên hệ thống ngay khi có mạng lại."
-            : `Em đã đối chiếu xong ${signals.calibrationSummary.total} bước thực hành (${signals.calibrationSummary.matched} bước khớp hoàn toàn, ${signals.calibrationSummary.partial} bước khớp một phần).`}
-        </p>
+          <p className="font-semibold">Đã nộp bài lên máy chủ</p>
+          <p className="mt-0.5">
+            Bài làm của mã <span className="nums font-semibold">{studentCode}</span> đã được ghi
+            nhận. Em không thể sửa lại đáp án sau khi nộp.
+          </p>
+        </div>
+      )}
 
-        {signals.hintSignalLabel && (
-          <div className="mt-3 rounded border border-brand-600 bg-surface-card px-3.5 py-2.5">
-            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-brand-700">
-              Tín hiệu đáng chú ý
+      {/* Phieu canh bao sat lo gui Truong ban (HTML/CSS phang, dung truc tiep tu TaskAttempt cuc bo) */}
+      {isRainLog && (
+        <Card className="space-y-3 border-brand-600 p-4">
+          <div className="border-b border-border-passive pb-2.5">
+            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand-700">
+              Sản phẩm thực hành · Bản lưu tại máy
             </p>
-            <p className="mt-0.5 text-sm font-semibold text-ink-900">🌱 {signals.hintSignalLabel}</p>
-            <p className="mt-0.5 text-sm font-medium text-ink-600">
-              Em có dùng gợi ý công thức/cách làm nhưng vẫn hoàn thành tốt và thấy hứng thú với thử thách nghề.
+            <CardTitle className="mt-0.5">Phiếu cảnh báo sạt lở gửi Trưởng bản</CardTitle>
+            <p className="nums mt-0.5 text-xs text-ink-500">
+              Người lập: {studentCode} · Thời gian làm: {Math.max(1, Math.round(attempt.totalActiveSec / 60))} phút
             </p>
           </div>
-        )}
-      </Card>
 
-      {/* Chiêm nghiệm loại trừ (Disconfirmation Insight) */}
-      <Card className={`p-5 ${lowTolerance ? "border-status-error bg-status-error-wash" : ""}`}>
-        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-status-error-deep">
+          <dl className="space-y-2.5 text-sm">
+            <div className="rounded border border-border-passive bg-surface-page p-2.5">
+              <dt className="text-xs font-semibold uppercase tracking-[0.04em] text-ink-500">
+                1. Ngày nghi lỗi cảm biến
+              </dt>
+              <dd className="mt-0.5 font-semibold text-ink-900">{faultyDayLabel}</dd>
+            </div>
+            <div className="rounded border border-border-passive bg-surface-page p-2.5">
+              <dt className="text-xs font-semibold uppercase tracking-[0.04em] text-ink-500">
+                2. Tổng lượng mưa Ngày 5–7
+              </dt>
+              <dd className="nums mt-0.5 font-semibold text-ink-900">{totalRainLabel}</dd>
+            </div>
+            <div className="rounded border border-border-passive bg-surface-page p-2.5">
+              <dt className="text-xs font-semibold uppercase tracking-[0.04em] text-ink-500">
+                3. Quyết định báo tin
+              </dt>
+              <dd className="mt-0.5 text-ink-800">{decisionLabel}</dd>
+            </div>
+            <div className="rounded border border-border-passive bg-surface-card p-3">
+              <dt className="text-xs font-semibold uppercase tracking-[0.04em] text-ink-500">
+                4. Tin nhắn gửi Trưởng bản
+              </dt>
+              <dd className="mt-1 whitespace-pre-wrap font-medium leading-relaxed text-ink-900">
+                {alertMessage || "(Chưa viết tin báo)"}
+              </dd>
+            </div>
+          </dl>
+
+          <Button type="button" variant="secondary" onClick={handleCopyAlert} className="w-full">
+            {copiedAlert ? "Đã sao chép phiếu cảnh báo" : "Sao chép phiếu cảnh báo"}
+          </Button>
+        </Card>
+      )}
+
+      {/* Teacher-Gated Debrief (chi hien modelAnswer khi giao vien da mo cong cho lop) */}
+      <WorkSampleDebriefView
+        studentCode={studentCode}
+        taskId={task.id}
+        taskVersion={task.version}
+        attemptId={attempt.attemptId}
+        queuedOffline={isOfflinePending}
+        initialStatus={initialDebriefStatus}
+        initialRubricResults={attempt.rubricCheckResults}
+        onDebriefLoaded={setLoadedDebrief}
+      />
+
+      {/* Tom tat ky nang & lo trinh (HTML/CSS phang) */}
+      <Card className={`p-4 ${lowTolerance ? "border-status-warning bg-status-warning-surface" : ""}`}>
+        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-status-warning">
           {lowTolerance ? "Phát hiện loại trừ có giá trị" : "Góc nhìn tự đối chiếu"}
         </p>
-        <p className="mt-1.5 text-sm font-semibold leading-relaxed text-ink-900">
-          {task.postTaskLoop.disconfirmationInsight}
+        <p className="mt-1.5 text-sm font-medium leading-relaxed text-ink-900">
+          {loadedDebrief?.postTaskSummary.disconfirmationInsight ?? task.postTaskLoop.disconfirmationInsight}
         </p>
       </Card>
 
-      {/* Bước thử nhỏ trong tuần (Micro Next Step) */}
-      <Card className="p-5">
-        <div className="flex items-center justify-between gap-2">
-          <CardTitle>Hành động nhỏ trong tuần</CardTitle>
-          {attempt.selectedMicroNextStep && (
-            <span className="rounded-full bg-brand-100 px-2.5 py-1 text-xs font-semibold text-brand-700">
-              Đã chọn thử
-            </span>
-          )}
-        </div>
-        <p className="mt-2 text-sm font-medium leading-relaxed text-ink-800">
-          {task.postTaskLoop.microNextStep}
-        </p>
-      </Card>
-
-      {/* Cầu nối phân luồng (Pathway Bridge) */}
-      <Card className="space-y-4 p-5">
+      <Card className="space-y-4 p-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand-700">
-            Cầu nối phân luồng sau lớp 9 & THPT
+            Tóm tắt kỹ năng & Lộ trình sau lớp 9
           </p>
-          <CardTitle className="mt-0.5">Lộ trình học & việc làm tại địa phương</CardTitle>
+          <CardTitle className="mt-0.5">Kỹ năng đã thực hành trong bài</CardTitle>
         </div>
 
-        <div className="space-y-3">
-          <div className="rounded border border-border-passive bg-surface-sunken p-3.5">
-            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-600">
-              Hướng 1 · Học nghề sớm sau THCS (Hệ 9+ / Trung cấp - Cao đẳng)
-            </p>
-            {task.postTaskLoop.pathwayBridge.vocationalPath ? (
-              <p className="mt-1 text-sm font-medium leading-relaxed text-ink-900">
-                {task.postTaskLoop.pathwayBridge.vocationalPath}
-              </p>
-            ) : (
-              <p className="mt-1 text-sm font-semibold leading-relaxed text-status-error-deep">
-                Nhóm nghề này không có hệ học nghề thẳng sau lớp 9 — bắt buộc hoàn thành THPT trước.
-              </p>
-            )}
-          </div>
+        <ul className="space-y-1.5">
+          {task.postTaskLoop.pathwayBridge.keyFoundationSkills.map((skill, i) => (
+            <li
+              key={i}
+              className="rounded border border-border-passive bg-surface-sunken px-3 py-2 text-sm font-semibold text-ink-900"
+            >
+              • {skill}
+            </li>
+          ))}
+        </ul>
 
-          <div className="rounded border border-border-passive bg-surface-sunken p-3.5">
+        <div className="space-y-2.5 border-t border-border-passive pt-3">
+          <div className="rounded border border-border-passive bg-surface-page p-3">
             <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-600">
-              Hướng 2 · Học tiếp THPT → Cao đẳng / Đại học
+              Hướng 1 · Hệ nghề 9+ / Trung cấp – Cao đẳng
             </p>
-            <p className="mt-1 text-sm font-medium leading-relaxed text-ink-900">
+            <p className="mt-1 text-sm leading-relaxed text-ink-900">
+              {task.postTaskLoop.pathwayBridge.vocationalPath ??
+                "Nhóm nghề này bắt buộc học hết THPT trước."}
+            </p>
+          </div>
+          <div className="rounded border border-border-passive bg-surface-page p-3">
+            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-600">
+              Hướng 2 · THPT → Cao đẳng / Đại học
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-ink-900">
               {task.postTaskLoop.pathwayBridge.academicPath}
             </p>
           </div>
         </div>
 
-        <div>
+        <div className="border-t border-border-passive pt-3">
           <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-500">
-            Công việc thực tế ở huyện / tỉnh
+            Bước thử nhỏ trong tuần
           </p>
-          <ul className="mt-1.5 space-y-1">
-            {task.postTaskLoop.pathwayBridge.localJobExamples.map((job, i) => (
-              <li key={i} className="text-sm font-medium text-ink-800">
-                • {job}
-              </li>
-            ))}
-          </ul>
+          <p className="mt-1 text-sm leading-relaxed text-ink-800">
+            {task.postTaskLoop.microNextStep}
+          </p>
         </div>
 
-        <div>
+        <div className="border-t border-border-passive pt-3">
           <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-500">
-            Kỹ năng nền tảng cần rèn từ bây giờ
+            Đoạn tóm tắt gửi bố mẹ / thầy cô chủ nhiệm
           </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {task.postTaskLoop.pathwayBridge.keyFoundationSkills.map((skill, i) => (
-              <span
-                key={i}
-                className="rounded border border-border-passive bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-800"
-              >
-                {skill}
-              </span>
-            ))}
-          </div>
+          <blockquote className="mt-1.5 rounded border border-border-passive bg-surface-page p-3 text-sm leading-relaxed text-ink-800">
+            “{task.postTaskLoop.parentSummarySnippet}”
+          </blockquote>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={handleCopyParentSnippet}
+            className="mt-2.5 w-full"
+          >
+            {copiedParent ? "Đã sao chép gửi bố mẹ / thầy cô" : "Sao chép gửi bố mẹ / thầy cô"}
+          </Button>
         </div>
       </Card>
 
-      {/* Đoạn tóm tắt gửi phụ huynh / GVCN */}
-      <Card className="space-y-3 p-5">
+      {/* Nhom doi lap */}
+      <Card className="space-y-3 p-4">
         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-500">
-          Chia sẻ với bố mẹ hoặc thầy cô chủ nhiệm
+          So sánh với nhóm nghề đối lập
         </p>
-        <blockquote className="rounded border border-border-passive bg-surface-page p-3.5 text-sm font-medium leading-relaxed text-ink-800">
-          “{task.postTaskLoop.parentSummarySnippet}”
-        </blockquote>
-        <Button type="button" variant="secondary" onClick={handleCopyParentSnippet} className="w-full">
-          {copied ? "✓ Đã sao chép đoạn tóm tắt" : "📋 Sao chép gửi bố mẹ / thầy cô"}
-        </Button>
-      </Card>
-
-      {/* Gợi ý cặp domain ma sát đối lập */}
-      <Card className="space-y-3 p-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-500">
-          So sánh với kiểu công việc đối lập
-        </p>
-        <p className="text-sm font-medium text-ink-600">
-          Để biết mình hợp làm việc với số liệu hay hợp tương tác con người / sáng tạo hơn, hãy đối chiếu cảm giác với các nhóm đối lập sau:
-        </p>
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           {task.contrastingDomainCodes.map((code) => {
             const d = getDomain(code);
             if (!d) return null;
@@ -214,7 +299,7 @@ export function WorkSamplePostTask({
                     Thử ngay →
                   </Link>
                 ) : (
-                  <span className="text-xs font-semibold text-ink-500">Sắp mở sau bản mẫu</span>
+                  <span className="text-xs text-ink-500">Sắp mở sau bản mẫu</span>
                 )}
               </div>
             );
@@ -222,14 +307,9 @@ export function WorkSamplePostTask({
         </div>
       </Card>
 
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <LinkButton href="/hoc-sinh/trai-nghiem" variant="primary" className="flex-1">
-          Về trang Trải nghiệm nghề
-        </LinkButton>
-        <Button type="button" variant="secondary" onClick={onRetryFresh}>
-          Làm lại bài mẫu này
-        </Button>
-      </div>
+      <LinkButton href="/hoc-sinh/trai-nghiem" variant="primary" className="w-full">
+        Về trang Trải nghiệm nghề
+      </LinkButton>
     </div>
   );
 }

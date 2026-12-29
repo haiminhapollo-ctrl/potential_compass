@@ -36,8 +36,19 @@ import { SURVEY_QUESTIONS } from "../../content/survey-questions";
 import { ACTIVITIES } from "../../content/activities";
 import { RESOURCES } from "../../content/resources";
 import { EXPLORATION_TASKS } from "../../content/exploration-tasks";
-import type { ExplorationTask, NewTaskAttempt, TaskAttempt } from "../../work-samples/types";
-import { NotFoundError, type ActivityLogPatch, type Repository } from "../repository";
+import type {
+  CalibrationOutcome,
+  ExplorationTask,
+  NewTaskAttempt,
+  TaskAttempt,
+} from "../../work-samples/types";
+import type { WorkSampleDebriefGate } from "../../work-samples/contracts";
+import {
+  AttemptOwnerConflictError,
+  NotFoundError,
+  type ActivityLogPatch,
+  type Repository,
+} from "../repository";
 import { generateId, readCollection, writeCollection } from "./store";
 
 // ============================================================================
@@ -580,10 +591,24 @@ export class LocalJsonRepository implements Repository {
       .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
   }
 
+  async getTaskAttemptById(attemptId: string): Promise<TaskAttempt | null> {
+    const attempts = await readCollection<TaskAttempt>("task_attempts", []);
+    return attempts.find((a) => a.attemptId === attemptId) ?? null;
+  }
+
   async saveTaskAttempt(attempt: NewTaskAttempt): Promise<TaskAttempt> {
     const attempts = await readCollection<TaskAttempt>("task_attempts", []);
     const now = new Date().toISOString();
     const idx = attempts.findIndex((a) => a.attemptId === attempt.attemptId);
+    if (idx >= 0) {
+      const existing = attempts[idx]!;
+      if (existing.userId !== attempt.userId) {
+        throw new AttemptOwnerConflictError(attempt.attemptId);
+      }
+      if (existing.status === "completed") {
+        return existing;
+      }
+    }
     const saved: TaskAttempt = {
       ...attempt,
       syncedAt: attempt.syncedAt ?? now,
@@ -594,6 +619,66 @@ export class LocalJsonRepository implements Repository {
     else attempts.push(saved);
     await writeCollection("task_attempts", attempts);
     return saved;
+  }
+
+  async updateTaskAttemptRubric(params: {
+    attemptId: string;
+    userId: string;
+    rubricCheckResults: Record<string, Record<string, boolean>>;
+    calibrationResults: Record<string, CalibrationOutcome>;
+  }): Promise<TaskAttempt> {
+    const attempts = await readCollection<TaskAttempt>("task_attempts", []);
+    const idx = attempts.findIndex((a) => a.attemptId === params.attemptId);
+    if (idx < 0) throw new NotFoundError("task_attempt", params.attemptId);
+    const existing = attempts[idx]!;
+    if (existing.userId !== params.userId) {
+      throw new AttemptOwnerConflictError(params.attemptId);
+    }
+    const updated: TaskAttempt = {
+      ...existing,
+      rubricCheckResults: params.rubricCheckResults,
+      calibrationResults: params.calibrationResults,
+      updatedAt: new Date().toISOString(),
+    };
+    attempts[idx] = updated;
+    await writeCollection("task_attempts", attempts);
+    return updated;
+  }
+
+  // ---------- Cong mo doi chieu theo lop (Teacher-Gated Debrief) ----------
+  async getDebriefGate(classId: string, taskId: string): Promise<WorkSampleDebriefGate | null> {
+    const gates = await readCollection<WorkSampleDebriefGate>("work_sample_debrief_gates", []);
+    return gates.find((g) => g.classId === classId && g.taskId === taskId) ?? null;
+  }
+
+  async listDebriefGatesByClass(classId: string): Promise<WorkSampleDebriefGate[]> {
+    const gates = await readCollection<WorkSampleDebriefGate>("work_sample_debrief_gates", []);
+    return gates
+      .filter((g) => g.classId === classId)
+      .sort((a, b) => a.taskId.localeCompare(b.taskId));
+  }
+
+  async setDebriefGate(params: {
+    classId: string;
+    taskId: string;
+    isUnlocked: boolean;
+    unlockedBy: string;
+  }): Promise<WorkSampleDebriefGate> {
+    const gates = await readCollection<WorkSampleDebriefGate>("work_sample_debrief_gates", []);
+    const now = new Date().toISOString();
+    const record: WorkSampleDebriefGate = {
+      classId: params.classId,
+      taskId: params.taskId,
+      isUnlocked: params.isUnlocked,
+      unlockedAt: params.isUnlocked ? now : null,
+      unlockedBy: params.isUnlocked ? params.unlockedBy : null,
+      updatedAt: now,
+    };
+    const idx = gates.findIndex((g) => g.classId === params.classId && g.taskId === params.taskId);
+    if (idx >= 0) gates[idx] = record;
+    else gates.push(record);
+    await writeCollection("work_sample_debrief_gates", gates);
+    return record;
   }
 }
 

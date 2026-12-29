@@ -175,3 +175,15 @@ create policy "task_attempts_teacher_read" on task_attempts
       where c.school_id = current_teacher_school_id()
     )
   );
+
+-- ---- Cong mo doi chieu theo lop (Teacher-Gated Debrief) ---------------------
+alter table work_sample_debrief_gates enable row level security;
+
+create policy "debrief_gates_student_read_own_class"
+  on work_sample_debrief_gates for select
+  using (class_id in (select s.class_id from students s where s.id = current_student_id()));
+
+create policy "debrief_gates_teacher_school_all"
+  on work_sample_debrief_gates for all
+  using (class_id in (select c.id from class_groups c where c.school_id = current_teacher_school_id()))
+  with check (class_id in (select c.id from class_groups c where c.school_id = current_teacher_school_id()));

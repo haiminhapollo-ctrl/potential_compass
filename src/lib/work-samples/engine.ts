@@ -48,7 +48,7 @@ export interface AntiSpamCheckResult {
  * Kiem tra nguong anti-spam toi thieu truoc khi mo khoa `modelAnswer`.
  */
 export function checkAntiSpamGuard(
-  step: TaskStep,
+  step: Pick<TaskStep, "inputType" | "minChars" | "maxChars" | "minPaperConfirmSec" | "options">,
   response: StepResponseValue,
   timeSpentSec = 0
 ): AntiSpamCheckResult {
@@ -350,15 +350,17 @@ export function evaluateScoringSignals(
  * Goi y nhiem vu tiep theo theo cap ma sat doi lap (`contrastingDomainCodes`)
  * de hoc sinh so sanh cam giac tuong doi giua cac kieu lam viec.
  */
-export function recommendContrastingTasks(
+export function recommendContrastingTasks<
+  T extends Pick<ExplorationTask, "id" | "active" | "domainCode">
+>(
   currentDomain: DomainCode,
-  availableTasks: ExplorationTask[],
+  availableTasks: T[],
   completedTaskIds: Set<string> = new Set()
-): ExplorationTask[] {
+): T[] {
   const contrasting = CONTRASTING_DOMAINS[currentDomain] ?? [];
   const active = availableTasks.filter((t) => t.active && !completedTaskIds.has(t.id));
 
-  const prioritized: ExplorationTask[] = [];
+  const prioritized: T[] = [];
   for (const domain of contrasting) {
     for (const task of active) {
       if (task.domainCode === domain) prioritized.push(task);

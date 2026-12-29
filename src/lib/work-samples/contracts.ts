@@ -1,0 +1,327 @@
+import { z } from "zod";
+import type {
+  CalibrationOutcome,
+  ExplorationTask,
+  PathwayBridge,
+  RubricCheck,
+  StepInputType,
+  StepResponseValue,
+  TaskAttempt,
+  TaskStep,
+} from "./types";
+
+// ============================================================================
+// WORK SAMPLES — Phase 1 Contracts (Teacher-Gated Debrief & Widget Registry)
+// ----------------------------------------------------------------------------
+// Module THUAN (khong "server-only"), khong sua UI/types cu de giu tuong thich
+// tuyet doi truoc khi duyet Pha 1.
+//
+// Muc tieu:
+//   1) Registry `widgetType` dung chung cho 8 linh vuc (Pha 2 trien khai truoc
+//      `anomaly_bar_table` cho `task_khoa_hoc_rain_log`).
+//   2) DTO cong khai `PublicExplorationTask` LOAI BO HOAN TOAN `modelAnswer`
+//      (bao gom summary, exactValue, tolerance, expertReasoning, commonMistake,
+//      rubricChecks) khoi moi JSON / RSC / offline cache khi `is_unlocked=false`.
+//   3) Hợp đồng `DebriefComparisonPayload` chi server tra ve khi:
+//        - hoc sinh da nop xong (`status = 'completed'`), VA
+//        - cong `work_sample_debrief_gates(class_id, task_id).is_unlocked = true`
+//          (trong do `class_id` LUON tra tu ho so DB cua `session.id`).
+//   4) Hợp đồng API cho:
+//        - nop bai idempotent (kem kiem tra `studentCode` & quyen so huu `attemptId`)
+//        - kiem tra trang thai / tai doi chieu (server-gated, khong polling)
+//        - giao vien mo / khoa lai (`re-lock`) theo `(class_id, task_id)`.
+// ============================================================================
+
+// ---- 1) Micro-widget Registry dung chung cho 8 linh vuc --------------------
+
+export const WORK_SAMPLE_WIDGET_TYPES = [
+  /** Bang so lieu + bieu do cot SVG noi tuyen (<2KB) cham chon ngay bat thuong. (Pilot rain_log) */
+  "anomaly_bar_table",
+  /** May tinh / cong don co rang buoc don vi (dung lai o nhieu linh vuc). */
+  "cumulative_threshold_calc",
+  /** Checklist kiem tra linh kien / an toan theo thu tu. */
+  "safety_checklist",
+  /** Bang uoc tinh chi phi - loi nhuan don gian. */
+  "margin_estimator",
+  /** Ma tran phan loai uu tien (vd Y te / Dieu phoi). */
+  "priority_triage",
+  /** Sap xep thu tu khung hinh / quy trinh. */
+  "sequence_builder",
+  /** Bo tinh kich thuoc / mat bang don gian. */
+  "layout_measure_calc",
+  /** The xu ly tinh huong hoi thoai. */
+  "dialogue_card_picker",
+] as const;
+
+export type WorkSampleWidgetType = (typeof WORK_SAMPLE_WIDGET_TYPES)[number];
+
+export interface AnomalyBarTableSeriesItem {
+  label: string;
+  value: number;
+  unit?: string;
+  /** Chi dung de ve cot va hien ghi chu thuc dia; TUYET DOI khong gan co `isAnswer`/`isFaulty`. */
+  note?: string;
+  /** Cho phep cham de chon lam gia tri nhap cho buoc lien ket (vd step_1_faulty_day). */
+  optionId?: string;
+}
+
+export interface AnomalyBarTableWidgetConfig {
+  widgetType: "anomaly_bar_table";
+  title: string;
+  unit: string;
+  /** Nguong tham chieu ve duong ngang tren SVG (lay tu quy dinh cong khai, vd 60 mm/ngay hoac bo trong). */
+  referenceLine?: number;
+  referenceLabel?: string;
+  series: AnomalyBarTableSeriesItem[];
+  /** Lien ket toi buoc chon ngay bat thuong de cham tren cot/dong tu dong dien dap an. */
+  linkedStepId?: string;
+}
+
+export interface GenericWidgetConfig {
+  widgetType: Exclude<WorkSampleWidgetType, "anomaly_bar_table">;
+  title: string;
+  linkedStepId?: string;
+  /** Cau hinh toi thieu mo rong cho 7 linh vuc tiep theo sau khi duyet Pilot. */
+  params?: Record<string, string | number | boolean | string[]>;
+}
+
+export type WorkSampleWidgetConfig = AnomalyBarTableWidgetConfig | GenericWidgetConfig;
+
+// ---- 2) Public Task DTO (KHONG chua modelAnswer / dap an) ------------------
+
+/**
+ * Buoc gui xuong client truoc khi giao vien mo cong doi chieu.
+ * Giu lai `inputType`, `minChars`, `maxChars`, `minPaperConfirmSec`, `options`,
+ * `hint` de `checkAntiSpamGuard` chay 100% offline ma KHONG lo dap an.
+ */
+export type PublicTaskStep = Omit<TaskStep, "modelAnswer"> & {
+  widget?: WorkSampleWidgetConfig;
+};
+
+/**
+ * Ban cong khai cua `ExplorationTask` an toan de truyen qua RSC / JSON / cache.
+ * - KHONG bao gom `steps[].modelAnswer` (`summary`, `exactValue`, `tolerance`,
+ *   `expertReasoning`, `commonMistake`, `rubricChecks`).
+ * - `postTaskLoop` chi giu cac truong thong tin nghe nghiep/lo trinh khong lo dap an;
+ *   `disconfirmationInsight` co the hien sau khi nop bai vi mang tinh dinh huong,
+ *   khong phai dap an tung buoc.
+ */
+export type PublicExplorationTask = Omit<ExplorationTask, "steps"> & {
+  steps: PublicTaskStep[];
+};
+
+export function toPublicExplorationTask(
+  task: ExplorationTask,
+  widgetsByStepId?: Record<string, WorkSampleWidgetConfig>
+): PublicExplorationTask {
+  return {
+    ...task,
+    steps: task.steps.map(({ modelAnswer: _stripped, ...publicStep }) => {
+      const widget = widgetsByStepId?.[publicStep.id];
+      return widget ? { ...publicStep, widget } : publicStep;
+    }),
+  };
+}
+
+// ---- 3) Cong mo doi chieu theo lop (work_sample_debrief_gates) -------------
+
+export interface WorkSampleDebriefGate {
+  classId: string;
+  taskId: string;
+  isUnlocked: boolean;
+  unlockedAt: string | null;
+  unlockedBy: string | null;
+  updatedAt: string;
+}
+
+// ---- 4) Payload doi chieu (CHI tra ve khi server gate mo + da nop) ---------
+
+export interface DebriefStepComparison {
+  stepId: string;
+  order: number;
+  title: string;
+  inputType: StepInputType;
+  studentResponse: StepResponseValue;
+  /** Hien thi doc duoc cho hoc sinh (vd "Ngày 4", "200 mm", hoac doan tin da viet). */
+  studentResponseLabel: string;
+  /** Server tu cham cho buoc cau truc; `null` voi buoc mo (hoac chua tu cham rubric). */
+  calibrationOutcome: CalibrationOutcome | null;
+  usedHint: boolean;
+  modelAnswer: {
+    summary: string;
+    exactValueLabel?: string;
+    expertReasoning: string;
+    commonMistake: string;
+    rubricChecks?: RubricCheck[];
+  };
+}
+
+export interface DebriefComparisonPayload {
+  schemaVersion: 1;
+  taskId: string;
+  taskVersion: number;
+  attemptId: string;
+  /** Da chuan hoa (`trim().toUpperCase()`), dung de khoa cache localStorage theo dung ma HS. */
+  studentCode: string;
+  gateStatus: "unlocked";
+  unlockedAt: string;
+  fetchedAt: string;
+  steps: DebriefStepComparison[];
+  calibrationSummary: {
+    matched: number;
+    partial: number;
+    missed: number;
+    pendingOpenReview: number;
+    total: number;
+  };
+  hintSignalLabel: string | null;
+  postTaskSummary: {
+    disconfirmationInsight: string;
+    microNextStep: string;
+    pathwayBridge: PathwayBridge;
+    parentSummarySnippet: string;
+  };
+}
+
+// ---- 5) API Contract: Nop bai idempotent (POST /api/work-samples/attempts) -
+
+export const workSampleAttemptPayloadSchema = z.object({
+  attemptId: z.string().uuid(),
+  /** Bat buoc tag ma hoc sinh chuan hoa de server doi chieu voi phien dang nhap. */
+  studentCode: z.string().min(1),
+  taskId: z.string().min(1),
+  taskVersion: z.number().int().min(1),
+  status: z.enum(["abandoned", "completed"]),
+  abandonedAtStepId: z.string().nullable(),
+  abandonReason: z
+    .enum([
+      "lost_interest_or_too_hard",
+      "interrupted_or_no_time",
+      "technical_or_network_issue",
+      "did_not_understand_prompt",
+      "skipped_without_reason",
+    ])
+    .nullable(),
+  stepResponses: z.record(
+    z.string(),
+    z.union([z.string(), z.number(), z.array(z.string()), z.boolean(), z.null()])
+  ),
+  usedHintStepIds: z.array(z.string()),
+  timeSpentPerStepSec: z.record(z.string(), z.number().min(0)),
+  totalActiveSec: z.number().int().min(0),
+  /** Server se TU CHAM lai cho buoc cau truc; khong tin diem tu client. */
+  rubricCheckResults: z.record(z.string(), z.record(z.string(), z.boolean())).optional(),
+  reflection: z
+    .object({
+      frictionTolerance: z.union([
+        z.literal(1),
+        z.literal(2),
+        z.literal(3),
+        z.literal(4),
+        z.literal(5),
+      ]),
+      perceivedDifficulty: z.union([
+        z.literal(1),
+        z.literal(2),
+        z.literal(3),
+        z.literal(4),
+        z.literal(5),
+      ]),
+      wouldTryAgain: z.boolean(),
+      optionalNote: z.string().max(500).optional(),
+    })
+    .nullable(),
+  selectedMicroNextStep: z.boolean(),
+});
+
+export type WorkSampleSubmitRequest = z.infer<typeof workSampleAttemptPayloadSchema>;
+
+export type WorkSampleSubmitError =
+  | "unauthorized"
+  | "student_code_mismatch"
+  | "attempt_owner_conflict"
+  | "task_not_found"
+  | "anti_spam_rejected"
+  | "invalid_input"
+  | "server_error";
+
+export interface WorkSampleSubmitResponse {
+  ok: boolean;
+  attemptId?: string;
+  syncedAt?: string;
+  /** true khi `attemptId` da ton tai va thuoc dung hoc sinh nay (idempotent replay). */
+  alreadySubmitted?: boolean;
+  /** Trang thai cong doi chieu cua lop ngay luc nop (khong kem modelAnswer neu locked). */
+  debriefGateUnlocked?: boolean;
+  /** Chi dinh kem khi `debriefGateUnlocked === true` va `status === 'completed'`. */
+  debrief?: DebriefComparisonPayload | null;
+  error?: WorkSampleSubmitError;
+  retryable?: boolean;
+}
+
+// ---- 6) API Contract: Kiem tra trang thai / tai doi chieu (Student) --------
+// GET /api/work-samples/debrief?taskId=<id>
+// Luu y bao mat: KHONG nhan `classId` hay `studentCode` tu query param.
+// Server tu tra `student.classId` va kiem tra `completed` attempt cua `session.id`.
+
+export type DebriefStatusResponse =
+  | {
+      ok: true;
+      status: "unlocked";
+      debrief: DebriefComparisonPayload;
+    }
+  | {
+      ok: true;
+      status: "locked";
+      taskId: string;
+      message: string;
+      checkedAt: string;
+    }
+  | {
+      ok: true;
+      status: "not_submitted";
+      taskId: string;
+      message: string;
+      checkedAt: string;
+    }
+  | {
+      ok: false;
+      error: "unauthorized" | "task_not_found" | "server_error";
+    };
+
+// ---- 7) API Contract: Giao vien mo / khoa lai cong doi chieu ---------------
+// POST /api/teacher/work-samples/debrief-gate (hoac Server Action tuong duong)
+// Bat buoc `requireTeacher()` va `ownsClass(session.schoolId, classId)`.
+
+export const setDebriefGateRequestSchema = z.object({
+  classId: z.string().uuid(),
+  taskId: z.string().min(1),
+  isUnlocked: z.boolean(),
+});
+
+export type SetDebriefGateRequest = z.infer<typeof setDebriefGateRequestSchema>;
+
+export interface SetDebriefGateResponse {
+  ok: boolean;
+  gate?: WorkSampleDebriefGate;
+  error?: "unauthorized" | "forbidden_class" | "task_not_found" | "invalid_input" | "server_error";
+}
+
+// ---- 8) Client offline cache key spec (Pha 2 ap dung) ----------------------
+
+export interface LocalWorkSampleQueueItem {
+  schemaVersion: 2;
+  /** Chuan hoa `trim().toUpperCase()` giong `src/lib/offline/queue.ts`. */
+  studentCode: string;
+  attempt: TaskAttempt;
+  queuedAt: string;
+}
+
+export interface LocalDebriefCacheRecord {
+  schemaVersion: 1;
+  studentCode: string;
+  taskId: string;
+  taskVersion: number;
+  payload: DebriefComparisonPayload;
+  cachedAt: string;
+}

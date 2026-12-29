@@ -29,7 +29,13 @@ import type {
   TeacherCredentials,
   WeeklyReview,
 } from "../types";
-import type { ExplorationTask, NewTaskAttempt, TaskAttempt } from "../work-samples/types";
+import type {
+  CalibrationOutcome,
+  ExplorationTask,
+  NewTaskAttempt,
+  TaskAttempt,
+} from "../work-samples/types";
+import type { WorkSampleDebriefGate } from "../work-samples/contracts";
 
 // ============================================================================
 // REPOSITORY INTERFACE - "cong tac" duy nhat giua UI (Server Components/
@@ -162,8 +168,33 @@ export interface Repository {
   publishExplorationTaskVersion(task: ExplorationTask): Promise<ExplorationTask>;
   listTaskAttemptsByUser(userId: string): Promise<TaskAttempt[]>;
   listTaskAttemptsByUsers(userIds: string[]): Promise<TaskAttempt[]>;
-  /** Upsert theo attemptId (idempotent khi dong bo offline tu localStorage). */
+  getTaskAttemptById(attemptId: string): Promise<TaskAttempt | null>;
+  /**
+   * Upsert theo attemptId (idempotent khi dong bo offline tu localStorage).
+   * PHAI kiem tra quyen so huu (`existing.userId === attempt.userId`) va nem
+   * `AttemptOwnerConflictError` neu trung attemptId cua hoc sinh khac.
+   */
   saveTaskAttempt(attempt: NewTaskAttempt): Promise<TaskAttempt>;
+  /**
+   * Cap nhat ket qua tu cham rubric (buoc mo) sau khi giao vien mo cong doi chieu.
+   * KHONG sua `stepResponses`, `totalActiveSec` hay `status`.
+   */
+  updateTaskAttemptRubric(params: {
+    attemptId: string;
+    userId: string;
+    rubricCheckResults: Record<string, Record<string, boolean>>;
+    calibrationResults: Record<string, CalibrationOutcome>;
+  }): Promise<TaskAttempt>;
+
+  // --- Cong mo doi chieu theo lop (Teacher-Gated Debrief: class_id + task_id) ---
+  getDebriefGate(classId: string, taskId: string): Promise<WorkSampleDebriefGate | null>;
+  listDebriefGatesByClass(classId: string): Promise<WorkSampleDebriefGate[]>;
+  setDebriefGate(params: {
+    classId: string;
+    taskId: string;
+    isUnlocked: boolean;
+    unlockedBy: string;
+  }): Promise<WorkSampleDebriefGate>;
 }
 
 /** Cac truong hoc sinh duoc SUA trong ngay (khong doi ngay/hoat dong/isExtra). */
@@ -173,5 +204,12 @@ export class NotFoundError extends Error {
   constructor(entity: string, id: string) {
     super(`${entity} khong ton tai: ${id}`);
     this.name = "NotFoundError";
+  }
+}
+
+export class AttemptOwnerConflictError extends Error {
+  constructor(attemptId: string) {
+    super(`attempt_id ${attemptId} da thuoc ve hoc sinh khac`);
+    this.name = "AttemptOwnerConflictError";
   }
 }

@@ -1,18 +1,19 @@
 import "server-only";
 import { EXPLORATION_TASKS } from "@/lib/content/exploration-tasks";
 import { getRepository } from "@/lib/data";
+import { toPublicExplorationTask, type PublicExplorationTask, type WorkSampleDebriefGate } from "./contracts";
+import { buildWidgetsForTask } from "./widgets";
 import type { ExplorationTask, TaskAttempt } from "./types";
 
 // ============================================================================
 // SAFE SERVER LOADER CHO WORK SAMPLES
 // ----------------------------------------------------------------------------
-// Dam bao trang `/hoc-sinh/trai-nghiem` khong bao gio bi loi 500 ngay ca khi
-// code moi vua deploy len Vercel truoc khi kip chay SQL migration hoac seed
-// tren Supabase:
-//   - Neu bang `exploration_tasks` chua tao hoac chua seed -> fallback ve danh
-//     sach tinh `EXPLORATION_TASKS` (pilot `task_khoa_hoc_rain_log` v2).
-//   - Neu bang `task_attempts` chua tao -> tra danh sach rong, luot lam cua hoc
-//     sinh van duoc giu an toan trong `localStorage` va dong bo sau.
+// - `loadActiveExplorationTasks()` & `loadActiveExplorationTaskById()`:
+//   CHI DUNG O SERVER (cham diem, debrief, trang giao vien). KHONG truyen truc
+//   tiep xuong Client Components.
+// - `loadPublicActiveExplorationTasks()` & `loadPublicActiveExplorationTaskById()`:
+//   BO `modelAnswer` hoan toan qua `toPublicExplorationTask()` + gan widgetType
+//   cong khai. An toan 100% de gui qua RSC / JSON / offline cache.
 // ============================================================================
 
 export async function loadActiveExplorationTasks(): Promise<ExplorationTask[]> {
@@ -31,11 +32,43 @@ export async function loadActiveExplorationTaskById(taskId: string): Promise<Exp
   return tasks.find((t) => t.id === taskId) ?? null;
 }
 
+export async function loadPublicActiveExplorationTasks(): Promise<PublicExplorationTask[]> {
+  const tasks = await loadActiveExplorationTasks();
+  return tasks.map((task) => toPublicExplorationTask(task, buildWidgetsForTask(task)));
+}
+
+export async function loadPublicActiveExplorationTaskById(
+  taskId: string
+): Promise<PublicExplorationTask | null> {
+  const task = await loadActiveExplorationTaskById(taskId);
+  if (!task) return null;
+  return toPublicExplorationTask(task, buildWidgetsForTask(task));
+}
+
 export async function loadUserTaskAttempts(userId: string): Promise<TaskAttempt[]> {
   try {
     return await getRepository().listTaskAttemptsByUser(userId);
   } catch (err) {
     console.warn("[work-samples] Could not read task_attempts (returning empty list):", err);
+    return [];
+  }
+}
+
+export async function loadClassTaskAttempts(userIds: string[]): Promise<TaskAttempt[]> {
+  if (userIds.length === 0) return [];
+  try {
+    return await getRepository().listTaskAttemptsByUsers(userIds);
+  } catch (err) {
+    console.warn("[work-samples] Could not read class task_attempts (returning empty list):", err);
+    return [];
+  }
+}
+
+export async function loadClassDebriefGates(classId: string): Promise<WorkSampleDebriefGate[]> {
+  try {
+    return await getRepository().listDebriefGatesByClass(classId);
+  } catch (err) {
+    console.warn("[work-samples] Could not read debrief gates (returning empty list):", err);
     return [];
   }
 }
