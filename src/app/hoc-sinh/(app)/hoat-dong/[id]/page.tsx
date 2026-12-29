@@ -16,7 +16,10 @@ import { Button, LinkButton } from "@/components/ui/Button";
 import { LacArrow } from "@/components/ui/Motifs";
 import { ResourceList } from "@/components/student/ResourceList";
 import { ExtraActivityLinks } from "@/components/student/ExtraActivityLinks";
+import { ExplorationPathBar } from "@/components/student/ExplorationPathBar";
+import { buildExplorationPath } from "@/lib/exploration-path";
 import { ActivityFeedbackForm } from "./ActivityFeedbackForm";
+import { ActivityStepsChecklist } from "./ActivityStepsChecklist";
 import { QuizSection } from "./QuizSection";
 import { removeSavedAction, saveForLaterAction } from "../actions";
 
@@ -45,12 +48,13 @@ export default async function ActivityDetailPage({
   if (!session) redirect("/hoc-sinh/dang-nhap");
 
   const repo = getRepository();
-  const [activities, logs, saved, resources, quizAttempts] = await Promise.all([
+  const [activities, logs, saved, resources, quizAttempts, term] = await Promise.all([
     repo.listActivities(),
     repo.listActivityLogsByStudent(session.id),
     repo.listSavedActivities(session.id),
     repo.listResources(),
     repo.listQuizAttempts([session.id]),
+    getStudentTerm(session.id, repo),
   ]);
   const activity = activities.find((a) => a.id === id);
   if (!activity) notFound();
@@ -75,7 +79,7 @@ export default async function ActivityDetailPage({
   // quay lai trang bao nhieu lan cung thay dung loi phan hoi do.
   const feedback = logToday && domain ? buildActivityFeedback(logToday, domain) : null;
   const extras = feedback
-    ? pickExtraActivities(forTerm(activities, await getStudentTerm(session.id, repo)), logs, session.id, today, feedback.focusDomain)
+    ? pickExtraActivities(forTerm(activities, term), logs, session.id, today, feedback.focusDomain)
     : [];
   if (!dailyLimitReached) {
     await logRecommendationEvents(session.id, [
@@ -89,8 +93,27 @@ export default async function ActivityDetailPage({
     .sort((a, b) => (feedback?.showHelp ? DIFFICULTY_ORDER[a.difficulty] - DIFFICULTY_ORDER[b.difficulty] : 0))
     .slice(0, 2);
 
+  const pathNextAction =
+    logToday && !dailyLimitReached && extras[0]
+      ? { href: `/hoc-sinh/hoat-dong/${extras[0].id}`, label: "Bài tiếp theo" }
+      : logToday
+        ? { href: "/hoc-sinh/ho-so", label: "Xem hồ sơ" }
+        : null;
+  const pathSummary = buildExplorationPath({
+    allActivities: activities,
+    logs,
+    term,
+    studentId: session.id,
+    todayISO: today,
+    currentDomain: activity.domain,
+    nextAction: pathNextAction,
+    allowDomainJump: !dailyLimitReached,
+  });
+
   return (
     <div className="space-y-5">
+      {!feedback && <ExplorationPathBar summary={pathSummary} />}
+
       {feedback && (
         <Card className="animate-clay-rise bg-status-success-wash p-6">
           {(done === "1" || updated === "1") && (
@@ -111,6 +134,8 @@ export default async function ActivityDetailPage({
           )}
         </Card>
       )}
+
+      {feedback && <ExplorationPathBar summary={pathSummary} />}
 
       {/* Cau hoi on nhanh chi hien SAU khi em da lam xong hoat dong hom nay (de xuat A5 buoc 2). */}
       {feedback && activity.quiz.length > 0 && (
@@ -150,19 +175,12 @@ export default async function ActivityDetailPage({
         <h1 className="balance text-xl font-extrabold tracking-[-0.02em] text-ink-900">{activity.title}</h1>
         <p className="pretty mt-1.5 text-sm font-medium leading-relaxed text-ink-600">{activity.description}</p>
 
-        <ol className="mt-5 space-y-3">
-          {activity.instructions.map((step, idx) => (
-            <li key={idx} className="flex items-start gap-3 text-sm font-medium leading-relaxed text-ink-700">
-              <span
-                className="nums grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-100
-                           text-xs font-extrabold text-brand-700 shadow-clay-sm"
-              >
-                {idx + 1}
-              </span>
-              <span className="pretty pt-0.5">{step}</span>
-            </li>
-          ))}
-        </ol>
+        <ActivityStepsChecklist
+          studentId={session.id}
+          activityId={activity.id}
+          instructions={activity.instructions}
+          lastCompletedBeforeToday={lastPastLog?.date ?? null}
+        />
 
         {activity.example && (
           <div className="clay-sunken mt-5 px-4 py-3">

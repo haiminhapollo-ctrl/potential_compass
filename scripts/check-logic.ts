@@ -10,6 +10,7 @@
 import { DOMAINS } from "../src/lib/domains";
 import { SURVEY_QUESTIONS as ALL_SURVEY_QUESTIONS } from "../src/lib/content/survey-questions";
 import { CURRICULUM_TERMS, forTerm, surveyQuestionsFor, TERM_INFO } from "../src/lib/curriculum";
+import { buildExplorationPath } from "../src/lib/exploration-path";
 import { ACTIVITIES } from "../src/lib/content/activities";
 import { RESOURCES } from "../src/lib/content/resources";
 import {
@@ -945,6 +946,101 @@ console.log("\n=== 12) Phan luong sau lop 9 & noi dung theo hoc ky (11/2026) ===
   );
   const tpl = buildTemplateInsight({ studentId: "hs-tpl", term: "G9_HK2", ...handsOn });
   assert(checkInsightText(tpl) === null, `nhan xet template (co nhanh nghe + buoc theo hoc ky) qua kiem duyet: ${checkInsightText(tpl)}`);
+}
+
+console.log("\n=== 13) Hanh trinh kham pha (Deep-Path toi gian theo hoc ky & 8 nhom) ===");
+{
+  const today = "2026-12-29";
+  const emptyPath = buildExplorationPath({
+    allActivities: ACTIVITIES,
+    logs: [],
+    term: TERM,
+    studentId: "hs-path",
+    todayISO: today,
+  });
+  assert(
+    emptyPath.exploredDomainsCount === 0 &&
+      emptyPath.totalDomains === 8 &&
+      emptyPath.termLabel === TERM_INFO[TERM].label &&
+      emptyPath.termStepIndex === CURRICULUM_TERMS.indexOf(TERM) + 1 &&
+      emptyPath.totalTerms === CURRICULUM_TERMS.length,
+    "chua lam bai nao: 0/8 nhom da thu, dung nhan hoc ky va so chang"
+  );
+  assert(
+    emptyPath.steps.every((s) => s.suggestedActivityId === null),
+    "allowDomainJump mac dinh false: khong gan link nhay nhanh"
+  );
+
+  // Chon 3 hoat dong thuoc 3 nhom khac nhau (uu tien gom 1 bai ngung mo hoac ky khac neu co).
+  const activeTermActs = forTerm(ACTIVITIES, TERM).filter((a) => a.active);
+  const firstActive = activeTermActs[0]!;
+  const secondActive = activeTermActs.find((a) => a.domain !== firstActive.domain)!;
+  const thirdOther =
+    ACTIVITIES.find(
+      (a) =>
+        (!a.active || (a.curriculumTerm !== "ALL" && a.curriculumTerm !== TERM)) &&
+        a.domain !== firstActive.domain &&
+        a.domain !== secondActive.domain
+    ) ?? activeTermActs.find((a) => a.domain !== firstActive.domain && a.domain !== secondActive.domain)!;
+
+  const mkLog = (id: string, activityId: string, date: string): ActivityLog => ({
+    id,
+    studentId: "hs-path",
+    activityId,
+    date,
+    interestRating: 4,
+    reflectionText: "",
+    confidence: 2,
+    difficulty: 2,
+    note: "",
+    isExtra: false,
+    source: "online",
+    startedAt: null,
+    finishedAt: null,
+    createdAt: `${date}T08:00:00Z`,
+    syncedAt: null,
+  });
+
+  const sampleLogs = [
+    mkLog("l1", firstActive.id, today),
+    mkLog("l2", secondActive.id, "2026-12-27"),
+    mkLog("l3", thirdOther.id, "2026-12-20"),
+  ];
+  const filledPath = buildExplorationPath({
+    allActivities: ACTIVITIES,
+    logs: sampleLogs,
+    term: TERM,
+    studentId: "hs-path",
+    todayISO: today,
+    currentDomain: secondActive.domain,
+    allowDomainJump: true,
+  });
+  const filledPathAgain = buildExplorationPath({
+    allActivities: ACTIVITIES,
+    logs: sampleLogs,
+    term: TERM,
+    studentId: "hs-path",
+    todayISO: today,
+    currentDomain: secondActive.domain,
+    allowDomainJump: true,
+  });
+  assert(
+    filledPath.exploredDomainsCount === 3,
+    `da lam 3 nhom (ke ca bai ky khac/ngung mo) => exploredDomainsCount = 3 (thuc te: ${filledPath.exploredDomainsCount})`
+  );
+  assert(
+    filledPath.steps.filter((s) => s.isCurrent).length === 1 &&
+      filledPath.steps.find((s) => s.isCurrent)?.code === secondActive.domain,
+    "isCurrent danh dau dung nhom dang xem"
+  );
+  assert(
+    filledPath.steps.every((s) => s.suggestedActivityId !== firstActive.id),
+    "bai da lam hom nay KHONG duoc de xuat lai trong goi y nhay nhanh"
+  );
+  assert(
+    filledPath.steps.every((s, i) => s.suggestedActivityId === filledPathAgain.steps[i]!.suggestedActivityId),
+    "goi y nhay nhanh theo nhom la tat dinh theo (studentId, ngay)"
+  );
 }
 
 console.log("\n=== 7) Dang nhap giao vien bang tai khoan rieng ===");

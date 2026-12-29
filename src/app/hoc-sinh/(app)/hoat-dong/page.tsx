@@ -19,8 +19,10 @@ import { Badge } from "@/components/ui/Badge";
 import { LacArrow } from "@/components/ui/Motifs";
 import { StatTile } from "@/components/ui/StatTile";
 import { ExtraActivityLinks } from "@/components/student/ExtraActivityLinks";
+import { ExplorationPathBar } from "@/components/student/ExplorationPathBar";
 import { RetestInvite } from "@/components/student/RetestInvite";
 import { forTerm } from "@/lib/curriculum";
+import { buildExplorationPath } from "@/lib/exploration-path";
 import { getPendingRetestWave, getStudentTerm } from "@/lib/profile-service";
 import { getSwappedOutActivityIds, removeSavedAction, saveForLaterAction, swapDailyActivityAction } from "./actions";
 
@@ -80,6 +82,23 @@ export default async function TodayActivityPage({
     .map((x) => ({ saved: x, activity: activities.find((a) => a.id === x.activityId) }))
     .filter((x): x is { saved: typeof x.saved; activity: NonNullable<typeof x.activity> } => !!x.activity);
 
+  const pathNextAction =
+    !alreadyDoneToday && todaysActivity
+      ? { href: `/hoc-sinh/hoat-dong/${todaysActivity.id}`, label: "Bắt đầu" }
+      : extrasLeft > 0 && extras[0]
+        ? { href: `/hoc-sinh/hoat-dong/${extras[0].id}`, label: "Khám phá tiếp" }
+        : null;
+  const pathSummary = buildExplorationPath({
+    allActivities,
+    logs,
+    term,
+    studentId: session.id,
+    todayISO: today,
+    currentDomain: todaysActivity?.domain ?? mainDomain?.code ?? null,
+    nextAction: pathNextAction,
+    allowDomainJump: extrasLeft > 0,
+  });
+
   return (
     <div className="space-y-5">
       {done === "1" && (
@@ -108,6 +127,8 @@ export default async function TodayActivityPage({
         <h1 className="balance text-2xl font-extrabold tracking-[-0.025em] text-ink-900">Hoạt động hôm nay</h1>
         <p className="mt-1 text-sm font-medium text-ink-400">Mỗi hoạt động chỉ mất 3–5 phút.</p>
       </div>
+
+      <ExplorationPathBar summary={pathSummary} />
 
       <div className="grid grid-cols-3 gap-3">
         <StatTile label="Ngày đã làm tuần này" value={`${activeDaysThisWeek}/7`} />
