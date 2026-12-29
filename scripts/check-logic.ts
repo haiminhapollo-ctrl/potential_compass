@@ -86,6 +86,7 @@ import {
 } from "../src/lib/work-samples/offline-storage";
 import { toPublicExplorationTask } from "../src/lib/work-samples/contracts";
 import { buildWidgetsForTask } from "../src/lib/work-samples/widgets";
+import { buildDeliverableCard } from "../src/lib/work-samples/deliverables";
 import { isWorkSamplesEnabled } from "../src/lib/work-samples/feature-flag";
 import { taskAttemptSchema, type ExplorationTask, type TaskAttempt, type TaskStep } from "../src/lib/work-samples/types";
 
@@ -1095,13 +1096,49 @@ async function authChecks() {
 
 console.log("\n=== 8) High-Friction Work Samples (Spec v2.0) ===");
 async function workSampleChecks() {
-  // 8a) Pilot task task_khoa_hoc_rain_log (v2) validation
+  // 8a) Kiem tra toan bo 6 nhiem vu active (pilot rain_log + 5 bai Dot 2 da khop DB DOMAINS)
   assert(
-    EXPLORATION_TASKS.length === 1 && EXPLORATION_TASKS[0]?.id === "task_khoa_hoc_rain_log",
-    "pilot chi seed dung 1 bai mau task_khoa_hoc_rain_log"
+    EXPLORATION_TASKS.length === 6 && EXPLORATION_TASKS[0]?.id === "task_khoa_hoc_rain_log",
+    `EXPLORATION_TASKS gom 6 bai active (thuc te: ${EXPLORATION_TASKS.length})`
   );
   assert(PILOT_RAIN_LOG_TASK.version === 2 && PILOT_RAIN_LOG_TASK.active, "pilot task la version 2 va active=true");
-  assert(validateExplorationTask(PILOT_RAIN_LOG_TASK).length === 0, "validateExplorationTask pass cho task_khoa_hoc_rain_log");
+  for (const t of EXPLORATION_TASKS) {
+    const errs = validateExplorationTask(t);
+    assert(errs.length === 0, `validateExplorationTask pass cho ${t.id} (${errs.join("; ")})`);
+    if (t.domainCode === "SUC_KHOE_CONG_DONG" || t.domainCode === "XA_HOI_GIAO_DUC_NHAN_VAN") {
+      assert(
+        t.track === "academic_only" && t.postTaskLoop.pathwayBridge.vocationalPath === null,
+        `${t.id}: khoa cung academic_only va vocationalPath=null`
+      );
+    }
+    const pub = toPublicExplorationTask(t, buildWidgetsForTask(t));
+    const json = JSON.stringify(pub);
+    assert(
+      !json.includes("modelAnswer") &&
+        !json.includes("exactValue") &&
+        !json.includes("expertReasoning") &&
+        !json.includes("commonMistake") &&
+        !json.includes("rubricChecks") &&
+        !json.includes("isAnswer") &&
+        !json.includes("isFaulty"),
+      `${t.id}: PublicExplorationTask & widget khong lo dap an`
+    );
+    const card = buildDeliverableCard(t, { stepResponses: {}, totalActiveSec: 600 }, "HS9A01");
+    assert(card.fields.length === t.steps.length && card.title.length > 0, `${t.id}: tao dung deliverable card HTML`);
+  }
+  const widgetTypesUsed = new Set(
+    EXPLORATION_TASKS.flatMap((t) =>
+      Object.values(buildWidgetsForTask(t)).map((w) => w.widgetType)
+    )
+  );
+  assert(
+    widgetTypesUsed.has("anomaly_bar_table") &&
+      widgetTypesUsed.has("diagnostic_checklist") &&
+      widgetTypesUsed.has("data_table_svg_bar") &&
+      widgetTypesUsed.has("budget_allocator") &&
+      widgetTypesUsed.has("doc_rule_compare"),
+    "6 bai active su dung du cac widget dung chung trong registry"
+  );
 
   const healthWithoutDisclaimer: ExplorationTask = {
     ...PILOT_RAIN_LOG_TASK,

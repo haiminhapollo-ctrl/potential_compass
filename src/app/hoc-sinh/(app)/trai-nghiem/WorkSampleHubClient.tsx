@@ -133,16 +133,19 @@ export function WorkSampleHubClient({
         );
       })}
 
-      {/* Ban do 8 nhom linh vuc (Pilot 1/8) */}
+      {/* Ban do 8 nhom linh vuc */}
       <Card className="space-y-3 p-5">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-500">
             Bản đồ 8 nhóm nghề thực tế
           </p>
-          <CardTitle className="mt-0.5">Tiến độ mở bài mô phỏng</CardTitle>
+          <CardTitle className="mt-0.5">
+            Tiến độ mở bài mô phỏng ({activeByDomain.size}/{DOMAINS.length})
+          </CardTitle>
           <p className="mt-1 text-sm text-ink-600">
-            Hiện đang mở thử nghiệm bài mẫu nhóm Khoa học — Quan trắc. 7 nhóm lĩnh vực còn lại sẽ
-            mở tiếp ngay sau vòng duyệt mẫu.
+            {activeByDomain.size >= DOMAINS.length
+              ? "Đã mở đủ cả 8 nhóm lĩnh vực nghề nghiệp."
+              : `Hiện đã mở ${activeByDomain.size}/${DOMAINS.length} nhóm lĩnh vực; ${DOMAINS.length - activeByDomain.size} nhóm còn lại sẽ mở sau khi hoàn thiện nội dung.`}
           </p>
         </div>
 

@@ -11,22 +11,10 @@ import type {
   DebriefStatusResponse,
   PublicExplorationTask,
 } from "@/lib/work-samples/contracts";
+import { buildDeliverableCard } from "@/lib/work-samples/deliverables";
 import { recommendContrastingTasks } from "@/lib/work-samples/engine";
 import type { TaskAttempt } from "@/lib/work-samples/types";
 import { WorkSampleDebriefView } from "./WorkSampleDebriefView";
-
-function formatStepChoice(
-  task: PublicExplorationTask,
-  stepId: string,
-  value: unknown
-): string {
-  const step = task.steps.find((s) => s.id === stepId);
-  if (value === null || value === undefined || value === "") return "Chưa ghi";
-  if (step?.options && typeof value === "string") {
-    return step.options.find((o) => o.id === value)?.label ?? value;
-  }
-  return String(value);
-}
 
 export function WorkSamplePostTask({
   studentCode,
@@ -43,7 +31,7 @@ export function WorkSamplePostTask({
   queuedOffline: boolean;
   initialDebriefStatus: DebriefStatusResponse | null;
 }) {
-  const [copiedAlert, setCopiedAlert] = useState(false);
+  const [copiedDeliverable, setCopiedDeliverable] = useState(false);
   const [copiedParent, setCopiedParent] = useState(false);
   const [loadedDebrief, setLoadedDebrief] = useState<DebriefComparisonPayload | null>(
     initialDebriefStatus?.ok && initialDebriefStatus.status === "unlocked"
@@ -60,41 +48,16 @@ export function WorkSamplePostTask({
     new Set([task.id])
   );
 
-  // Dung truc tiep "Phieu canh bao sat lo gui Truong ban" phia client tu TaskAttempt cuc bo
-  const isRainLog = task.id === "task_khoa_hoc_rain_log";
-  const faultyDayLabel = formatStepChoice(
-    task,
-    "step_1_faulty_day",
-    attempt.stepResponses["step_1_faulty_day"]
-  );
-  const totalRainRaw = attempt.stepResponses["step_2_cumulative_threshold"];
-  const totalRainLabel =
-    totalRainRaw !== null && totalRainRaw !== undefined && totalRainRaw !== ""
-      ? `${totalRainRaw} mm`
-      : "Chưa ghi";
-  const decisionLabel = formatStepChoice(
-    task,
-    "step_3_tradeoff_sjt",
-    attempt.stepResponses["step_3_tradeoff_sjt"]
-  );
-  const alertMessage = String(attempt.stepResponses["step_4_alert_msg"] ?? "").trim();
+  // Dung truc tiep san pham cam ve phia client tu TaskAttempt cuc bo (dung cho ca 6 bai)
+  const deliverable = buildDeliverableCard(task, attempt, studentCode);
 
-  const alertCardText = [
-    `PHIẾU CẢNH BÁO SẠT LỞ GỬI TRƯỞNG BẢN`,
-    `Mã học sinh: ${studentCode}`,
-    `- Ngày nghi máy đo mưa lỗi: ${faultyDayLabel}`,
-    `- Tổng lượng mưa 3 ngày (N5–N7): ${totalRainLabel}`,
-    `- Hướng xử lý chọn: ${decisionLabel}`,
-    `- Nội dung tin báo: ${alertMessage || "(Chưa viết)"}`,
-  ].join("\n");
-
-  async function handleCopyAlert() {
+  async function handleCopyDeliverable() {
     try {
-      await navigator.clipboard.writeText(alertCardText);
-      setCopiedAlert(true);
-      setTimeout(() => setCopiedAlert(false), 3000);
+      await navigator.clipboard.writeText(deliverable.plainText);
+      setCopiedDeliverable(true);
+      setTimeout(() => setCopiedDeliverable(false), 3000);
     } catch {
-      setCopiedAlert(false);
+      setCopiedDeliverable(false);
     }
   }
 
@@ -137,53 +100,54 @@ export function WorkSamplePostTask({
         </div>
       )}
 
-      {/* Phieu canh bao sat lo gui Truong ban (HTML/CSS phang, dung truc tiep tu TaskAttempt cuc bo) */}
-      {isRainLog && (
-        <Card className="space-y-3 border-brand-600 p-4">
-          <div className="border-b border-border-passive pb-2.5">
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand-700">
-              Sản phẩm thực hành · Bản lưu tại máy
-            </p>
-            <CardTitle className="mt-0.5">Phiếu cảnh báo sạt lở gửi Trưởng bản</CardTitle>
-            <p className="nums mt-0.5 text-xs text-ink-500">
-              Người lập: {studentCode} · Thời gian làm: {Math.max(1, Math.round(attempt.totalActiveSec / 60))} phút
-            </p>
-          </div>
+      {/* San pham cam ve dong (HTML/CSS phang, dung truc tiep tu TaskAttempt cuc bo) */}
+      <Card className="space-y-3 border-brand-600 p-4">
+        <div className="border-b border-border-passive pb-2.5">
+          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand-700">
+            {deliverable.eyebrow}
+          </p>
+          <CardTitle className="mt-0.5">{deliverable.title}</CardTitle>
+          <p className="nums mt-0.5 text-xs text-ink-500">
+            Người lập: {studentCode} · Thời gian làm:{" "}
+            {Math.max(1, Math.round(attempt.totalActiveSec / 60))} phút
+          </p>
+        </div>
 
-          <dl className="space-y-2.5 text-sm">
-            <div className="rounded border border-border-passive bg-surface-page p-2.5">
+        {deliverable.disclaimer && (
+          <p className="rounded border border-status-error bg-status-error-wash px-3 py-2 text-xs font-semibold text-status-error-deep">
+            {deliverable.disclaimer}
+          </p>
+        )}
+
+        <dl className="space-y-2.5 text-sm">
+          {deliverable.fields.map((field) => (
+            <div
+              key={field.label}
+              className="rounded border border-border-passive bg-surface-page p-2.5"
+            >
               <dt className="text-xs font-semibold uppercase tracking-[0.04em] text-ink-500">
-                1. Ngày nghi lỗi cảm biến
+                {field.label}
               </dt>
-              <dd className="mt-0.5 font-semibold text-ink-900">{faultyDayLabel}</dd>
-            </div>
-            <div className="rounded border border-border-passive bg-surface-page p-2.5">
-              <dt className="text-xs font-semibold uppercase tracking-[0.04em] text-ink-500">
-                2. Tổng lượng mưa Ngày 5–7
-              </dt>
-              <dd className="nums mt-0.5 font-semibold text-ink-900">{totalRainLabel}</dd>
-            </div>
-            <div className="rounded border border-border-passive bg-surface-page p-2.5">
-              <dt className="text-xs font-semibold uppercase tracking-[0.04em] text-ink-500">
-                3. Quyết định báo tin
-              </dt>
-              <dd className="mt-0.5 text-ink-800">{decisionLabel}</dd>
-            </div>
-            <div className="rounded border border-border-passive bg-surface-card p-3">
-              <dt className="text-xs font-semibold uppercase tracking-[0.04em] text-ink-500">
-                4. Tin nhắn gửi Trưởng bản
-              </dt>
-              <dd className="mt-1 whitespace-pre-wrap font-medium leading-relaxed text-ink-900">
-                {alertMessage || "(Chưa viết tin báo)"}
+              <dd
+                className={`mt-1 text-ink-900 ${
+                  field.multiline ? "whitespace-pre-wrap leading-relaxed" : "font-semibold"
+                }`}
+              >
+                {field.value}
               </dd>
             </div>
-          </dl>
+          ))}
+        </dl>
 
-          <Button type="button" variant="secondary" onClick={handleCopyAlert} className="w-full">
-            {copiedAlert ? "Đã sao chép phiếu cảnh báo" : "Sao chép phiếu cảnh báo"}
-          </Button>
-        </Card>
-      )}
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={handleCopyDeliverable}
+          className="w-full"
+        >
+          {copiedDeliverable ? "Đã sao chép phiếu" : "Sao chép phiếu thực hành"}
+        </Button>
+      </Card>
 
       {/* Teacher-Gated Debrief (chi hien modelAnswer khi giao vien da mo cong cho lop) */}
       <WorkSampleDebriefView
@@ -203,7 +167,8 @@ export function WorkSamplePostTask({
           {lowTolerance ? "Phát hiện loại trừ có giá trị" : "Góc nhìn tự đối chiếu"}
         </p>
         <p className="mt-1.5 text-sm font-medium leading-relaxed text-ink-900">
-          {loadedDebrief?.postTaskSummary.disconfirmationInsight ?? task.postTaskLoop.disconfirmationInsight}
+          {loadedDebrief?.postTaskSummary.disconfirmationInsight ??
+            task.postTaskLoop.disconfirmationInsight}
         </p>
       </Card>
 
@@ -227,18 +192,31 @@ export function WorkSamplePostTask({
         </ul>
 
         <div className="space-y-2.5 border-t border-border-passive pt-3">
+          {task.postTaskLoop.pathwayBridge.vocationalPath ? (
+            <div className="rounded border border-border-passive bg-surface-page p-3">
+              <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-600">
+                Hướng 1 · Hệ nghề 9+ / Trung cấp – Cao đẳng
+              </p>
+              <p className="mt-1 text-sm leading-relaxed text-ink-900">
+                {task.postTaskLoop.pathwayBridge.vocationalPath}
+              </p>
+            </div>
+          ) : (
+            <div className="rounded border border-status-warning bg-status-warning-surface p-3">
+              <p className="text-xs font-semibold uppercase tracking-[0.06em] text-status-warning">
+                Lưu ý bắt buộc về lộ trình
+              </p>
+              <p className="mt-1 text-sm font-semibold leading-relaxed text-status-warning">
+                Nhóm nghề này không có hệ học nghề thẳng sau lớp 9 — bắt buộc hoàn thành THPT rồi
+                học Cao đẳng/Đại học.
+              </p>
+            </div>
+          )}
           <div className="rounded border border-border-passive bg-surface-page p-3">
             <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-600">
-              Hướng 1 · Hệ nghề 9+ / Trung cấp – Cao đẳng
-            </p>
-            <p className="mt-1 text-sm leading-relaxed text-ink-900">
-              {task.postTaskLoop.pathwayBridge.vocationalPath ??
-                "Nhóm nghề này bắt buộc học hết THPT trước."}
-            </p>
-          </div>
-          <div className="rounded border border-border-passive bg-surface-page p-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-600">
-              Hướng 2 · THPT → Cao đẳng / Đại học
+              {task.postTaskLoop.pathwayBridge.vocationalPath
+                ? "Hướng 2 · THPT → Cao đẳng / Đại học"
+                : "Lộ trình chính · THPT → Cao đẳng / Đại học"}
             </p>
             <p className="mt-1 text-sm leading-relaxed text-ink-900">
               {task.postTaskLoop.pathwayBridge.academicPath}
@@ -273,7 +251,6 @@ export function WorkSamplePostTask({
         </div>
       </Card>
 
-      {/* Nhom doi lap */}
       <Card className="space-y-3 p-4">
         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-500">
           So sánh với nhóm nghề đối lập

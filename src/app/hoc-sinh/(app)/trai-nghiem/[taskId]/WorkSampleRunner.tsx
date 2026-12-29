@@ -560,7 +560,9 @@ export function WorkSampleRunner({
                 <WorkSampleWidget
                   config={currentStep.widget}
                   selectedOptionId={typeof stepResponse === "string" ? stepResponse : null}
+                  value={stepResponse}
                   onSelectOption={(optId) => setStepResponse(optId)}
+                  onChangeValue={setStepResponse}
                 />
               )}
 

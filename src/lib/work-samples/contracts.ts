@@ -35,22 +35,18 @@ import type {
 // ---- 1) Micro-widget Registry dung chung cho 8 linh vuc --------------------
 
 export const WORK_SAMPLE_WIDGET_TYPES = [
-  /** Bang so lieu + bieu do cot SVG noi tuyen (<2KB) cham chon ngay bat thuong. (Pilot rain_log) */
+  /** Bang so lieu + bieu do cot SVG noi tuyen (<2KB) co tuy chon duong nguong net dut. (Pilot rain_log & Bai 2 dien) */
+  "data_table_svg_bar",
+  /** Alias tuong thich nguoc cho `task_khoa_hoc_rain_log` v2. */
   "anomaly_bar_table",
-  /** May tinh / cong don co rang buoc don vi (dung lai o nhieu linh vuc). */
-  "cumulative_threshold_calc",
-  /** Checklist kiem tra linh kien / an toan theo thu tu. */
-  "safety_checklist",
-  /** Bang uoc tinh chi phi - loi nhuan don gian. */
-  "margin_estimator",
-  /** Ma tran phan loai uu tien (vd Y te / Dieu phoi). */
-  "priority_triage",
-  /** Sap xep thu tu khung hinh / quy trinh. */
-  "sequence_builder",
-  /** Bo tinh kich thuoc / mat bang don gian. */
-  "layout_measure_calc",
-  /** The xu ly tinh huong hoi thoai. */
-  "dialogue_card_picker",
+  /** The ca truc/chan doan xep doc 360px + nguong tham chieu. (Bai 1 Phong Y te) */
+  "diagnostic_checklist",
+  /** Bang du lieu co chip loc nhanh theo cot trang thai/kenh. (San sang cho Bai 3 POS) */
+  "filter_cards_table",
+  /** Bo chon hang muc ngan sach + thanh SVG nguong tran & du phong (<2KB). (Bai 4 Hoi trai) */
+  "budget_allocator",
+  /** So sanh 2-3 van ban/quy dinh dang tab xep gon 360px. (Bai 5 To roi, Bai 6 San da nang, san sang cho Bai 7) */
+  "doc_rule_compare",
 ] as const;
 
 export type WorkSampleWidgetType = (typeof WORK_SAMPLE_WIDGET_TYPES)[number];
@@ -65,27 +61,87 @@ export interface AnomalyBarTableSeriesItem {
   optionId?: string;
 }
 
-export interface AnomalyBarTableWidgetConfig {
-  widgetType: "anomaly_bar_table";
+export interface DataTableSvgBarWidgetConfig {
+  widgetType: "data_table_svg_bar" | "anomaly_bar_table";
   title: string;
   unit: string;
-  /** Nguong tham chieu ve duong ngang tren SVG (lay tu quy dinh cong khai, vd 60 mm/ngay hoac bo trong). */
+  /** Nguong tham chieu ve duong ngang net dut tren SVG (lay tu quy dinh cong khai, vd 4400 W). */
   referenceLine?: number;
   referenceLabel?: string;
   series: AnomalyBarTableSeriesItem[];
-  /** Lien ket toi buoc chon ngay bat thuong de cham tren cot/dong tu dong dien dap an. */
   linkedStepId?: string;
 }
 
-export interface GenericWidgetConfig {
-  widgetType: Exclude<WorkSampleWidgetType, "anomaly_bar_table">;
+export interface DiagnosticChecklistCardItem {
+  id: string;
+  badge: string;
   title: string;
-  linkedStepId?: string;
-  /** Cau hinh toi thieu mo rong cho 7 linh vuc tiep theo sau khi duyet Pilot. */
-  params?: Record<string, string | number | boolean | string[]>;
+  description: string;
+  metrics: { label: string; value: string }[];
 }
 
-export type WorkSampleWidgetConfig = AnomalyBarTableWidgetConfig | GenericWidgetConfig;
+export interface DiagnosticChecklistWidgetConfig {
+  widgetType: "diagnostic_checklist";
+  title: string;
+  subtitle?: string;
+  items: DiagnosticChecklistCardItem[];
+  linkedStepId?: string;
+}
+
+export interface FilterCardsTableWidgetConfig {
+  widgetType: "filter_cards_table";
+  title: string;
+  headers: string[];
+  rows: string[][];
+  /** Chi so cot dung de tao nut loc nhanh (vd cot kenh / trang thai). */
+  filterColumnIndices: number[];
+  linkedStepId?: string;
+}
+
+export interface BudgetAllocatorItem {
+  id: string;
+  group: string;
+  label: string;
+  cost: number;
+  note?: string;
+  /** Id tuy chon neu lien ket voi multi_select / single_choice. */
+  optionId?: string;
+}
+
+export interface BudgetAllocatorWidgetConfig {
+  widgetType: "budget_allocator";
+  title: string;
+  unit: string;
+  totalBudget: number;
+  ceilingBudget: number;
+  reserveLabel: string;
+  items: BudgetAllocatorItem[];
+  linkedStepId?: string;
+}
+
+export interface DocRuleCompareTab {
+  id: string;
+  label: string;
+  title: string;
+  lines: string[];
+}
+
+export interface DocRuleCompareWidgetConfig {
+  widgetType: "doc_rule_compare";
+  title: string;
+  tabs: DocRuleCompareTab[];
+  linkedStepId?: string;
+}
+
+export type WorkSampleWidgetConfig =
+  | DataTableSvgBarWidgetConfig
+  | DiagnosticChecklistWidgetConfig
+  | FilterCardsTableWidgetConfig
+  | BudgetAllocatorWidgetConfig
+  | DocRuleCompareWidgetConfig;
+
+/** Alias giu tuong thich ten cu cho code da import. */
+export type AnomalyBarTableWidgetConfig = DataTableSvgBarWidgetConfig;
 
 // ---- 2) Public Task DTO (KHONG chua modelAnswer / dap an) ------------------
 
