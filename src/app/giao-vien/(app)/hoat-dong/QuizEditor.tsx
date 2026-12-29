@@ -11,7 +11,7 @@ export function QuizEditor({ activityId, title, initialText }: { activityId: str
   return (
     <form action={action} className="mt-3 space-y-2">
       <input type="hidden" name="id" value={activityId} />
-      <p className="pretty text-xs font-medium leading-relaxed text-ink-500">
+      <p className="text-xs font-medium leading-relaxed text-ink-500">
         Mỗi câu: dòng đầu là câu hỏi; <code>*</code> trước đáp án đúng, <code>-</code> trước đáp án sai (2–4 đáp án); dòng{" "}
         <code>Giải thích: ...</code> không bắt buộc. Các câu cách nhau 1 dòng trống, tối đa 5 câu; xóa hết thì hoạt động không có quiz. Học
         sinh làm sau khi xong hoạt động và thấy điểm, nhưng điểm không tính vào hồ sơ sở thích. Câu nào sửa thêm nên nhờ một giáo
@@ -33,7 +33,7 @@ export function QuizEditor({ activityId, title, initialText }: { activityId: str
         value={text}
         onChange={(e) => setText(e.target.value)}
         aria-label={`Câu hỏi ôn nhanh của ${title}`}
-        className="clay-input resize-y font-mono text-xs"
+        className="field-input resize-y font-mono text-xs"
       />
       <Button type="submit" disabled={pending}>
         {pending ? "Đang lưu..." : "Lưu câu hỏi"}

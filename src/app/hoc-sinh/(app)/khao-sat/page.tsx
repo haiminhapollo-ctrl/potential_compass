@@ -7,6 +7,7 @@ import { getStudentSurvey } from "@/lib/profile-service";
 import { optionsInDisplayOrder, pendingRetestWave, questionsInDisplayOrder } from "@/lib/survey";
 import { AnswerTimer } from "@/components/student/AnswerTimer";
 import { FormDraft } from "@/components/student/FormDraft";
+import { CodeConfirmStrip } from "@/components/student/CodeConfirmStrip";
 import { Button } from "@/components/ui/Button";
 import { submitSurveyAction } from "./actions";
 
@@ -53,11 +54,11 @@ export default async function SurveyPage({
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="balance text-2xl font-extrabold tracking-[-0.025em] text-ink-900">
+        <h1 className="text-2xl font-semibold tracking-[-0.025em] text-ink-900">
           {isRetest ? `Khảo sát lần ${retestWave!.slice(1)}` : isRetake ? "Làm lại bài khảo sát" : "Khảo sát khám phá bản thân"}
         </h1>
         {!isRetake && !isRetest && existingResponses.length > 0 && unanswered > 0 && (
-          <p className="pretty mt-2 rounded-clay-sm bg-brand-100 px-3.5 py-2 text-sm font-semibold text-brand-800">
+          <p className="mt-2 rounded bg-brand-100 px-3.5 py-2 text-sm font-semibold text-brand-800">
             {TERM_INFO[term].label} có {unanswered} câu hỏi mới. Các câu em đã làm vẫn giữ nguyên, em chỉ cần trả
             lời thêm các câu chưa chọn nhé.
           </p>
@@ -69,7 +70,7 @@ export default async function SurveyPage({
               : "Bài khảo sát vừa được thầy cô cập nhật. Em tải lại trang rồi làm lại nhé."}
           </p>
         )}
-        <p className="pretty mt-1.5 text-sm font-medium leading-relaxed text-ink-500">
+        <p className="mt-1.5 text-sm font-medium leading-relaxed text-ink-500">
           {isRetest
             ? `Thầy cô mời cả lớp làm lại bài khảo sát để kiểm tra các câu hỏi có ổn định không. Em chọn theo suy nghĩ hiện tại, không cần nhớ lần trước đã chọn gì. (${questions.length} câu)`
             : isRetake
@@ -89,7 +90,7 @@ export default async function SurveyPage({
         <FormDraft storageKey={`khao-sat:${session.id}:${retestWave ?? (isRetake ? "lam-lai" : "lan-dau")}`} />
         {/* Thu tu CAU va thu tu dap an deu xao theo tung hoc sinh (co dinh moi lan mo) - xem src/lib/survey.ts. */}
         {questionsInDisplayOrder(questions, session.id).map((q, idx) => (
-          <fieldset key={q.id} className="clay above-grain p-5">
+          <fieldset key={q.id} className="panel  p-5">
             <legend className="sr-only">
               Câu {idx + 1}. {q.scenario}
             </legend>
@@ -97,11 +98,11 @@ export default async function SurveyPage({
             <p aria-hidden className="mb-4 flex items-start gap-3">
               <span
                 className="nums grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-600
-                           text-xs font-extrabold text-white shadow-clay-brand"
+                           text-xs font-semibold text-white "
               >
                 {idx + 1}
               </span>
-              <span className="pretty pt-0.5 text-sm font-bold leading-relaxed text-ink-900">{q.scenario}</span>
+              <span className="pt-0.5 text-sm font-semibold leading-relaxed text-ink-900">{q.scenario}</span>
             </p>
 
             <div className="space-y-2.5">
@@ -112,14 +113,10 @@ export default async function SurveyPage({
                    thay ro minh vua "bam" vao cai nao. */
                 <label
                   key={opt.id}
-                  className="group flex cursor-pointer items-start gap-3 rounded-clay-sm bg-clay-surface p-3.5
-                             text-sm font-medium text-ink-700 shadow-clay-sm
-                             transition-colors duration-150
-                             hover:bg-clay-sunken
-                             has-[:checked]:bg-brand-100 has-[:checked]:font-bold
-                             has-[:checked]:text-brand-800 has-[:checked]:shadow-clay-inset
-                             has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-400
-                             has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-clay-bg"
+                  className="group flex min-h-[44px] cursor-pointer items-start gap-3 rounded border border-border-interactive bg-surface-card p-3.5
+                             text-sm font-medium text-ink-800 hover:bg-surface-sunken
+                             has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 has-[:checked]:font-semibold
+                             has-[:checked]:text-brand-800"
                 >
                   <input
                     type="radio"
@@ -129,16 +126,14 @@ export default async function SurveyPage({
                     defaultChecked={answered.get(q.id) === opt.id}
                     className="sr-only"
                   />
-                  {/* Dau tron tu ve de dong bo voi ngon ngu dat set. */}
                   <span
-                    aria-hidden
-                    className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-clay-sunken
-                               shadow-clay-inset transition-colors duration-200
-                               group-has-[:checked]:bg-brand-600 group-has-[:checked]:shadow-clay-brand"
+                    aria-hidden="true"
+                    className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-border-interactive bg-surface-card
+                               group-has-[:checked]:border-brand-600 group-has-[:checked]:bg-brand-600"
                   >
-                    <span className="h-1.5 w-1.5 rounded-full bg-white opacity-0 transition-opacity duration-200 group-has-[:checked]:opacity-100" />
+                    <span className="h-2 w-2 rounded-full bg-white opacity-0 group-has-[:checked]:opacity-100" />
                   </span>
-                  <span className="pretty leading-relaxed">{opt.text}</span>
+                  <span className="leading-[1.6]">{opt.text}</span>
                 </label>
               ))}
             </div>
@@ -146,24 +141,24 @@ export default async function SurveyPage({
         ))}
 
         {isMeasurement && (
-          <fieldset className="clay above-grain p-5">
+          <fieldset className="panel p-5">
             <legend className="sr-only">Câu cuối: theo em, em giống những nhóm nào nhất?</legend>
-            <p aria-hidden className="text-sm font-bold leading-relaxed text-ink-900">
+            <p aria-hidden="true" className="text-sm font-semibold leading-[1.6] text-ink-900">
               Câu cuối: theo em, em giống những nhóm nào nhất?
             </p>
-            <p className="pretty mt-1 text-sm font-medium leading-relaxed text-ink-500">
+            <p className="mt-1 text-sm text-ink-500">
               Không bắt buộc. Chọn tối đa 3 nhóm, nhóm giống em nhất chọn trước. Câu này giúp thầy cô kiểm tra hệ
               thống có hiểu đúng em không.
             </p>
             <div className="mt-3 space-y-2.5">
               {[1, 2, 3].map((n) => (
-                <label key={n} className="block text-sm font-medium text-ink-600">
+                <label key={n} className="block text-sm font-semibold text-ink-700">
                   Lựa chọn {n}
-                  <select name="selfPick" defaultValue="" className="clay-input mt-1.5">
+                  <select name="selfPick" defaultValue="" className="field-input mt-1.5">
                     <option value="">— Không chọn —</option>
                     {DOMAINS.map((d) => (
                       <option key={d.code} value={d.code}>
-                        {d.icon} {d.name}
+                        {d.name}
                       </option>
                     ))}
                   </select>
@@ -173,15 +168,13 @@ export default async function SurveyPage({
           </fieldset>
         )}
 
-        {/* Nut nop dat o CUOI form, KHONG dung sticky: moi cau deu bat buoc
-            nen hoc sinh chac chan cuon den day; mot nut noi lo lung se che mat
-            noi dung cau hoi ben duoi. */}
-        <div className="pt-2">
+        <div className="space-y-3 pt-2">
+          {student && <CodeConfirmStrip studentCode={student.studentCode} />}
           <Button type="submit" className="w-full">
             {isRetake || isRetest ? "Lưu bài khảo sát mới" : "Hoàn thành khảo sát"}
           </Button>
-          <p className="pretty mt-2.5 text-center text-sm font-medium text-ink-500">
-            Em cần chọn đủ {questions.length} câu trước khi hoàn thành nhé.
+          <p className="text-center text-sm text-ink-500">
+            Em cần chọn đủ {questions.length} câu trước khi hoàn thành.
           </p>
         </div>
       </form>

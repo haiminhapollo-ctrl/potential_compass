@@ -8,7 +8,7 @@
 // (xem src/lib/offline/queue.ts), KHONG lien quan file nay.
 // ============================================================================
 
-const CACHE_NAME = "potential-compass-v3"; // v3: bo intercept _next/static & RSC de het lag click/nav
+const CACHE_NAME = "potential-compass-v4"; // v4: institutional slate/paper UI, Source Serif 4 + Be Vietnam Pro
 const OFFLINE_URL = "/offline";
 
 const PRECACHE_URLS = ["/", OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png"];

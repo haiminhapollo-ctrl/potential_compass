@@ -41,26 +41,26 @@ export function WorkSamplePostTask({
   return (
     <div className="space-y-5">
       <Card
-        className={`animate-clay-rise p-5 ${
+        className={` p-5 ${
           queuedOffline ? "bg-status-warning-wash" : "bg-status-success-wash"
         }`}
       >
         <p
-          className={`text-xs font-extrabold uppercase tracking-[0.08em] ${
+          className={`text-xs font-semibold uppercase tracking-[0.08em] ${
             queuedOffline ? "text-status-warning" : "text-status-success"
           }`}
         >
           {queuedOffline ? "Đã lưu trên máy (chờ có mạng)" : "Đã hoàn thành trải nghiệm nghề"}
         </p>
         <h2
-          className={`balance mt-1 text-lg font-extrabold ${
+          className={`mt-1 text-lg font-semibold ${
             queuedOffline ? "text-ink-900" : "text-status-success-deep"
           }`}
         >
           {task.title}
         </h2>
         <p
-          className={`pretty mt-1 text-sm font-semibold leading-relaxed ${
+          className={`mt-1 text-sm font-semibold leading-relaxed ${
             queuedOffline ? "text-status-warning" : "text-status-success"
           }`}
         >
@@ -70,12 +70,12 @@ export function WorkSamplePostTask({
         </p>
 
         {signals.hintSignalLabel && (
-          <div className="mt-3 rounded-clay-sm border border-brand-600 bg-clay-surface px-3.5 py-2.5">
-            <p className="text-xs font-extrabold uppercase tracking-[0.06em] text-brand-700">
+          <div className="mt-3 rounded border border-brand-600 bg-surface-card px-3.5 py-2.5">
+            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-brand-700">
               Tín hiệu đáng chú ý
             </p>
-            <p className="mt-0.5 text-sm font-bold text-ink-900">🌱 {signals.hintSignalLabel}</p>
-            <p className="pretty mt-0.5 text-sm font-medium text-ink-600">
+            <p className="mt-0.5 text-sm font-semibold text-ink-900">🌱 {signals.hintSignalLabel}</p>
+            <p className="mt-0.5 text-sm font-medium text-ink-600">
               Em có dùng gợi ý công thức/cách làm nhưng vẫn hoàn thành tốt và thấy hứng thú với thử thách nghề.
             </p>
           </div>
@@ -83,11 +83,11 @@ export function WorkSamplePostTask({
       </Card>
 
       {/* Chiêm nghiệm loại trừ (Disconfirmation Insight) */}
-      <Card className={`p-5 ${lowTolerance ? "border-terracotta-600 bg-terracotta-50" : ""}`}>
-        <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-terracotta-700">
+      <Card className={`p-5 ${lowTolerance ? "border-status-error bg-status-error-wash" : ""}`}>
+        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-status-error-deep">
           {lowTolerance ? "Phát hiện loại trừ có giá trị" : "Góc nhìn tự đối chiếu"}
         </p>
-        <p className="pretty mt-1.5 text-sm font-semibold leading-relaxed text-ink-900">
+        <p className="mt-1.5 text-sm font-semibold leading-relaxed text-ink-900">
           {task.postTaskLoop.disconfirmationInsight}
         </p>
       </Card>
@@ -97,12 +97,12 @@ export function WorkSamplePostTask({
         <div className="flex items-center justify-between gap-2">
           <CardTitle>Hành động nhỏ trong tuần</CardTitle>
           {attempt.selectedMicroNextStep && (
-            <span className="rounded-full bg-brand-100 px-2.5 py-1 text-xs font-extrabold text-brand-700">
+            <span className="rounded-full bg-brand-100 px-2.5 py-1 text-xs font-semibold text-brand-700">
               Đã chọn thử
             </span>
           )}
         </div>
-        <p className="pretty mt-2 text-sm font-medium leading-relaxed text-ink-800">
+        <p className="mt-2 text-sm font-medium leading-relaxed text-ink-800">
           {task.postTaskLoop.microNextStep}
         </p>
       </Card>
@@ -110,40 +110,40 @@ export function WorkSamplePostTask({
       {/* Cầu nối phân luồng (Pathway Bridge) */}
       <Card className="space-y-4 p-5">
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-brand-700">
+          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand-700">
             Cầu nối phân luồng sau lớp 9 & THPT
           </p>
           <CardTitle className="mt-0.5">Lộ trình học & việc làm tại địa phương</CardTitle>
         </div>
 
         <div className="space-y-3">
-          <div className="rounded-clay-sm border border-clay-line bg-clay-sunken p-3.5">
-            <p className="text-xs font-extrabold uppercase tracking-[0.06em] text-ink-600">
+          <div className="rounded border border-border-passive bg-surface-sunken p-3.5">
+            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-600">
               Hướng 1 · Học nghề sớm sau THCS (Hệ 9+ / Trung cấp - Cao đẳng)
             </p>
             {task.postTaskLoop.pathwayBridge.vocationalPath ? (
-              <p className="pretty mt-1 text-sm font-medium leading-relaxed text-ink-900">
+              <p className="mt-1 text-sm font-medium leading-relaxed text-ink-900">
                 {task.postTaskLoop.pathwayBridge.vocationalPath}
               </p>
             ) : (
-              <p className="pretty mt-1 text-sm font-bold leading-relaxed text-terracotta-700">
+              <p className="mt-1 text-sm font-semibold leading-relaxed text-status-error-deep">
                 Nhóm nghề này không có hệ học nghề thẳng sau lớp 9 — bắt buộc hoàn thành THPT trước.
               </p>
             )}
           </div>
 
-          <div className="rounded-clay-sm border border-clay-line bg-clay-sunken p-3.5">
-            <p className="text-xs font-extrabold uppercase tracking-[0.06em] text-ink-600">
+          <div className="rounded border border-border-passive bg-surface-sunken p-3.5">
+            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-600">
               Hướng 2 · Học tiếp THPT → Cao đẳng / Đại học
             </p>
-            <p className="pretty mt-1 text-sm font-medium leading-relaxed text-ink-900">
+            <p className="mt-1 text-sm font-medium leading-relaxed text-ink-900">
               {task.postTaskLoop.pathwayBridge.academicPath}
             </p>
           </div>
         </div>
 
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-[0.06em] text-ink-500">
+          <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-500">
             Công việc thực tế ở huyện / tỉnh
           </p>
           <ul className="mt-1.5 space-y-1">
@@ -156,14 +156,14 @@ export function WorkSamplePostTask({
         </div>
 
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-[0.06em] text-ink-500">
+          <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-500">
             Kỹ năng nền tảng cần rèn từ bây giờ
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             {task.postTaskLoop.pathwayBridge.keyFoundationSkills.map((skill, i) => (
               <span
                 key={i}
-                className="rounded-clay-sm border border-clay-line bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-800"
+                className="rounded border border-border-passive bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-800"
               >
                 {skill}
               </span>
@@ -174,10 +174,10 @@ export function WorkSamplePostTask({
 
       {/* Đoạn tóm tắt gửi phụ huynh / GVCN */}
       <Card className="space-y-3 p-5">
-        <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-ink-500">
+        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-500">
           Chia sẻ với bố mẹ hoặc thầy cô chủ nhiệm
         </p>
-        <blockquote className="rounded-clay-sm border border-clay-line bg-clay-bg p-3.5 text-sm font-medium leading-relaxed text-ink-800">
+        <blockquote className="rounded border border-border-passive bg-surface-page p-3.5 text-sm font-medium leading-relaxed text-ink-800">
           “{task.postTaskLoop.parentSummarySnippet}”
         </blockquote>
         <Button type="button" variant="secondary" onClick={handleCopyParentSnippet} className="w-full">
@@ -187,10 +187,10 @@ export function WorkSamplePostTask({
 
       {/* Gợi ý cặp domain ma sát đối lập */}
       <Card className="space-y-3 p-5">
-        <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-ink-500">
+        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-500">
           So sánh với kiểu công việc đối lập
         </p>
-        <p className="pretty text-sm font-medium text-ink-600">
+        <p className="text-sm font-medium text-ink-600">
           Để biết mình hợp làm việc với số liệu hay hợp tương tác con người / sáng tạo hơn, hãy đối chiếu cảm giác với các nhóm đối lập sau:
         </p>
         <div className="space-y-2.5">
@@ -201,7 +201,7 @@ export function WorkSamplePostTask({
             return (
               <div
                 key={code}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-clay-sm border border-clay-line bg-clay-bg p-3"
+                className="flex flex-wrap items-center justify-between gap-2 rounded border border-border-passive bg-surface-page p-3"
               >
                 <Badge colorHex={d.colorHex}>
                   {d.icon} {d.name}
@@ -209,12 +209,12 @@ export function WorkSamplePostTask({
                 {nextTask ? (
                   <Link
                     href={`/hoc-sinh/trai-nghiem/${nextTask.id}`}
-                    className="text-sm font-bold text-brand-700 underline"
+                    className="text-sm font-semibold text-brand-700 underline"
                   >
                     Thử ngay →
                   </Link>
                 ) : (
-                  <span className="text-xs font-bold text-ink-500">Sắp mở sau bản mẫu</span>
+                  <span className="text-xs font-semibold text-ink-500">Sắp mở sau bản mẫu</span>
                 )}
               </div>
             );

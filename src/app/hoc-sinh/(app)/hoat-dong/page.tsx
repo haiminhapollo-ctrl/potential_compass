@@ -18,7 +18,7 @@ import { Card, CardTitle } from "@/components/ui/Card";
 import { LinkButton } from "@/components/ui/Button";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { Badge } from "@/components/ui/Badge";
-import { LacArrow } from "@/components/ui/Motifs";
+import { BrocadeRule } from "@/components/ui/Motifs";
 import { StatTile } from "@/components/ui/StatTile";
 import { ExtraActivityLinks } from "@/components/student/ExtraActivityLinks";
 import { ExplorationPathBar } from "@/components/student/ExplorationPathBar";
@@ -109,85 +109,98 @@ export default async function TodayActivityPage({
   return (
     <div className="space-y-5">
       {done === "1" && (
-        <Card className="animate-clay-rise bg-status-success-wash">
-          <p className="text-sm font-semibold text-status-success">Cảm ơn em, hoạt động hôm nay đã được lưu.</p>
-        </Card>
+        <div className="notice-success">Cảm ơn em, hoạt động hôm nay đã được lưu.</div>
       )}
       {updated === "1" && (
-        <Card className="animate-clay-rise bg-brand-100">
-          <p className="text-sm font-semibold text-brand-800">
-            Đã lưu thay đổi cho hoạt động hôm nay.
-          </p>
-        </Card>
+        <div className="rounded border border-brand-600 bg-brand-50 p-4 text-sm font-semibold text-ink-900">
+          Đã lưu thay đổi cho hoạt động hôm nay.
+        </div>
       )}
       {queued === "1" && (
-        <Card className="animate-clay-rise bg-status-warning-wash">
-          <p className="pretty text-sm font-semibold leading-relaxed text-status-warning">
-            Máy đang mất mạng. Phản hồi của em đã lưu trên máy và sẽ tự gửi khi có mạng lại.
-          </p>
-        </Card>
+        <div className="notice-warning">
+          Máy đang mất mạng. Phản hồi của em đã lưu tạm trên máy và sẽ tự gửi khi có mạng lại.
+        </div>
       )}
 
       {retestWave && <RetestInvite wave={retestWave} />}
 
-      <div>
-        <h1 className="balance text-2xl font-extrabold tracking-[-0.025em] text-ink-900">Hoạt động hôm nay</h1>
-        <p className="mt-1 text-sm font-medium text-ink-400">Mỗi hoạt động chỉ mất 3–5 phút.</p>
+      <div className="space-y-2">
+        <h1 className="font-serif text-2xl font-semibold leading-[1.3] text-ink-900">
+          Hoạt động hôm nay
+        </h1>
+        <p className="text-sm text-ink-500">Mỗi hoạt động chỉ mất 3–5 phút.</p>
+        {/* Single ultra-thin monochrome heritage rule strictly on landing & student home header */}
+        <BrocadeRule />
       </div>
+
+      {/* Simple hub navigation links (mobile-first, zero fixed overlays) */}
+      <nav aria-label="Điều hướng nhanh" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <Link
+          href="/hoc-sinh/trai-nghiem"
+          className="focus-ring flex min-h-[44px] items-center justify-between rounded border border-border-interactive bg-surface-card px-3.5 py-2 text-sm font-semibold text-ink-900 hover:bg-surface-sunken"
+        >
+          <span>Trải nghiệm nghề</span>
+          <span className="text-brand-600" aria-hidden="true">→</span>
+        </Link>
+        <Link
+          href="/hoc-sinh/ho-so"
+          className="focus-ring flex min-h-[44px] items-center justify-between rounded border border-border-interactive bg-surface-card px-3.5 py-2 text-sm font-semibold text-ink-900 hover:bg-surface-sunken"
+        >
+          <span>Hồ sơ sở thích</span>
+          <span className="text-brand-600" aria-hidden="true">→</span>
+        </Link>
+        <Link
+          href="/hoc-sinh/tong-ket-tuan"
+          className="focus-ring flex min-h-[44px] items-center justify-between rounded border border-border-interactive bg-surface-card px-3.5 py-2 text-sm font-semibold text-ink-900 hover:bg-surface-sunken"
+        >
+          <span>Tổng kết tuần</span>
+          <span className="text-brand-600" aria-hidden="true">→</span>
+        </Link>
+      </nav>
 
       <ExplorationPathBar summary={pathSummary} />
 
-      <div className="grid grid-cols-3 gap-3">
-        <StatTile label="Ngày đã làm tuần này" value={`${activeDaysThisWeek}/7`} />
-        <StatTile label="Hoạt động tuần này" value={weekLogs.length} />
-        <StatTile label="Đang để dành" value={saved.length} />
+      <div className="grid grid-cols-3 gap-2.5">
+        <StatTile label="Ngày đã làm" value={`${activeDaysThisWeek}/7`} />
+        <StatTile label="Tuần này" value={weekLogs.length} />
+        <StatTile label="Để dành" value={saved.length} />
       </div>
 
       {todaysActivity && domain ? (
-        <Card className="animate-clay-rise p-6">
-          {/* Ten nhom co the dai -> cho nhan tu xuong dong BEN TRONG, con thoi
-              luong luon ghim goc phai tren (khong bi day xuong dong duoi). */}
+        <Card>
           <div className="mb-3 flex items-start justify-between gap-3">
-            <span className="min-w-0">
-              <Badge colorHex={domain.colorHex}>
-                {domain.icon} {domain.name}
-              </Badge>
-            </span>
-            <span className="nums shrink-0 pt-1.5 text-xs font-bold text-ink-400">
+            <Badge>{domain.name}</Badge>
+            <span className="nums shrink-0 pt-1 text-xs font-semibold text-ink-500">
               {todaysActivity.durationMinutes} phút
             </span>
           </div>
           <CardTitle>{todaysActivity.title}</CardTitle>
-          <p className="pretty mt-1.5 text-sm font-medium leading-relaxed text-ink-600">
-            {todaysActivity.description}
-          </p>
+          <p className="mt-1.5 text-sm leading-[1.65] text-ink-700">{todaysActivity.description}</p>
 
           {alreadyDoneToday ? (
-            /* Da xong hom nay -> KHONG dung link "#" (link chet). Hien mot vien
-               LOM khong bam duoc de bao trang thai da hoan thanh. */
             <p
-              className="clay-sunken mt-5 px-5 py-3 text-center text-sm font-bold text-ink-500"
+              className="panel-sunken mt-5 px-4 py-3 text-center text-sm font-semibold text-ink-700"
               aria-live="polite"
             >
-              Đã hoàn thành hôm nay ✓
+              Đã hoàn thành hôm nay
             </p>
           ) : (
-            <div className="mt-5 space-y-2.5">
+            <div className="mt-5 space-y-2">
               <LinkButton href={`/hoc-sinh/hoat-dong/${todaysActivity.id}`} className="w-full">
                 Bắt đầu
               </LinkButton>
               {canSave && (
                 <form action={saveForLaterAction}>
                   <input type="hidden" name="activityId" value={todaysActivity.id} />
-                  <SubmitButton variant="ghost" className="w-full" pendingText="Đang lưu...">
-                    📌 Cần chuẩn bị? Để dành làm sau
+                  <SubmitButton variant="secondary" className="w-full" pendingText="Đang lưu…">
+                    Cần chuẩn bị? Để dành làm sau
                   </SubmitButton>
                 </form>
               )}
               {canSwap && (
                 <form action={swapDailyActivityAction}>
                   <input type="hidden" name="currentActivityId" value={todaysActivity.id} />
-                  <SubmitButton variant="ghost" className="w-full" pendingText="Đang đổi hoạt động...">
+                  <SubmitButton variant="ghost" className="w-full" pendingText="Đang đổi…">
                     Không hợp với em, đổi hoạt động khác
                   </SubmitButton>
                 </form>
@@ -196,30 +209,25 @@ export default async function TodayActivityPage({
           )}
         </Card>
       ) : (
-        <Card className="p-6 text-center">
-          <p className="text-3xl" aria-hidden>
-            🌤
-          </p>
-          <CardTitle className="mt-2">Chưa có hoạt động nào</CardTitle>
-          <p className="pretty mt-1 text-sm font-medium text-ink-500">
-            Em hỏi giáo viên để được mở thêm hoạt động nhé.
-          </p>
+        <Card className="text-center">
+          <CardTitle>Chưa có hoạt động nào</CardTitle>
+          <p className="mt-1 text-sm text-ink-500">Em hỏi giáo viên để được mở thêm hoạt động nhé.</p>
         </Card>
       )}
 
       {alreadyDoneToday && (
-        <Card className="p-6">
+        <Card>
           <CardTitle>Khám phá thêm</CardTitle>
           {extras.length > 0 ? (
             <>
-              <p className="pretty mt-1 text-sm font-medium text-ink-500">
+              <p className="mt-1 text-sm text-ink-500">
                 Hôm nay em còn {extrasLeft} lượt khám phá thêm. Không bắt buộc, em thích thì làm.
               </p>
               <ExtraActivityLinks activities={extras} />
             </>
           ) : (
-            <p className="pretty mt-1.5 text-sm font-medium text-ink-500">
-              Hôm nay em đã làm đủ {MAX_EXTRA_PER_DAY + 1} hoạt động rồi. Mai quay lại khám phá tiếp nhé!
+            <p className="mt-1.5 text-sm text-ink-500">
+              Hôm nay em đã làm đủ {MAX_EXTRA_PER_DAY + 1} hoạt động rồi. Mai quay lại khám phá tiếp.
             </p>
           )}
         </Card>
@@ -227,24 +235,23 @@ export default async function TodayActivityPage({
 
       {savedActivities.length > 0 && (
         <section>
-          <h2 className="mb-1 text-sm font-extrabold uppercase tracking-[0.06em] text-ink-500">
-            📌 Đang để dành ({savedActivities.length}/{MAX_SAVED_ACTIVITIES})
+          <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.06em] text-ink-500">
+            Đang để dành ({savedActivities.length}/{MAX_SAVED_ACTIVITIES})
           </h2>
-          <p className="pretty mb-2.5 text-sm font-medium text-ink-500">
-            Những hoạt động em cần chuẩn bị trước. Chuẩn bị xong thì bấm vào để làm, làm xong hoạt động sẽ tự rời danh sách.
+          <p className="mb-2.5 text-sm text-ink-500">
+            Những hoạt động em cần chuẩn bị trước. Làm xong hoạt động sẽ tự rời danh sách.
           </p>
-          <ul className="space-y-2.5">
+          <ul className="divide-y divide-border-passive rounded border border-border-passive bg-surface-card">
             {savedActivities.map(({ saved: x, activity: a }) => {
-              // savedAt la UTC -> doi sang NGAY GIO VIET NAM truoc khi so (xem src/lib/date.ts).
               const daysWaiting = daysBetweenISO(todayISOVN(new Date(x.savedAt)), today);
               return (
-                <li key={x.id} className="clay flex items-center justify-between gap-3 px-4 py-3">
+                <li key={x.id} className="flex items-center justify-between gap-3 px-4 py-3">
                   <Link href={`/hoc-sinh/hoat-dong/${a.id}`} className="focus-ring min-w-0 rounded">
-                    <p className="truncate text-sm font-bold text-ink-800">{a.title}</p>
-                    <p className="truncate text-xs font-medium text-ink-400">
+                    <p className="truncate text-sm font-semibold text-ink-900">{a.title}</p>
+                    <p className="truncate text-xs text-ink-500">
                       {getDomain(a.domain)?.name} ·{" "}
                       {daysWaiting <= 0 ? "để dành hôm nay" : `để dành ${daysWaiting} ngày trước`}
-                      {daysWaiting >= 3 ? " · đừng quên nhé!" : ""}
+                      {daysWaiting >= 3 ? " · đừng quên" : ""}
                     </p>
                   </Link>
                   <form action={removeSavedAction} className="shrink-0">
@@ -252,7 +259,7 @@ export default async function TodayActivityPage({
                     <button
                       type="submit"
                       aria-label={`Bỏ ${a.title} khỏi danh sách để dành`}
-                      className="focus-ring rounded-full px-3 py-1.5 text-xs font-bold text-ink-500 hover:text-ink-800"
+                      className="focus-ring min-h-[44px] rounded px-3 text-xs font-semibold text-status-error hover:bg-status-error-wash"
                     >
                       Bỏ
                     </button>
@@ -265,40 +272,36 @@ export default async function TodayActivityPage({
       )}
 
       <section>
-        <h2 className="mb-2.5 text-sm font-extrabold uppercase tracking-[0.06em] text-ink-500">
+        <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.06em] text-ink-500">
           Hoạt động đã hoàn thành ({logs.length})
         </h2>
-        <p className="mb-2.5 -mt-1 text-sm font-medium text-ink-500">
+        <p className="mb-2.5 text-sm text-ink-500">
           Bấm vào một hoạt động để xem lại phần em đã viết.
         </p>
 
         {logs.length === 0 ? (
-          <Card className="p-6 text-center">
-            <p className="text-3xl" aria-hidden>
-              🌱
-            </p>
-            <p className="pretty mt-2 text-sm font-medium text-ink-500">
-              Em chưa hoàn thành hoạt động nào. Làm hoạt động đầu tiên ở trên nhé!
+          <Card className="text-center">
+            <p className="text-sm text-ink-500">
+              Em chưa hoàn thành hoạt động nào. Làm hoạt động đầu tiên ở trên.
             </p>
           </Card>
         ) : (
-          <ul className="space-y-2.5">
+          <ul className="space-y-2">
             {logs.slice(0, 10).map((log) => {
               const activity = activities.find((a) => a.id === log.activityId);
               const logDomain = activity ? getDomain(activity.domain) : null;
               const isToday = log.date === today;
               return (
                 <li key={log.id}>
-                  {/* Bam vao de XEM LAI chi tiet (de bai + sao + phan da viet).
-                      Ban ghi cua HOM NAY con sua duoc; ngay cu chi xem. */}
                   <Link
                     href={`/hoc-sinh/hoat-dong/${log.activityId}`}
-                    className="clay clay-press focus-ring flex items-center justify-between gap-3 px-4 py-3.5
-                               hover:border-brand-400"
+                    className="focus-ring flex min-h-[48px] items-center justify-between gap-3 rounded border border-border-interactive bg-surface-card px-4 py-3 hover:bg-surface-sunken"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-ink-800">{activity?.title ?? "Hoạt động"}</p>
-                      <p className="truncate text-xs font-medium text-ink-400">
+                      <p className="truncate text-sm font-semibold text-ink-900">
+                        {activity?.title ?? "Hoạt động"}
+                      </p>
+                      <p className="truncate text-xs text-ink-500">
                         {logDomain?.name} · {new Date(log.date).toLocaleDateString("vi-VN")}
                         {log.isExtra ? " · khám phá thêm" : ""}
                         {log.source === "offline_sync" ? " · đồng bộ offline" : ""}
@@ -306,11 +309,15 @@ export default async function TodayActivityPage({
                       </p>
                     </div>
                     <span className="flex shrink-0 items-center gap-2">
-                      <span aria-label={`${log.interestRating} trên 5 sao`} className="text-sm">
-                        <span className="text-ochre-500">{"★".repeat(log.interestRating)}</span>
-                        <span className="text-ink-300">{"★".repeat(TYPE_STARS - log.interestRating)}</span>
+                      <span
+                        aria-label={`${log.interestRating} trên ${TYPE_STARS}`}
+                        className="nums text-xs font-semibold text-ink-700"
+                      >
+                        {log.interestRating}/{TYPE_STARS}
                       </span>
-                      <LacArrow className="h-3 w-5 text-brand-600" />
+                      <span className="text-sm font-semibold text-brand-600" aria-hidden="true">
+                        →
+                      </span>
                     </span>
                   </Link>
                 </li>

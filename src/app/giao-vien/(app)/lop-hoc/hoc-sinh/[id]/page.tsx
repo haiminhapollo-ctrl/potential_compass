@@ -6,7 +6,7 @@ import { DomainScoreChart } from "@/components/student/DomainScoreChart";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { StatTile } from "@/components/ui/StatTile";
 import { Badge } from "@/components/ui/Badge";
-import { LacArrow } from "@/components/ui/Motifs";
+import { BackChevron } from "@/components/ui/Motifs";
 import { CONFIDENCE_OPTIONS, DIFFICULTY_OPTIONS, FEELING_OPTIONS, isMixedSignal } from "@/lib/recommendation/feedback";
 import { DOMAINS } from "@/lib/domains";
 import { TERM_INFO, TRACK_LABEL, TRACK_REASON_TEXT } from "@/lib/curriculum";
@@ -95,21 +95,21 @@ export default async function TeacherStudentDetailPage({
       <div>
         <Link
           href={`/giao-vien/lop-hoc?classId=${classGroup.id}`}
-          className="focus-ring inline-flex items-center gap-1.5 rounded text-sm font-bold text-brand-600 hover:underline"
+          className="focus-ring inline-flex items-center gap-1.5 rounded text-sm font-semibold text-brand-600 hover:underline"
         >
-          <LacArrow className="h-2.5 w-4 shrink-0 rotate-180" />
+          <BackChevron className="h-3.5 w-3.5 shrink-0" />
           Lớp {classGroup.name}
         </Link>
-        <h1 className="balance mt-2 text-2xl font-extrabold tracking-[-0.025em] text-ink-900">
+        <h1 className="mt-2 text-2xl font-semibold tracking-[-0.025em] text-ink-900">
           {student.displayName}
         </h1>
         <p className="mt-1 text-sm font-medium text-ink-500">
-          Mã đăng nhập <span className="nums font-bold text-ink-700">{student.studentCode}</span> · Lớp{" "}
+          Mã đăng nhập <span className="nums font-semibold text-ink-700">{student.studentCode}</span> · Lớp{" "}
           {classGroup.name} ·{" "}
           {student.parentConsentConfirmed ? (
-            <span className="font-bold text-status-success">đã có xác nhận phụ huynh</span>
+            <span className="font-semibold text-status-success">đã có xác nhận phụ huynh</span>
           ) : (
-            <span className="font-bold text-status-warning">chưa có xác nhận phụ huynh</span>
+            <span className="font-semibold text-status-warning">chưa có xác nhận phụ huynh</span>
           )}
         </p>
       </div>
@@ -138,7 +138,7 @@ export default async function TeacherStudentDetailPage({
       ) : (
         <Card className="p-6">
           <CardTitle>Chưa có hồ sơ sở thích</CardTitle>
-          <p className="pretty mt-1 text-sm font-medium text-ink-500">
+          <p className="mt-1 text-sm font-medium text-ink-500">
             Học sinh cần hoàn thành bài khảo sát đầu vào trước.
           </p>
         </Card>
@@ -147,14 +147,14 @@ export default async function TeacherStudentDetailPage({
       {profile?.track && (
         <Card>
           <CardTitle>Hướng sau lớp 9 (chỉ thầy cô xem)</CardTitle>
-          <p className="mt-1.5 text-sm font-bold text-ink-800">{TRACK_LABEL[profile.track.recommendedTrack].long}</p>
-          <p className="pretty mt-1 text-sm font-medium text-ink-600">{TRACK_REASON_TEXT[profile.track.reason]}</p>
+          <p className="mt-1.5 text-sm font-semibold text-ink-800">{TRACK_LABEL[profile.track.recommendedTrack].long}</p>
+          <p className="mt-1 text-sm font-medium text-ink-600">{TRACK_REASON_TEXT[profile.track.reason]}</p>
           <div className="mt-3 grid grid-cols-3 gap-3.5">
             <StatTile label="Mức nghiêng thực hành" value={Math.round(profile.track.lean)} hint="50 = cân bằng" />
             <StatTile label="Thiên hướng thực hành" value={Math.round(profile.track.vocationalAffinity)} />
             <StatTile label="Thiên hướng học thuật" value={Math.round(profile.track.academicAffinity)} />
           </div>
-          <p className="pretty mt-3 text-xs font-medium text-ink-400">
+          <p className="mt-3 text-xs font-medium text-ink-400">
             Thang 0–100 so với người chọn ngẫu nhiên (50 = ngang chọn bừa). Mức nghiêng dưới 10 là nghiêng học thuật, trên 90 là
             nghiêng thực hành. Chỉ tính từ bài khảo sát, học kỳ {TERM_INFO[classGroup.curriculumTerm].label}.
             Hệ thống không biết điều kiện gia đình, sức khỏe hay kết quả học tập của em: đây là gợi ý để thầy cô trao đổi
@@ -165,10 +165,10 @@ export default async function TeacherStudentDetailPage({
 
       {profile?.lastInsight && (
         <Card>
-          <p className="mb-1.5 text-xs font-extrabold uppercase tracking-[0.08em] text-brand-600">
+          <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-brand-600">
             Nhận xét hệ thống đang hiển thị cho học sinh
           </p>
-          <p className="pretty text-sm font-medium leading-relaxed text-ink-700">{profile.lastInsight}</p>
+          <p className="text-sm font-medium leading-relaxed text-ink-700">{profile.lastInsight}</p>
           <InsightSourceNote provenance={profile.insightProvenance} />
         </Card>
       )}
@@ -176,7 +176,7 @@ export default async function TeacherStudentDetailPage({
       {profile?.surveyCompleted && (
         <Card>
           <CardTitle>Thầy cô đánh giá kết quả</CardTitle>
-          <p className="pretty mt-1 text-xs font-medium text-ink-400">
+          <p className="mt-1 text-xs font-medium text-ink-400">
             Dùng để kiểm chứng hệ thống gợi ý có đúng không (so với nhận định của thầy cô và của chính học sinh).
             {studentLabel &&
               ` Học sinh tự đánh giá (sau khi xem kết quả): ${["", "chưa giống", "giống một phần", "giống em"][studentLabel.agreement!]}.`}
@@ -193,7 +193,7 @@ export default async function TeacherStudentDetailPage({
               <input type="hidden" name="studentId" value={student.id} />
               <label className="block text-sm font-medium text-ink-600">
                 3 nhóm đứng đầu có phù hợp với em này không? Nhóm thầy cô thấy phù hợp nhất (không bắt buộc):
-                <select name="preferredDomain" defaultValue="" className="clay-input mt-1.5">
+                <select name="preferredDomain" defaultValue="" className="field-input mt-1.5">
                   <option value="">Chưa rõ</option>
                   {DOMAINS.map((d) => (
                     <option key={d.code} value={d.code}>
@@ -221,7 +221,7 @@ export default async function TeacherStudentDetailPage({
       {quizAttempts.length > 0 && (
         <Card>
           <CardTitle>Câu hỏi ôn nhanh sau hoạt động ({quizAttempts.length} lần)</CardTitle>
-          <p className="pretty mt-1 text-xs font-medium text-ink-400">
+          <p className="mt-1 text-xs font-medium text-ink-400">
             Em thấy điểm của mình, nhưng điểm không tính vào hồ sơ sở thích. Làm quá nhanh thì điểm khó nói lên em đã hiểu
             hay chưa.
           </p>
@@ -229,8 +229,8 @@ export default async function TeacherStudentDetailPage({
             {[...quizAttempts].sort((a, b) => b.date.localeCompare(a.date)).map((q) => {
               const seconds = q.startedAt && q.finishedAt ? (Date.parse(q.finishedAt) - Date.parse(q.startedAt)) / 1000 : null;
               return (
-                <li key={q.id} className="clay-sunken px-4 py-2 text-sm">
-                  <span className="font-bold text-ink-800">{activities.find((a) => a.id === q.activityId)?.title ?? q.activityId}</span>
+                <li key={q.id} className="panel-sunken px-4 py-2 text-sm">
+                  <span className="font-semibold text-ink-800">{activities.find((a) => a.id === q.activityId)?.title ?? q.activityId}</span>
                   <span className="nums text-xs font-medium text-ink-500">
                     {" "}
                     · {q.date} · đúng {q.nCorrect}/{q.nQuestions}
@@ -246,7 +246,7 @@ export default async function TeacherStudentDetailPage({
       {attempts.length > 0 && (
         <Card>
           <CardTitle>Các lần làm khảo sát ({attempts.length})</CardTitle>
-          <p className="pretty mt-1 text-xs font-medium text-ink-400">
+          <p className="mt-1 text-xs font-medium text-ink-400">
             T1 = lần đầu, T2… = đợt khảo sát lại thầy cô mở cho lớp (cả hai đều là bài trống). Cờ ⚠ chỉ để thầy cô hỏi
             lại em có hiểu câu hỏi không. Bài vẫn được tính và cờ này không phải đánh giá học sinh.
           </p>
@@ -254,8 +254,8 @@ export default async function TeacherStudentDetailPage({
             {[...attempts].reverse().map((a) => {
               const f = surveyAttemptFlags(a, questions);
               return (
-                <li key={a.id} className="clay-sunken px-4 py-2.5 text-sm">
-                  <span className="font-bold text-ink-800">{a.measurementWave ?? "Làm lại (đáp án cũ chọn sẵn)"}</span>
+                <li key={a.id} className="panel-sunken px-4 py-2.5 text-sm">
+                  <span className="font-semibold text-ink-800">{a.measurementWave ?? "Làm lại (đáp án cũ chọn sẵn)"}</span>
                   <span className="nums text-xs font-medium text-ink-500">
                     {" "}
                     · {new Date(a.completedAt).toLocaleString("vi-VN")}
@@ -281,12 +281,12 @@ export default async function TeacherStudentDetailPage({
       <ProfileHistory snapshots={snapshots} />
 
       <section>
-        <h2 className="mb-1 text-sm font-extrabold uppercase tracking-[0.06em] text-ink-500">
+        <h2 className="mb-1 text-sm font-semibold uppercase tracking-[0.06em] text-ink-500">
           Phản hồi sau từng hoạt động ({logs.length})
         </h2>
-        <p className="pretty mb-2.5 text-xs font-medium text-ink-400">
-          Chỉ <strong className="font-bold">số sao</strong> được tính vào hồ sơ. Cảm nhận, mức tự tin, độ khó
-          (bấm chọn) và phần tự viết đều <strong className="font-bold">không bắt buộc</strong>. Các phần này dùng để hệ
+        <p className="mb-2.5 text-xs font-medium text-ink-400">
+          Chỉ <strong className="font-semibold">số sao</strong> được tính vào hồ sơ. Cảm nhận, mức tự tin, độ khó
+          (bấm chọn) và phần tự viết đều <strong className="font-semibold">không bắt buộc</strong>. Các phần này dùng để hệ
           thống phản hồi học sinh ngay sau hoạt động và để thầy cô biết em nào cần hỗ trợ.
         </p>
 
@@ -304,7 +304,7 @@ export default async function TeacherStudentDetailPage({
                   <Card className="p-5">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-sm font-bold text-ink-800">{activity?.title ?? "Hoạt động"}</p>
+                        <p className="text-sm font-semibold text-ink-800">{activity?.title ?? "Hoạt động"}</p>
                         <p className="nums mt-0.5 text-xs font-medium text-ink-400">
                           {new Date(log.date).toLocaleDateString("vi-VN")}
                           {log.isExtra ? " · tự nguyện làm thêm" : ""}
@@ -317,14 +317,14 @@ export default async function TeacherStudentDetailPage({
                           className="whitespace-nowrap text-sm"
                           aria-label={`${log.interestRating} trên ${STAR_TOTAL} sao - ${RATING_LABEL[log.interestRating]}`}
                         >
-                          <span className="text-ochre-500">{"★".repeat(log.interestRating)}</span>
+                          <span className="text-brand-600">{"★".repeat(log.interestRating)}</span>
                           <span className="text-ink-300">{"★".repeat(STAR_TOTAL - log.interestRating)}</span>
                         </span>
                       </span>
                     </div>
 
                     {isMixedSignal(log) && (
-                      <p className="mt-3 rounded-clay-sm bg-status-warning-wash px-3 py-2 text-xs font-semibold text-status-warning">
+                      <p className="mt-3 rounded bg-status-warning-wash px-3 py-2 text-xs font-semibold text-status-warning">
                         ⚠ Số sao và phần trả lời không khớp nhau, nên hỏi thêm em.
                       </p>
                     )}
@@ -337,16 +337,16 @@ export default async function TeacherStudentDetailPage({
                         {log.difficulty && <>Độ khó: {DIFFICULTY_OPTIONS.find((o) => o.value === log.difficulty)?.label}</>}
                       </p>
                     )}
-                    <p className="mt-3 text-xs font-bold text-ink-500">Cảm nhận của em</p>
+                    <p className="mt-3 text-xs font-semibold text-ink-500">Cảm nhận của em</p>
                     {log.reflectionText.trim() || log.note.trim() ? (
                       <div className="mt-1.5 space-y-1.5">
                         {log.reflectionText.trim() && (
-                          <p className="pretty clay-sunken px-4 py-3 text-sm font-medium leading-relaxed text-ink-700">
+                          <p className="panel-sunken px-4 py-3 text-sm font-medium leading-relaxed text-ink-700">
                             {log.reflectionText}
                           </p>
                         )}
                         {log.note.trim() && (
-                          <p className="pretty clay-sunken px-4 py-3 text-sm font-medium leading-relaxed text-ink-700">
+                          <p className="panel-sunken px-4 py-3 text-sm font-medium leading-relaxed text-ink-700">
                             ✍️ {log.note}
                           </p>
                         )}

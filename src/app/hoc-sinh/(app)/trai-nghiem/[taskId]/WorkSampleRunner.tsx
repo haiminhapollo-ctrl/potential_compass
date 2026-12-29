@@ -51,11 +51,11 @@ const CALIBRATION_BADGES: Record<
   },
   partial: {
     title: "Khớp một phần hướng xử lý",
-    className: "border-ochre-600 bg-status-warning-wash text-status-warning",
+    className: "border-status-warning bg-status-warning-wash text-status-warning",
   },
   missed: {
     title: "Khác hướng xử lý — cơ hội tốt để xem góc nhìn người làm nghề",
-    className: "border-terracotta-600 bg-terracotta-50 text-terracotta-700",
+    className: "border-status-error bg-status-error-wash text-status-error-deep",
   },
 };
 
@@ -461,11 +461,11 @@ export function WorkSampleRunner({
           <Badge colorHex={domainColorHex}>
             {domainIcon} {domainName}
           </Badge>
-          <span className="nums text-xs font-extrabold text-ink-500">
+          <span className="nums text-xs font-semibold text-ink-500">
             ~{task.estimatedMinutes} phút · Bản v{task.version}
           </span>
         </div>
-        <h1 className="balance text-2xl font-extrabold tracking-[-0.025em] text-ink-900">
+        <h1 className="text-2xl font-semibold tracking-[-0.025em] text-ink-900">
           {task.title}
         </h1>
       </div>
@@ -481,14 +481,14 @@ export function WorkSampleRunner({
       ) : (
         <>
           {restoredBanner && (
-            <Card className="animate-clay-rise flex flex-wrap items-center justify-between gap-2 bg-brand-50 px-4 py-3">
+            <Card className=" flex flex-wrap items-center justify-between gap-2 bg-brand-50 px-4 py-3">
               <p className="text-sm font-semibold text-brand-800">
                 Đã khôi phục bản nháp em đang làm dở trên máy này.
               </p>
               <button
                 type="button"
                 onClick={startFreshAttempt}
-                className="text-xs font-extrabold text-brand-700 underline"
+                className="text-xs font-semibold text-brand-700 underline"
               >
                 Làm lại từ đầu
               </button>
@@ -498,8 +498,8 @@ export function WorkSampleRunner({
           <WorkSampleFramingAndData task={task} defaultExpanded={phase === "steps"} />
 
           {/* Thanh tien do buoc */}
-          <div className="clay above-grain px-4 py-3">
-            <div className="flex items-center justify-between text-xs font-extrabold text-ink-600">
+          <div className="panel  px-4 py-3">
+            <div className="flex items-center justify-between text-xs font-semibold text-ink-600">
               <span>
                 {phase === "steps"
                   ? `Bước ${currentStepIdx + 1} / ${task.steps.length}`
@@ -518,8 +518,8 @@ export function WorkSampleRunner({
                       done
                         ? "bg-brand-600"
                         : active
-                          ? "bg-ochre-500"
-                          : "bg-clay-sunken border border-clay-line"
+                          ? "bg-status-warning"
+                          : "bg-surface-sunken border border-border-passive"
                     }`}
                   />
                 );
@@ -527,21 +527,21 @@ export function WorkSampleRunner({
               <span
                 className={`h-2 rounded-full ${
                   phase === "reflection"
-                    ? "bg-ochre-500"
-                    : "bg-clay-sunken border border-clay-line"
+                    ? "bg-status-warning"
+                    : "bg-surface-sunken border border-border-passive"
                 }`}
               />
             </div>
           </div>
 
           {phase === "steps" ? (
-            <Card className="animate-clay-rise space-y-5 p-5">
+            <Card className=" space-y-5 p-5">
               <div className="space-y-1.5">
-                <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-brand-700">
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand-700">
                   Bước {currentStep.order} / {task.steps.length}
                 </p>
                 <CardTitle>{currentStep.title}</CardTitle>
-                <p className="pretty text-sm font-semibold leading-relaxed text-ink-800">
+                <p className="text-sm font-semibold leading-relaxed text-ink-800">
                   {currentStep.prompt}
                 </p>
               </div>
@@ -550,11 +550,11 @@ export function WorkSampleRunner({
               {currentStep.hint && (
                 <div>
                   {attempt.usedHintStepIds.includes(currentStep.id) ? (
-                    <div className="rounded-clay-sm border border-brand-300 bg-brand-50 p-3.5">
-                      <p className="text-xs font-extrabold uppercase tracking-[0.06em] text-brand-700">
+                    <div className="rounded border border-brand-600 bg-brand-50 p-3.5">
+                      <p className="text-xs font-semibold uppercase tracking-[0.06em] text-brand-700">
                         💡 Gợi ý cách làm (không trừ điểm phù hợp)
                       </p>
-                      <p className="pretty mt-1 text-sm font-medium leading-relaxed text-ink-800">
+                      <p className="mt-1 text-sm font-medium leading-relaxed text-ink-800">
                         {currentStep.hint}
                       </p>
                     </div>
@@ -562,7 +562,7 @@ export function WorkSampleRunner({
                     <button
                       type="button"
                       onClick={revealHint}
-                      className="focus-ring rounded-clay-sm border border-clay-line bg-clay-sunken px-3.5 py-2 text-xs font-extrabold text-brand-700 hover:bg-brand-50"
+                      className="focus-ring rounded border border-border-passive bg-surface-sunken px-3.5 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-50"
                     >
                       💡 Chưa rõ cách tính / cách đối chiếu? Xem gợi ý
                     </button>
@@ -596,44 +596,44 @@ export function WorkSampleRunner({
                   </Button>
                 </div>
               ) : (
-                <div className="animate-clay-rise space-y-4 border-t border-clay-line pt-4">
+                <div className=" space-y-4 border-t border-border-passive pt-4">
                   {/* Ket qua tu dong cho buoc cau truc */}
                   {!isOpenOrPaperStep(currentStep) && stepCalibration && (
                     <div
-                      className={`rounded-clay-sm border p-3.5 ${CALIBRATION_BADGES[stepCalibration].className}`}
+                      className={`rounded border p-3.5 ${CALIBRATION_BADGES[stepCalibration].className}`}
                     >
-                      <p className="text-xs font-extrabold uppercase tracking-[0.06em]">
+                      <p className="text-xs font-semibold uppercase tracking-[0.06em]">
                         Đối chiếu tự động (không tính điểm đậu/trượt)
                       </p>
-                      <p className="mt-0.5 text-sm font-extrabold">
+                      <p className="mt-0.5 text-sm font-semibold">
                         {CALIBRATION_BADGES[stepCalibration].title}
                       </p>
                     </div>
                   )}
 
                   {/* Model Answer */}
-                  <div className="space-y-3 rounded-clay-sm border border-clay-line bg-clay-bg p-4">
+                  <div className="space-y-3 rounded border border-border-passive bg-surface-page p-4">
                     <div>
-                      <p className="text-xs font-extrabold uppercase tracking-[0.06em] text-brand-700">
+                      <p className="text-xs font-semibold uppercase tracking-[0.06em] text-brand-700">
                         Một cách xử lý chuẩn của người làm nghề
                       </p>
-                      <p className="pretty mt-1 text-sm font-bold leading-relaxed text-ink-900">
+                      <p className="mt-1 text-sm font-semibold leading-relaxed text-ink-900">
                         {currentStep.modelAnswer.summary}
                       </p>
                     </div>
                     <div>
-                      <p className="text-xs font-extrabold uppercase tracking-[0.06em] text-ink-500">
+                      <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-500">
                         Vì sao người làm nghề xử lý như vậy?
                       </p>
-                      <p className="pretty mt-0.5 text-sm font-medium leading-relaxed text-ink-800">
+                      <p className="mt-0.5 text-sm font-medium leading-relaxed text-ink-800">
                         {currentStep.modelAnswer.expertReasoning}
                       </p>
                     </div>
-                    <div className="rounded-clay-sm border border-clay-line bg-clay-surface p-3">
-                      <p className="text-xs font-extrabold uppercase tracking-[0.06em] text-terracotta-700">
+                    <div className="rounded border border-border-passive bg-surface-card p-3">
+                      <p className="text-xs font-semibold uppercase tracking-[0.06em] text-status-error-deep">
                         Bẫy nhầm lẫn thường gặp
                       </p>
-                      <p className="pretty mt-0.5 text-sm font-medium leading-relaxed text-ink-700">
+                      <p className="mt-0.5 text-sm font-medium leading-relaxed text-ink-700">
                         {currentStep.modelAnswer.commonMistake}
                       </p>
                     </div>
@@ -641,9 +641,9 @@ export function WorkSampleRunner({
 
                   {/* Rubric Checklist bat buoc cho buoc mo / giay nhap */}
                   {isOpenOrPaperStep(currentStep) && currentStep.modelAnswer.rubricChecks && (
-                    <div className="space-y-3 rounded-clay-sm border border-brand-300 bg-brand-50 p-4">
+                    <div className="space-y-3 rounded border border-brand-600 bg-brand-50 p-4">
                       <div>
-                        <p className="text-xs font-extrabold uppercase tracking-[0.06em] text-brand-800">
+                        <p className="text-xs font-semibold uppercase tracking-[0.06em] text-brand-800">
                           Tự kiểm nhanh theo {currentStep.modelAnswer.rubricChecks.length} tiêu chí nghề
                         </p>
                         <p className="text-xs font-medium text-ink-600">
@@ -657,17 +657,17 @@ export function WorkSampleRunner({
                           return (
                             <div
                               key={rc.id}
-                              className="rounded-clay-sm border border-clay-line bg-clay-surface p-3"
+                              className="rounded border border-border-passive bg-surface-card p-3"
                             >
-                              <p className="pretty text-sm font-semibold text-ink-900">{rc.label}</p>
+                              <p className="text-sm font-semibold text-ink-900">{rc.label}</p>
                               <div className="mt-2 flex gap-2">
                                 <button
                                   type="button"
                                   onClick={() => handleToggleRubric(rc.id, true)}
-                                  className={`focus-ring flex-1 rounded-clay-sm border px-3 py-2 text-sm font-bold ${
+                                  className={`focus-ring flex-1 rounded border px-3 py-2 text-sm font-semibold ${
                                     currentVal === true
                                       ? "border-brand-700 bg-brand-600 text-white"
-                                      : "border-clay-line bg-clay-bg text-ink-800 hover:bg-brand-50"
+                                      : "border-border-passive bg-surface-page text-ink-800 hover:bg-brand-50"
                                   }`}
                                 >
                                   ✓ Có
@@ -675,10 +675,10 @@ export function WorkSampleRunner({
                                 <button
                                   type="button"
                                   onClick={() => handleToggleRubric(rc.id, false)}
-                                  className={`focus-ring flex-1 rounded-clay-sm border px-3 py-2 text-sm font-bold ${
+                                  className={`focus-ring flex-1 rounded border px-3 py-2 text-sm font-semibold ${
                                     currentVal === false
-                                      ? "border-terracotta-700 bg-terracotta-600 text-white"
-                                      : "border-clay-line bg-clay-bg text-ink-800 hover:bg-terracotta-50"
+                                      ? "border-status-error-deep bg-status-error text-white"
+                                      : "border-border-passive bg-surface-page text-ink-800 hover:bg-status-error-wash"
                                   }`}
                                 >
                                   ✕ Chưa có
@@ -691,7 +691,7 @@ export function WorkSampleRunner({
 
                       {rubricSuggestion.complete && rubricSuggestion.suggested && (
                         <div className="space-y-2 border-t border-brand-200 pt-3">
-                          <p className="text-xs font-extrabold text-brand-800">
+                          <p className="text-xs font-semibold text-brand-800">
                             Đạt {rubricSuggestion.passedCount}/{rubricSuggestion.totalCount} tiêu chí — Mức tự hiệu chuẩn gợi ý:
                           </p>
                           <div className="grid grid-cols-3 gap-2">
@@ -709,10 +709,10 @@ export function WorkSampleRunner({
                                   key={opt.id}
                                   type="button"
                                   onClick={() => handleSelectManualCalibration(opt.id)}
-                                  className={`focus-ring rounded-clay-sm border px-2.5 py-2 text-xs font-extrabold ${
+                                  className={`focus-ring rounded border px-2.5 py-2 text-xs font-semibold ${
                                     selected
                                       ? "border-brand-800 bg-brand-600 text-white"
-                                      : "border-clay-line bg-clay-surface text-ink-700"
+                                      : "border-border-passive bg-surface-card text-ink-700"
                                   }`}
                                 >
                                   {opt.label}
@@ -753,9 +753,9 @@ export function WorkSampleRunner({
             </Card>
           ) : (
             /* Phase Reflection */
-            <Card className="animate-clay-rise space-y-5 p-5">
+            <Card className=" space-y-5 p-5">
               <div>
-                <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-brand-700">
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand-700">
                   Bước khép lại · Chiêm nghiệm cảm giác làm nghề
                 </p>
                 <CardTitle className="mt-1">{task.frictionPrompt}</CardTitle>
@@ -769,10 +769,10 @@ export function WorkSampleRunner({
                       key={opt.value}
                       type="button"
                       onClick={() => setFrictionTolerance(opt.value)}
-                      className={`focus-ring flex w-full items-center justify-between rounded-clay-sm border px-4 py-3 text-left text-sm font-bold ${
+                      className={`focus-ring flex w-full items-center justify-between rounded border px-4 py-3 text-left text-sm font-semibold ${
                         selected
                           ? "border-brand-700 bg-brand-100 text-brand-900"
-                          : "border-clay-line bg-clay-surface text-ink-800 hover:bg-clay-sunken"
+                          : "border-border-passive bg-surface-card text-ink-800 hover:bg-surface-sunken"
                       }`}
                     >
                       <span>{opt.label}</span>
@@ -783,7 +783,7 @@ export function WorkSampleRunner({
               </div>
 
               <div>
-                <p className="text-sm font-bold text-ink-900">
+                <p className="text-sm font-semibold text-ink-900">
                   Em thấy độ khó của 4 bước vừa rồi ở mức nào?
                 </p>
                 <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -794,10 +794,10 @@ export function WorkSampleRunner({
                         key={opt.value}
                         type="button"
                         onClick={() => setPerceivedDifficulty(opt.value)}
-                        className={`focus-ring rounded-clay-sm border px-3 py-2.5 text-xs font-extrabold ${
+                        className={`focus-ring rounded border px-3 py-2.5 text-xs font-semibold ${
                           selected
                             ? "border-brand-700 bg-brand-100 text-brand-900"
-                            : "border-clay-line bg-clay-surface text-ink-700 hover:bg-clay-sunken"
+                            : "border-border-passive bg-surface-card text-ink-700 hover:bg-surface-sunken"
                         }`}
                       >
                         {opt.label}
@@ -808,17 +808,17 @@ export function WorkSampleRunner({
               </div>
 
               <div>
-                <p className="text-sm font-bold text-ink-900">
+                <p className="text-sm font-semibold text-ink-900">
                   Nếu có một bài mô phỏng nâng cao hơn của nhóm nghề này, em có muốn thử tiếp không?
                 </p>
                 <div className="mt-2 flex gap-2.5">
                   <button
                     type="button"
                     onClick={() => setWouldTryAgain(true)}
-                    className={`focus-ring flex-1 rounded-clay-sm border px-4 py-3 text-sm font-bold ${
+                    className={`focus-ring flex-1 rounded border px-4 py-3 text-sm font-semibold ${
                       wouldTryAgain === true
                         ? "border-brand-700 bg-brand-100 text-brand-900"
-                        : "border-clay-line bg-clay-surface text-ink-800"
+                        : "border-border-passive bg-surface-card text-ink-800"
                     }`}
                   >
                     Có, muốn thử thêm
@@ -826,10 +826,10 @@ export function WorkSampleRunner({
                   <button
                     type="button"
                     onClick={() => setWouldTryAgain(false)}
-                    className={`focus-ring flex-1 rounded-clay-sm border px-4 py-3 text-sm font-bold ${
+                    className={`focus-ring flex-1 rounded border px-4 py-3 text-sm font-semibold ${
                       wouldTryAgain === false
-                        ? "border-terracotta-600 bg-terracotta-50 text-terracotta-700"
-                        : "border-clay-line bg-clay-surface text-ink-800"
+                        ? "border-status-error bg-status-error-wash text-status-error-deep"
+                        : "border-border-passive bg-surface-card text-ink-800"
                     }`}
                   >
                     Chưa, muốn đổi nghề khác
@@ -837,7 +837,7 @@ export function WorkSampleRunner({
                 </div>
               </div>
 
-              <label className="flex cursor-pointer items-start gap-3 rounded-clay-sm border border-clay-line bg-clay-bg p-3.5">
+              <label className="flex cursor-pointer items-start gap-3 rounded border border-border-passive bg-surface-page p-3.5">
                 <input
                   type="checkbox"
                   checked={selectedMicroNextStep}
@@ -845,17 +845,17 @@ export function WorkSampleRunner({
                   className="mt-1 h-5 w-5 accent-brand-600"
                 />
                 <span className="space-y-1">
-                  <span className="block text-xs font-extrabold uppercase tracking-[0.06em] text-brand-700">
+                  <span className="block text-xs font-semibold uppercase tracking-[0.06em] text-brand-700">
                     Đánh dấu thử bước nhỏ trong tuần
                   </span>
-                  <span className="pretty block text-sm font-medium leading-relaxed text-ink-800">
+                  <span className="block text-sm font-medium leading-relaxed text-ink-800">
                     {task.postTaskLoop.microNextStep}
                   </span>
                 </span>
               </label>
 
               <div>
-                <label htmlFor="ws-optional-note" className="block text-sm font-bold text-ink-900">
+                <label htmlFor="ws-optional-note" className="block text-sm font-semibold text-ink-900">
                   Ghi chú thêm cho riêng em (không bắt buộc)
                 </label>
                 <textarea
@@ -865,12 +865,12 @@ export function WorkSampleRunner({
                   value={optionalNote}
                   onChange={(e) => setOptionalNote(e.target.value)}
                   placeholder="Điều làm em thích nhất hoặc mệt nhất ở bài này..."
-                  className="focus-ring mt-1.5 w-full rounded-clay-sm border border-clay-line bg-clay-surface px-3.5 py-2.5 text-sm font-medium text-ink-900 placeholder:text-ink-hint"
+                  className="focus-ring mt-1.5 w-full rounded border border-border-interactive bg-surface-card px-3.5 py-2.5 text-sm font-medium text-ink-900 placeholder:text-ink-hint"
                 />
               </div>
 
               {reflectionError && (
-                <p role="alert" className="text-sm font-bold text-status-error">
+                <p role="alert" className="text-sm font-semibold text-status-error">
                   {reflectionError}
                 </p>
               )}
@@ -903,13 +903,13 @@ export function WorkSampleRunner({
               <button
                 type="button"
                 onClick={() => setShowAbandonSheet(true)}
-                className="text-xs font-bold text-ink-500 underline hover:text-ink-800"
+                className="text-xs font-semibold text-ink-500 underline hover:text-ink-800"
               >
                 Cần dừng ngang bài này?
               </button>
             ) : (
-              <Card className="animate-clay-rise space-y-3 border-clay-line bg-clay-sunken p-4">
-                <p className="text-sm font-bold text-ink-900">
+              <Card className=" space-y-3 border-border-passive bg-surface-sunken p-4">
+                <p className="text-sm font-semibold text-ink-900">
                   Không sao cả! Em chọn nhanh lý do dừng để hệ thống không hiểu nhầm nhé:
                 </p>
                 <div className="space-y-2">
@@ -919,7 +919,7 @@ export function WorkSampleRunner({
                       type="button"
                       disabled={isPending}
                       onClick={() => handleAbandon(opt.value)}
-                      className="focus-ring block w-full rounded-clay-sm border border-clay-line bg-clay-surface px-3.5 py-2.5 text-left text-sm font-semibold text-ink-800 hover:bg-brand-50"
+                      className="focus-ring block w-full rounded border border-border-interactive bg-surface-card px-3.5 py-2.5 text-left text-sm font-semibold text-ink-800 hover:bg-brand-50"
                     >
                       {opt.label}
                     </button>
@@ -930,14 +930,14 @@ export function WorkSampleRunner({
                     type="button"
                     disabled={isPending}
                     onClick={() => handleAbandon("skipped_without_reason")}
-                    className="text-xs font-bold text-ink-500 underline"
+                    className="text-xs font-semibold text-ink-500 underline"
                   >
                     Bỏ qua, thoát luôn
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowAbandonSheet(false)}
-                    className="text-xs font-extrabold text-brand-700"
+                    className="text-xs font-semibold text-brand-700"
                   >
                     Làm tiếp bài này
                   </button>
@@ -975,17 +975,17 @@ function StepInputControl({
               type="button"
               disabled={disabled}
               onClick={() => onChange(opt.id)}
-              className={`focus-ring flex w-full items-start gap-3 rounded-clay-sm border p-3.5 text-left text-sm font-semibold leading-relaxed transition-colors ${
+              className={`focus-ring flex w-full items-start gap-3 rounded border p-3.5 text-left text-sm font-semibold leading-relaxed  ${
                 selected
                   ? "border-brand-700 bg-brand-100 text-brand-900"
-                  : "border-clay-line bg-clay-surface text-ink-800 hover:bg-clay-sunken"
+                  : "border-border-passive bg-surface-card text-ink-800 hover:bg-surface-sunken"
               } ${disabled ? "opacity-85" : ""}`}
             >
               <span
-                className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border text-xs font-extrabold ${
+                className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border text-xs font-semibold ${
                   selected
                     ? "border-brand-800 bg-brand-600 text-white"
-                    : "border-ink-300 bg-clay-bg text-transparent"
+                    : "border-ink-300 bg-surface-page text-transparent"
                 }`}
                 aria-hidden
               >
@@ -1018,17 +1018,17 @@ function StepInputControl({
               type="button"
               disabled={disabled}
               onClick={() => toggle(opt.id)}
-              className={`focus-ring flex w-full items-start gap-3 rounded-clay-sm border p-3.5 text-left text-sm font-semibold leading-relaxed ${
+              className={`focus-ring flex w-full items-start gap-3 rounded border p-3.5 text-left text-sm font-semibold leading-relaxed ${
                 checked
                   ? "border-brand-700 bg-brand-100 text-brand-900"
-                  : "border-clay-line bg-clay-surface text-ink-800 hover:bg-clay-sunken"
+                  : "border-border-passive bg-surface-card text-ink-800 hover:bg-surface-sunken"
               }`}
             >
               <span
-                className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded border text-xs font-extrabold ${
+                className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded border text-xs font-semibold ${
                   checked
                     ? "border-brand-800 bg-brand-600 text-white"
-                    : "border-ink-300 bg-clay-bg text-transparent"
+                    : "border-ink-300 bg-surface-page text-transparent"
                 }`}
                 aria-hidden
               >
@@ -1065,13 +1065,13 @@ function StepInputControl({
           return (
             <div
               key={id}
-              className="flex items-center justify-between gap-2 rounded-clay-sm border border-clay-line bg-clay-surface p-3"
+              className="flex items-center justify-between gap-2 rounded border border-border-passive bg-surface-card p-3"
             >
               <div className="flex min-w-0 items-start gap-2.5">
-                <span className="nums grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-100 text-xs font-extrabold text-brand-800">
+                <span className="nums grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-100 text-xs font-semibold text-brand-800">
                   {idx + 1}
                 </span>
-                <span className="pretty text-sm font-semibold text-ink-800">{opt.label}</span>
+                <span className="text-sm font-semibold text-ink-800">{opt.label}</span>
               </div>
               {!disabled && (
                 <div className="flex shrink-0 gap-1">
@@ -1080,7 +1080,7 @@ function StepInputControl({
                     disabled={idx === 0}
                     onClick={() => move(idx, -1)}
                     aria-label="Chuyển lên"
-                    className="focus-ring rounded border border-clay-line bg-clay-sunken px-2.5 py-1.5 text-xs font-extrabold text-ink-800 disabled:opacity-40"
+                    className="focus-ring rounded border border-border-passive bg-surface-sunken px-2.5 py-1.5 text-xs font-semibold text-ink-800 disabled:opacity-40"
                   >
                     ↑
                   </button>
@@ -1089,7 +1089,7 @@ function StepInputControl({
                     disabled={idx === orderedIds.length - 1}
                     onClick={() => move(idx, 1)}
                     aria-label="Chuyển xuống"
-                    className="focus-ring rounded border border-clay-line bg-clay-sunken px-2.5 py-1.5 text-xs font-extrabold text-ink-800 disabled:opacity-40"
+                    className="focus-ring rounded border border-border-passive bg-surface-sunken px-2.5 py-1.5 text-xs font-semibold text-ink-800 disabled:opacity-40"
                   >
                     ↓
                   </button>
@@ -1113,10 +1113,10 @@ function StepInputControl({
           value={strVal}
           onChange={(e) => onChange(e.target.value)}
           placeholder="Nhập kết quả tính được..."
-          className="focus-ring nums w-full rounded-clay-sm border border-clay-line bg-clay-surface px-4 py-3 text-base font-bold text-ink-900 placeholder:text-ink-hint disabled:bg-clay-sunken"
+          className="focus-ring nums w-full rounded border border-border-interactive bg-surface-card px-4 py-3 text-base font-semibold text-ink-900 placeholder:text-ink-hint disabled:bg-surface-sunken"
         />
         {step.unit && (
-          <span className="shrink-0 rounded-clay-sm border border-clay-line bg-clay-sunken px-3.5 py-3 text-sm font-extrabold text-ink-700">
+          <span className="shrink-0 rounded border border-border-passive bg-surface-sunken px-3.5 py-3 text-sm font-semibold text-ink-700">
             {step.unit}
           </span>
         )}
@@ -1137,9 +1137,9 @@ function StepInputControl({
           value={textVal}
           onChange={(e) => onChange(e.target.value)}
           placeholder="Viết ngắn gọn theo đúng dữ kiện trong bảng..."
-          className="focus-ring w-full rounded-clay-sm border border-clay-line bg-clay-surface px-4 py-3 text-sm font-medium leading-relaxed text-ink-900 placeholder:text-ink-hint disabled:bg-clay-sunken"
+          className="focus-ring w-full rounded border border-border-interactive bg-surface-card px-4 py-3 text-sm font-medium leading-relaxed text-ink-900 placeholder:text-ink-hint disabled:bg-surface-sunken"
         />
-        <div className="nums flex items-center justify-between text-xs font-bold text-ink-500">
+        <div className="nums flex items-center justify-between text-xs font-semibold text-ink-500">
           <span>
             Ký tự có nghĩa: {count} / tối thiểu {minChars}
           </span>
@@ -1154,7 +1154,7 @@ function StepInputControl({
   const remainingSec = Math.max(0, minSec - timeSpentSec);
   const confirmed = value === true;
   return (
-    <div className="space-y-3 rounded-clay-sm border border-clay-line bg-clay-bg p-4">
+    <div className="space-y-3 rounded border border-border-passive bg-surface-page p-4">
       <p className="text-sm font-medium text-ink-700">
         Hãy lấy giấy nháp và bút vẽ nhanh phác thảo theo yêu cầu ở trên, sau đó đánh dấu xác nhận bên dưới.
       </p>
@@ -1166,12 +1166,12 @@ function StepInputControl({
           onChange={(e) => onChange(e.target.checked)}
           className="h-5 w-5 accent-brand-600"
         />
-        <span className="text-sm font-bold text-ink-900">
+        <span className="text-sm font-semibold text-ink-900">
           Mình đã vẽ xong bản phác thảo trên giấy nháp
         </span>
       </label>
       {remainingSec > 0 && (
-        <p className="nums text-xs font-bold text-status-warning">
+        <p className="nums text-xs font-semibold text-status-warning">
           Cần thêm {remainingSec} giây thao tác trên giấy trước khi mở bảng tự kiểm.
         </p>
       )}

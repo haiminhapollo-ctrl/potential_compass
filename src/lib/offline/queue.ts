@@ -3,37 +3,60 @@
 import { get, set } from "idb-keyval";
 import type { SubmitActivityLogInput } from "../actions/activity-log";
 
-// Payload hang doi = DUNG du lieu hoc sinh nhap: KHONG co studentId (server lay
-// tu session) va KHONG co isExtra (server tu quyet dinh theo so ban ghi trong ngay)
-// - client khong duoc tu khai bao minh la ai hay day la hoat dong chinh/phu.
 type QueuedActivityLogPayload = SubmitActivityLogInput;
 
-// ============================================================================
-// HANG DOI OFFLINE (client-only) - luu phan hoi hoat dong vao IndexedDB khi
-// khong co mang, dong bo len server khi co mang tro lai. Dung idb-keyval
-// (thu vien rat nho, khong phu thuoc gi them) thay vi tu viet IndexedDB API
-// thap cap - giam rui ro loi.
-//
-// KHONG dung localStorage (de bi mat khi dung private/incognito lau, gioi
-// han dung luong thap hon, chan luong chinh) - dung IndexedDB qua idb-keyval.
-// ============================================================================
-
 const QUEUE_KEY = "pc_offline_activity_logs";
+const QUEUE_SCHEMA_VERSION = 2;
+
+export function normalizeStudentCode(code: string): string {
+  return code.trim().toUpperCase();
+}
 
 export interface QueuedActivityLog extends QueuedActivityLogPayload {
   tempId: string;
   queuedAt: string;
+  /** Schema v2: strict owner tag so shared phones/PCs never flush another student's entry. */
+  studentCode?: string;
+  schemaVersion?: number;
 }
 
-export async function getQueuedLogs(): Promise<QueuedActivityLog[]> {
-  const data = await get<QueuedActivityLog[]>(QUEUE_KEY);
-  return data ?? [];
+async function readRawQueue(): Promise<QueuedActivityLog[]> {
+  const data = await get<unknown>(QUEUE_KEY);
+  if (!Array.isArray(data)) return [];
+  return data.filter((item): item is QueuedActivityLog => !!item && typeof item === "object");
 }
 
-export async function enqueueActivityLog(log: QueuedActivityLogPayload): Promise<QueuedActivityLog> {
-  const queue = await getQueuedLogs();
+/**
+ * Returns queued entries belonging STRICTLY to `activeStudentCode`.
+ * Legacy entries missing `studentCode` are safely skipped (never attributed to the active student).
+ */
+export async function getQueuedLogs(activeStudentCode?: string): Promise<QueuedActivityLog[]> {
+  const queue = await readRawQueue();
+  if (!activeStudentCode) {
+    return queue.filter((q) => typeof q.studentCode === "string" && q.studentCode.trim().length > 0);
+  }
+  const normalized = normalizeStudentCode(activeStudentCode);
+  return queue.filter(
+    (q) => typeof q.studentCode === "string" && normalizeStudentCode(q.studentCode) === normalized
+  );
+}
+
+/** Returns count of legacy untagged entries quarantined in IndexedDB (never flushed automatically). */
+export async function getLegacyUntaggedCount(): Promise<number> {
+  const queue = await readRawQueue();
+  return queue.filter((q) => typeof q.studentCode !== "string" || q.studentCode.trim().length === 0).length;
+}
+
+export async function enqueueActivityLog(
+  log: QueuedActivityLogPayload,
+  studentCode: string
+): Promise<QueuedActivityLog> {
+  const normalized = normalizeStudentCode(studentCode);
+  const queue = await readRawQueue();
   const item: QueuedActivityLog = {
     ...log,
+    studentCode: normalized,
+    schemaVersion: QUEUE_SCHEMA_VERSION,
     tempId: `pending_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
     queuedAt: new Date().toISOString(),
   };
@@ -43,7 +66,7 @@ export async function enqueueActivityLog(log: QueuedActivityLogPayload): Promise
 }
 
 export async function removeQueuedLog(tempId: string): Promise<void> {
-  const queue = await getQueuedLogs();
+  const queue = await readRawQueue();
   await set(
     QUEUE_KEY,
     queue.filter((q) => q.tempId !== tempId)
@@ -51,20 +74,27 @@ export async function removeQueuedLog(tempId: string): Promise<void> {
 }
 
 /**
- * Goi khi co mang tro lai: lan luot gui tung log dang cho len server bang
- * server action `syncOfflineActivityLog`, xoa khoi hang doi neu thanh cong.
- * Loi 1 item KHONG lam dung ca hang doi (tiep tuc voi cac item con lai).
+ * Strictly flushes ONLY queued entries whose normalized `studentCode` matches `activeStudentCode`.
+ * Legacy entries without `studentCode` and entries belonging to other students are left untouched.
  */
 export async function flushQueue(
+  activeStudentCode: string,
   syncFn: (log: QueuedActivityLogPayload) => Promise<{ ok: boolean }>
 ): Promise<{ synced: number; failed: number }> {
-  const queue = await getQueuedLogs();
+  const normalized = normalizeStudentCode(activeStudentCode);
+  if (!normalized) return { synced: 0, failed: 0 };
+
+  const queue = await readRawQueue();
+  const mine = queue.filter(
+    (q) => typeof q.studentCode === "string" && normalizeStudentCode(q.studentCode) === normalized
+  );
+
   let synced = 0;
   let failed = 0;
 
-  for (const item of queue) {
+  for (const item of mine) {
     try {
-      const { tempId, queuedAt, ...log } = item;
+      const { tempId, queuedAt, studentCode: _owner, schemaVersion: _v, ...log } = item;
       const result = await syncFn(log);
       if (result.ok) {
         await removeQueuedLog(tempId);

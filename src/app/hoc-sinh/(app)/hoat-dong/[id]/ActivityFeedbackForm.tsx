@@ -5,25 +5,13 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { StarRating } from "@/components/student/StarRating";
 import { FormDraft, clearFormDraft } from "@/components/student/FormDraft";
+import { CodeConfirmStrip } from "@/components/student/CodeConfirmStrip";
 import { Button } from "@/components/ui/Button";
 import { submitActivityLogAction, type SubmitActivityLogError } from "@/lib/actions/activity-log";
 import { enqueueActivityLog } from "@/lib/offline/queue";
 import { todayISOVN } from "@/lib/date";
 import { CONFIDENCE_OPTIONS, DIFFICULTY_OPTIONS, FEELING_OPTIONS } from "@/lib/recommendation/feedback";
 
-// ============================================================================
-// PHAN HOI SAU HOAT DONG
-// ----------------------------------------------------------------------------
-// - So sao (BAT BUOC): muc hung thu - thanh phan DUY NHAT tinh vao diem ho so.
-// - Cam nhan, muc tu tin, do kho: BAM CHON (hoc sinh vung cao go chu tren dien
-//   thoai rat cham) - dung de he thong PHAN HOI lai ngay (feedback.ts) va cho
-//   giao vien doc. Bao cao mentor: tu tin/do kho la tin hieu manh hon so sao.
-// - O "ke them" tu luan: KHONG bat buoc, cho em nao muon viet nhieu ngu canh
-//   hon (bao cao mentor). Goi y = reflectionPrompt rieng cua tung hoat dong.
-// Nhan cam nhan luu vao cot reflection_text (du lieu cu tu viet van hien dung).
-// ============================================================================
-
-// Thong bao loi cho HOC SINH doc - dien dat nhe nhang, khong dung tu ky thuat.
 const ERROR_MESSAGES: Record<SubmitActivityLogError, string> = {
   unauthorized: "Phiên đăng nhập của em đã hết. Câu trả lời vẫn còn trên máy này, em đăng nhập lại rồi mở lại hoạt động là thấy nhé.",
   invalid_date: "Ngày gửi không hợp lệ. Em thử tải lại trang rồi làm lại nhé.",
@@ -32,13 +20,12 @@ const ERROR_MESSAGES: Record<SubmitActivityLogError, string> = {
   server_error: "Chưa gửi được lúc này. Em thử lại sau một chút nhé.",
 };
 
-// THOI GIAN LAM THAT (de xuat A5): luc em mo trang hoat dong LAN DAU trong ngay tren may nay. Em hay mo trang
-// doc huong dan, tat di lam ngoai doi roi quay lai cham sao => luu localStorage thay vi luc mo trang lan cuoi.
 const START_KEY_PREFIX = "pc_activity_started:";
 const startKey = (activityId: string) => `${START_KEY_PREFIX}${activityId}:${todayISOVN()}`;
 
 export function ActivityFeedbackForm({
   studentId,
+  studentCode,
   activityId,
   reflectionPrompt,
   defaultRating = 0,
@@ -49,6 +36,7 @@ export function ActivityFeedbackForm({
   mode = "create",
 }: {
   studentId: string;
+  studentCode: string;
   activityId: string;
   reflectionPrompt: string;
   defaultRating?: number;
@@ -146,7 +134,7 @@ export function ActivityFeedbackForm({
       }
 
       // Offline hoac goi server that bai -> luu vao hang doi IndexedDB, dong bo sau
-      await enqueueActivityLog({ ...basePayload, source: "offline_sync" });
+      await enqueueActivityLog({ ...basePayload, source: "offline_sync" }, studentCode);
       clearStart();
       clearFormDraft(draftKey);
       router.push("/hoc-sinh/hoat-dong?queued=1");
@@ -154,10 +142,10 @@ export function ActivityFeedbackForm({
   }
 
   return (
-    <form action={handleSubmit} className="clay above-grain space-y-5 p-6">
+    <form action={handleSubmit} className="panel  space-y-5 p-6">
       <FormDraft storageKey={draftKey} onRestore={(f) => setRating(Number(f.get("interestRating")) || defaultRating)} />
       <div>
-        <p className="mb-2.5 text-sm font-bold text-ink-900">Mức độ hứng thú của em?</p>
+        <p className="mb-2.5 text-sm font-semibold text-ink-900">Mức độ hứng thú của em?</p>
         <StarRating key={rating} name="interestRating" defaultValue={rating} />
       </div>
 
@@ -172,8 +160,8 @@ export function ActivityFeedbackForm({
           phai xem lai duoc, nen hien thi nguyen van thay vi lam mat. */}
       {defaultReflection && !FEELING_OPTIONS.includes(defaultReflection as (typeof FEELING_OPTIONS)[number]) && (
         <div>
-          <p className="text-xs font-bold text-ink-500">Phần em đã viết trước đây</p>
-          <p className="pretty clay-sunken mt-1.5 px-4 py-3 text-sm font-medium leading-relaxed text-ink-700">
+          <p className="text-xs font-semibold text-ink-500">Phần em đã viết trước đây</p>
+          <p className="panel-sunken mt-1.5 px-4 py-3 text-sm font-medium leading-relaxed text-ink-700">
             {defaultReflection}
           </p>
           <input type="hidden" name="reflectionTextCu" value={defaultReflection} />
@@ -197,7 +185,7 @@ export function ActivityFeedbackForm({
       />
 
       <div>
-        <label htmlFor="note" className="pretty mb-2.5 block text-sm font-bold text-ink-900">
+        <label htmlFor="note" className="mb-2.5 block text-sm font-semibold text-ink-900">
           {reflectionPrompt || "Em muốn kể thêm gì không?"}{" "}
           <span className="font-medium text-ink-400">(không bắt buộc)</span>
         </label>
@@ -208,7 +196,7 @@ export function ActivityFeedbackForm({
           maxLength={1000}
           defaultValue={defaultNote}
           placeholder="Em có thể viết vài câu, hoặc bỏ trống."
-          className="clay-input resize-y"
+          className="field-input resize-y"
         />
       </div>
 
@@ -249,20 +237,20 @@ function ChoiceList({
 }) {
   return (
     <fieldset>
-      <legend className="pretty mb-2.5 text-sm font-bold text-ink-900">
+      <legend className="mb-2.5 text-sm font-semibold text-ink-900">
         {legend} <span className="font-medium text-ink-400">(không bắt buộc)</span>
       </legend>
       <div className={inline ? "flex flex-wrap gap-2.5" : "space-y-2.5"}>
         {options.map((opt) => (
           <label
             key={opt.value}
-            className="group flex cursor-pointer items-start gap-3 rounded-clay-sm bg-clay-surface p-3.5
-                       text-sm font-medium text-ink-700 shadow-clay-sm
-                       transition-colors duration-150 hover:bg-clay-sunken
-                       has-[:checked]:bg-brand-100 has-[:checked]:font-bold
-                       has-[:checked]:text-brand-800 has-[:checked]:shadow-clay-inset
+            className="group flex cursor-pointer items-start gap-3 rounded bg-surface-card p-3.5
+                       text-sm font-medium text-ink-700 
+                        hover:bg-surface-sunken
+                       has-[:checked]:bg-brand-100 has-[:checked]:font-semibold
+                       has-[:checked]:text-brand-800 has-[:checked]:border-brand-600
                        has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-400
-                       has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-clay-bg"
+                       has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface-page"
           >
             <input
               type="radio"
@@ -273,13 +261,13 @@ function ChoiceList({
             />
             <span
               aria-hidden
-              className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-clay-sunken
-                         shadow-clay-inset transition-colors duration-200
-                         group-has-[:checked]:bg-brand-600 group-has-[:checked]:shadow-clay-brand"
+              className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-surface-sunken
+                           
+                         group-has-[:checked]:bg-brand-600 group-has-[:checked]:border-brand-600"
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-white opacity-0 transition-opacity duration-200 group-has-[:checked]:opacity-100" />
+              <span className="h-1.5 w-1.5 rounded-full bg-white opacity-0   group-has-[:checked]:opacity-100" />
             </span>
-            <span className="pretty leading-relaxed">{opt.label}</span>
+            <span className="leading-relaxed">{opt.label}</span>
           </label>
         ))}
       </div>

@@ -69,7 +69,7 @@ export default async function TeacherDashboardPage({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="balance text-2xl font-extrabold tracking-[-0.025em] text-ink-900">Tổng quan</h1>
+        <h1 className="text-2xl font-semibold tracking-[-0.025em] text-ink-900">Tổng quan</h1>
         <p className="mt-1 text-sm font-medium text-ink-500">Tiến độ của học sinh {scopeLabel}.</p>
         {classes.length > 1 && (
           <nav aria-label="Chọn lớp" className="mt-3 flex flex-wrap gap-2">
@@ -94,8 +94,8 @@ export default async function TeacherDashboardPage({
 
       <Card>
         <CardTitle>Điểm sở thích hiện tại theo nhóm</CardTitle>
-        <p className="pretty mt-1 mb-4 text-sm font-medium text-ink-500">
-          Hồ sơ hiện tại của các em đã làm xong khảo sát, <strong className="font-bold">không phải</strong>{" "}
+        <p className="mt-1 mb-4 text-sm font-medium text-ink-500">
+          Hồ sơ hiện tại của các em đã làm xong khảo sát, <strong className="font-semibold">không phải</strong>{" "}
           xu hướng theo thời gian (xem bảng theo tuần bên dưới). Điểm đo mức hứng thú, không đo năng lực.
         </p>
         {summaries ? (
@@ -107,7 +107,7 @@ export default async function TeacherDashboardPage({
 
       <Card>
         <CardTitle>Trung vị theo tuần</CardTitle>
-        <p className="pretty mt-1 text-sm font-medium text-ink-500">
+        <p className="mt-1 text-sm font-medium text-ink-500">
           Lấy từ bản lưu hồ sơ tự động mỗi ngày, chốt tuần vào Chủ Nhật. Số học sinh mỗi tuần có thể khác nhau nên cần
           đọc kèm cột n.
         </p>
@@ -117,7 +117,7 @@ export default async function TeacherDashboardPage({
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-sm">
               <thead>
-                <tr className="border-b border-clay-line text-xs font-extrabold uppercase tracking-[0.06em] text-ink-400">
+                <tr className="border-b border-border-passive text-xs font-semibold uppercase tracking-[0.06em] text-ink-400">
                   <th className="py-2 pr-3">Nhóm</th>
                   {weekly.map((w) => (
                     <th key={w.weekStartDate} className="nums px-2 py-2 text-right">
@@ -128,7 +128,7 @@ export default async function TeacherDashboardPage({
               </thead>
               <tbody>
                 {DOMAINS.map((d) => (
-                  <tr key={d.code} className="border-b border-clay-line">
+                  <tr key={d.code} className="border-b border-border-passive">
                     <td className="py-2 pr-3 font-semibold text-ink-700">
                       {d.icon} {d.name}
                     </td>
@@ -150,7 +150,7 @@ export default async function TeacherDashboardPage({
                     })}
                   </tr>
                 ))}
-                <tr className="text-xs font-bold text-ink-500">
+                <tr className="text-xs font-semibold text-ink-500">
                   <td className="py-2 pr-3">n (học sinh)</td>
                   {weekly.map((w) => (
                     <td key={w.weekStartDate} className="nums px-2 py-2 text-right">
@@ -176,7 +176,7 @@ export default async function TeacherDashboardPage({
         </Card>
         <Card>
           <CardTitle>Nên hỏi thăm ({needCheckIn.length})</CardTitle>
-          <p className="pretty mt-1 text-xs font-medium text-ink-400">
+          <p className="mt-1 text-xs font-medium text-ink-400">
             Đã làm khảo sát nhưng không có hoạt động nào trong {INACTIVE_DAYS} ngày qua. Đây là gợi ý để thầy cô hỏi
             thăm, không phải đánh giá học sinh.
           </p>
@@ -191,7 +191,7 @@ export default async function TeacherDashboardPage({
         </Card>
         <Card>
           <CardTitle>Hồ sơ chưa phân biệt rõ ({unclear.length})</CardTitle>
-          <p className="pretty mt-1 text-xs font-medium text-ink-400">
+          <p className="mt-1 text-xs font-medium text-ink-400">
             Chưa nhóm nào cao hơn hẳn mức của người chọn ngẫu nhiên. Có thể em chưa hiểu câu hỏi, làm vội, hoặc sở thích
             còn rộng, nên trò chuyện riêng với em. Mới làm khảo sát mà chưa rõ thì cũng bình thường.
           </p>
@@ -214,8 +214,8 @@ function ClassChip({ href, active, label }: { href: string; active: boolean; lab
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`focus-ring rounded-full px-3.5 py-1.5 text-xs font-extrabold transition-colors duration-150 ${
-        active ? "bg-brand-100 text-brand-700 shadow-clay-inset" : "bg-clay-surface text-ink-500 shadow-clay-sm hover:bg-clay-sunken hover:text-ink-800"
+      className={`focus-ring rounded-full px-3.5 py-1.5 text-xs font-semibold  ${
+        active ? "bg-brand-100 text-brand-700 " : "bg-surface-card text-ink-500  hover:bg-surface-sunken hover:text-ink-800"
       }`}
     >
       {label}
@@ -225,7 +225,7 @@ function ClassChip({ href, active, label }: { href: string; active: boolean; lab
 
 function NotEnoughData({ n }: { n: number }) {
   return (
-    <p className="clay-sunken px-4 py-3 text-sm font-medium text-ink-500">
+    <p className="panel-sunken px-4 py-3 text-sm font-medium text-ink-500">
       Chưa đủ dữ liệu để diễn giải: mới có {n} học sinh hoàn thành khảo sát theo công thức hiện tại (cần ít nhất{" "}
       {MIN_N_FOR_STATS}).
     </p>
@@ -240,9 +240,9 @@ function StudentList({ items, empty }: { items: { id: string; name: string; note
         <li key={it.id}>
           <Link
             href={`/giao-vien/lop-hoc/hoc-sinh/${it.id}`}
-            className="focus-ring flex items-center justify-between gap-3 rounded-clay-sm px-3 py-2 text-sm hover:bg-clay-surface"
+            className="focus-ring flex items-center justify-between gap-3 rounded px-3 py-2 text-sm hover:bg-surface-card"
           >
-            <span className="truncate font-bold text-ink-800">{it.name}</span>
+            <span className="truncate font-semibold text-ink-800">{it.name}</span>
             <span className="shrink-0 text-xs font-medium text-ink-400">{it.note}</span>
           </Link>
         </li>

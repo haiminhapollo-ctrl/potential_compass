@@ -7,11 +7,14 @@ async function logoutAction(): Promise<void> {
   redirect("/");
 }
 
-export function LogoutButton() {
+export function LogoutButton({ label = "Đổi mã" }: { label?: string }) {
   return (
     <form action={logoutAction}>
-      <button type="submit" className="focus-ring shrink-0 rounded-clay-sm bg-clay-surface px-3.5 py-2 text-xs font-bold text-ink-500 shadow-clay-sm transition-colors duration-150 hover:bg-clay-sunken hover:text-ink-800 active:translate-y-px active:shadow-clay-pressed">
-        Đăng xuất
+      <button
+        type="submit"
+        className="focus-ring inline-flex min-h-[44px] shrink-0 items-center rounded border border-border-interactive bg-surface-card px-3 text-xs font-semibold text-ink-800 hover:bg-surface-sunken"
+      >
+        {label}
       </button>
     </form>
   );

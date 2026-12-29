@@ -17,7 +17,7 @@ export default async function ResourceManagementPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="balance text-2xl font-extrabold tracking-[-0.025em] text-ink-900">
+        <h1 className="text-2xl font-semibold tracking-[-0.025em] text-ink-900">
           Quản lý tài nguyên học tập
         </h1>
         <p className="mt-1 text-sm font-medium text-ink-500">
@@ -27,7 +27,7 @@ export default async function ResourceManagementPage() {
 
       {missingUrlCount > 0 && (
         <Card className="bg-status-warning-wash">
-          <p className="pretty text-sm font-semibold leading-relaxed text-status-warning">
+          <p className="text-sm font-semibold leading-relaxed text-status-warning">
             Còn {missingUrlCount} tài nguyên chưa có đường dẫn, học sinh bấm vào sẽ được chuyển sang trang tìm kiếm.
             Thầy cô nên dán link video hoặc bài viết đã chọn lọc, rõ bản quyền và hợp với học sinh lớp 9.
           </p>
@@ -44,11 +44,11 @@ export default async function ResourceManagementPage() {
             </CardTitle>
             <ul className="mt-3 space-y-3">
               {domainResources.map((r) => (
-                <li key={r.id} className="clay-sunken p-4">
+                <li key={r.id} className="panel-sunken p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-ink-800">{r.title}</p>
-                      <p className="pretty text-xs font-medium text-ink-500">{r.description}</p>
+                      <p className="text-sm font-semibold text-ink-800">{r.title}</p>
+                      <p className="text-xs font-medium text-ink-500">{r.description}</p>
                       <p className="mt-1 text-xs font-semibold text-ink-400">
                         {r.durationLabel} ·{" "}
                         {r.type === "video" ? "Video" : r.type === "bai_viet" ? "Bài viết" : r.type === "khoa_hoc" ? "Khóa học" : "Khác"}
@@ -59,8 +59,8 @@ export default async function ResourceManagementPage() {
                       <button
                         type="submit"
                         aria-label={`Xóa tài nguyên ${r.title}`}
-                        className="focus-ring shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-status-error
-                                   transition-colors hover:bg-status-error-wash"
+                        className="focus-ring shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold text-status-error
+                                    hover:bg-status-error-wash"
                       >
                         Xóa
                       </button>
@@ -74,8 +74,8 @@ export default async function ResourceManagementPage() {
                       defaultValue={r.url ?? ""}
                       placeholder="Dán đường link (https://...)"
                       aria-label={`Đường dẫn cho ${r.title}`}
-                      className={`clay-input flex-1 py-2 text-xs ${
-                        r.url ? "bg-clay-surface" : "bg-status-warning-wash"
+                      className={`field-input flex-1 py-2 text-xs ${
+                        r.url ? "bg-surface-card" : "bg-status-warning-wash"
                       }`}
                     />
                     <Button type="submit" variant="secondary" className="shrink-0 px-4 py-2 text-xs">
@@ -96,7 +96,7 @@ export default async function ResourceManagementPage() {
         <CardTitle>+ Thêm tài nguyên mới</CardTitle>
         <form action={createResourceAction} className="mt-3 space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <select name="domain" required aria-label="Nhóm lĩnh vực" className="clay-input">
+            <select name="domain" required aria-label="Nhóm lĩnh vực" className="field-input">
               <option value="">Chọn nhóm lĩnh vực...</option>
               {DOMAINS.map((d) => (
                 <option key={d.code} value={d.code}>
@@ -104,7 +104,7 @@ export default async function ResourceManagementPage() {
                 </option>
               ))}
             </select>
-            <select name="type" aria-label="Loại tài nguyên" className="clay-input">
+            <select name="type" aria-label="Loại tài nguyên" className="field-input">
               <option value="video">Video</option>
               <option value="bai_viet">Bài viết</option>
               <option value="khoa_hoc">Khóa học</option>
@@ -116,28 +116,28 @@ export default async function ResourceManagementPage() {
             required
             placeholder="Tiêu đề tài nguyên"
             aria-label="Tiêu đề tài nguyên"
-            className="clay-input"
+            className="field-input"
           />
           <textarea
             name="description"
             rows={2}
             placeholder="Mô tả ngắn"
             aria-label="Mô tả ngắn"
-            className="clay-input resize-y"
+            className="field-input resize-y"
           />
           <div className="grid gap-3 sm:grid-cols-2">
             <input
               name="durationLabel"
               placeholder="Thời lượng (vd: 6 phút)"
               aria-label="Thời lượng"
-              className="clay-input"
+              className="field-input"
             />
             <input
               name="url"
               type="url"
               placeholder="Link (https://...)"
               aria-label="Đường dẫn"
-              className="clay-input"
+              className="field-input"
             />
           </div>
           <Button type="submit">+ Thêm tài nguyên</Button>

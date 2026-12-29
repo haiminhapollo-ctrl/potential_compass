@@ -1,27 +1,25 @@
 import Link from "next/link";
 import { getDomain } from "@/lib/domains";
-import { LacArrow } from "@/components/ui/Motifs";
 import type { Activity } from "@/lib/types";
 
-/** Danh sach goi y "kham pha them" (xem pickExtraActivities trong daily-pick.ts). */
 export function ExtraActivityLinks({ activities }: { activities: Activity[] }) {
   return (
-    <ul className="mt-3 space-y-2.5">
+    <ul className="mt-3 space-y-2">
       {activities.map((a) => {
         const d = getDomain(a.domain);
         return (
           <li key={a.id}>
             <Link
               href={`/hoc-sinh/hoat-dong/${a.id}`}
-              className="clay clay-press focus-ring flex items-center justify-between gap-3 px-4 py-3 hover:border-brand-400"
+              className="focus-ring flex min-h-[48px] items-center justify-between gap-3 rounded border border-border-interactive bg-surface-card px-4 py-3 hover:bg-surface-sunken"
             >
               <span className="min-w-0">
-                <span className="block truncate text-sm font-bold text-ink-800">{a.title}</span>
-                <span className="block truncate text-xs font-medium text-ink-400">
-                  {d?.icon} {d?.name}
-                </span>
+                <span className="block truncate text-sm font-semibold text-ink-900">{a.title}</span>
+                <span className="block truncate text-xs text-ink-500">{d?.name}</span>
               </span>
-              <LacArrow className="h-3 w-5 shrink-0 text-brand-600" />
+              <span className="shrink-0 text-sm font-semibold text-brand-600" aria-hidden="true">
+                →
+              </span>
             </Link>
           </li>
         );

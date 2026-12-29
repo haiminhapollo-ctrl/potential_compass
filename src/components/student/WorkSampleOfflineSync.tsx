@@ -10,12 +10,13 @@ import {
 
 export const WS_PENDING_EVENT = "pc:ws-pending-updated";
 
-/**
- * Lang nghe su kien `online` (va khi vua mo app) de dong bo cac `TaskAttempt`
- * dang cho trong `localStorage` len server. Hoan toan tach biet voi hang doi
- * IndexedDB cua `activity_logs` cu.
- */
-export function WorkSampleOfflineSync({ studentId }: { studentId: string }) {
+export function WorkSampleOfflineSync({
+  studentId,
+  studentCode,
+}: {
+  studentId: string;
+  studentCode: string;
+}) {
   const router = useRouter();
   const [status, setStatus] = useState<"idle" | "syncing" | "done">("idle");
   const [syncedCount, setSyncedCount] = useState(0);
@@ -32,7 +33,6 @@ export function WorkSampleOfflineSync({ studentId }: { studentId: string }) {
       const result = await flushPendingTaskAttempts(studentId, async (attempt) => {
         const res = await submitTaskAttemptAction(attempt);
         if (res.ok) return { ok: true, syncedAt: res.syncedAt };
-        // Loi du lieu khong hop le (khong the thu lai) -> bo khoi hang doi de tranh lap vo han
         if (res.retryable === false) return { ok: true };
         return { ok: false };
       });
@@ -44,7 +44,7 @@ export function WorkSampleOfflineSync({ studentId }: { studentId: string }) {
         router.refresh();
         setTimeout(() => {
           if (active) setStatus("idle");
-        }, 4000);
+        }, 5000);
       } else {
         setStatus("idle");
       }
@@ -59,18 +59,21 @@ export function WorkSampleOfflineSync({ studentId }: { studentId: string }) {
       window.removeEventListener("online", onOnline);
       window.removeEventListener(WS_PENDING_EVENT, onOnline);
     };
-  }, [router, studentId]);
+  }, [router, studentId, studentCode]);
 
   if (status === "idle") return null;
 
   return (
     <div
       role="status"
-      className="animate-clay-rise fixed left-1/2 top-16 z-30 -translate-x-1/2 rounded-full
-                 border border-brand-800 bg-brand-600 px-5 py-2.5 text-sm font-bold text-white"
+      className={`border-b px-4 py-2.5 text-center text-sm font-semibold ${
+        status === "syncing"
+          ? "border-status-warning bg-status-warning-surface text-status-warning"
+          : "border-status-success bg-status-success-wash text-status-success-deep"
+      }`}
     >
       {status === "syncing"
-        ? "Đang đồng bộ bài trải nghiệm nghề lưu trên máy..."
+        ? `Đang đồng bộ bài trải nghiệm nghề của mã ${studentCode}…`
         : `Đã đồng bộ ${syncedCount} bài trải nghiệm nghề`}
     </div>
   );

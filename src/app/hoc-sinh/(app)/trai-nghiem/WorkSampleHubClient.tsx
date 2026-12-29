@@ -5,7 +5,7 @@ import { DOMAINS } from "@/lib/domains";
 import { Badge } from "@/components/ui/Badge";
 import { LinkButton } from "@/components/ui/Button";
 import { Card, CardTitle } from "@/components/ui/Card";
-import { LacArrow } from "@/components/ui/Motifs";
+import { BackChevron } from "@/components/ui/Motifs";
 import {
   listPendingTaskAttempts,
   loadAttemptDraft,
@@ -58,16 +58,16 @@ export function WorkSampleHubClient({
         const localState = localStateByTask[task.id] ?? "none";
 
         let statusLabel = "Chưa thử";
-        let statusClass = "bg-clay-sunken text-ink-600 border-clay-line";
+        let statusClass = "bg-surface-sunken text-ink-600 border-border-passive";
         let ctaLabel = "Bắt đầu làm thử";
 
         if (localState === "draft") {
           statusLabel = "Đang làm dở trên máy";
-          statusClass = "bg-status-warning-wash text-status-warning border-ochre-600";
+          statusClass = "bg-status-warning-wash text-status-warning border-status-warning";
           ctaLabel = "Làm tiếp bản nháp";
         } else if (localState === "pending_sync") {
           statusLabel = "Đã xong (chờ đồng bộ)";
-          statusClass = "bg-status-warning-wash text-status-warning border-ochre-600";
+          statusClass = "bg-status-warning-wash text-status-warning border-status-warning";
           ctaLabel = "Xem kết quả & lộ trình";
         } else if (serverDone) {
           statusLabel = "Đã hoàn thành";
@@ -76,7 +76,7 @@ export function WorkSampleHubClient({
         }
 
         return (
-          <Card key={`${task.id}_v${task.version}`} className="animate-clay-rise space-y-4 p-5">
+          <Card key={`${task.id}_v${task.version}`} className=" space-y-4 p-5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               {domain && (
                 <Badge colorHex={domain.colorHex}>
@@ -84,7 +84,7 @@ export function WorkSampleHubClient({
                 </Badge>
               )}
               <span
-                className={`rounded-full border px-2.5 py-1 text-xs font-extrabold ${statusClass}`}
+                className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${statusClass}`}
               >
                 {statusLabel}
               </span>
@@ -92,7 +92,7 @@ export function WorkSampleHubClient({
 
             <div>
               <CardTitle>{task.title}</CardTitle>
-              <p className="nums mt-1 text-xs font-bold text-ink-500">
+              <p className="nums mt-1 text-xs font-semibold text-ink-500">
                 {task.steps.length} bước thực hành · ~{task.estimatedMinutes} phút ·{" "}
                 {task.track === "academic_only"
                   ? "Lộ trình bắt buộc THPT + CĐ/ĐH"
@@ -100,11 +100,11 @@ export function WorkSampleHubClient({
               </p>
             </div>
 
-            <div className="rounded-clay-sm border border-clay-line bg-clay-bg p-3.5">
-              <p className="text-xs font-extrabold uppercase tracking-[0.06em] text-ink-500">
+            <div className="rounded border border-border-passive bg-surface-page p-3.5">
+              <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-500">
                 Phần việc thực tế em sẽ thử
               </p>
-              <p className="pretty mt-1 text-sm font-medium leading-relaxed text-ink-800">
+              <p className="mt-1 text-sm font-medium leading-relaxed text-ink-800">
                 {task.coreFriction}
               </p>
             </div>
@@ -112,7 +112,7 @@ export function WorkSampleHubClient({
             <ol className="space-y-1.5 text-sm font-medium text-ink-700">
               {task.steps.map((s) => (
                 <li key={s.id} className="flex items-start gap-2">
-                  <span className="nums mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand-100 text-xs font-extrabold text-brand-800">
+                  <span className="nums mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand-100 text-xs font-semibold text-brand-800">
                     {s.order}
                   </span>
                   <span>{s.title}</span>
@@ -126,7 +126,7 @@ export function WorkSampleHubClient({
               className="w-full"
             >
               {ctaLabel}
-              <LacArrow className="h-4 w-4" />
+              <span aria-hidden="true">→</span>
             </LinkButton>
           </Card>
         );
@@ -135,11 +135,11 @@ export function WorkSampleHubClient({
       {/* Ban do 8 nhom linh vuc (Pilot 1/8) */}
       <Card className="space-y-3 p-5">
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-ink-500">
+          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-500">
             Bản đồ 8 nhóm nghề thực tế
           </p>
           <CardTitle className="mt-0.5">Tiến độ mở bài mô phỏng</CardTitle>
-          <p className="pretty mt-1 text-sm font-medium text-ink-600">
+          <p className="mt-1 text-sm font-medium text-ink-600">
             Hiện đang mở thử nghiệm bài mẫu nhóm Khoa học — Quan trắc. 7 nhóm lĩnh vực còn lại sẽ mở tiếp ngay sau vòng duyệt mẫu.
           </p>
         </div>
@@ -150,20 +150,20 @@ export function WorkSampleHubClient({
             return (
               <div
                 key={d.code}
-                className={`flex items-center justify-between gap-2 rounded-clay-sm border p-3 ${
+                className={`flex items-center justify-between gap-2 rounded border p-3 ${
                   activeTask
                     ? "border-brand-600 bg-brand-50"
-                    : "border-clay-line bg-clay-bg opacity-80"
+                    : "border-border-passive bg-surface-page opacity-80"
                 }`}
               >
-                <span className="min-w-0 truncate text-sm font-bold text-ink-900">
+                <span className="min-w-0 truncate text-sm font-semibold text-ink-900">
                   {d.icon} {d.name}
                 </span>
                 <span
-                  className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-extrabold ${
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
                     activeTask
                       ? "bg-brand-600 text-white"
-                      : "bg-clay-sunken text-ink-500"
+                      : "bg-surface-sunken text-ink-500"
                   }`}
                 >
                   {activeTask ? "Đang mở" : "Sắp mở"}

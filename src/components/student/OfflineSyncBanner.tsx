@@ -6,47 +6,62 @@ import { flushQueue, getQueuedLogs } from "@/lib/offline/queue";
 import { submitActivityLogAction } from "@/lib/actions/activity-log";
 
 /**
- * Component "vo hinh" (khong render UI khi khong co gi de dong bo) - lang
- * nghe su kien 'online' cua trinh duyet va tu dong gui cac phan hoi hoat dong
- * dang cho trong IndexedDB (xem src/lib/offline/queue.ts) len server.
- * Dat trong layout cua Phan he Hoc sinh de chay o moi trang.
+ * Non-fixed static banner in normal document flow.
+ * Strictly flushes ONLY queued activity logs belonging to the currently active `studentCode`.
  */
-export function OfflineSyncBanner() {
+export function OfflineSyncBanner({ studentCode }: { studentCode: string }) {
   const router = useRouter();
   const [status, setStatus] = useState<"idle" | "syncing" | "done">("idle");
   const [syncedCount, setSyncedCount] = useState(0);
 
   useEffect(() => {
+    let active = true;
+
     async function trySync() {
-      const pending = await getQueuedLogs();
+      if (typeof navigator !== "undefined" && !navigator.onLine) return;
+      const pending = await getQueuedLogs(studentCode);
       if (pending.length === 0) return;
-      setStatus("syncing");
-      const result = await flushQueue(async (log) => submitActivityLogAction({ ...log, source: "offline_sync" }));
+
+      if (active) setStatus("syncing");
+      const result = await flushQueue(studentCode, async (log) =>
+        submitActivityLogAction({ ...log, source: "offline_sync" })
+      );
+      if (!active) return;
+
       if (result.synced > 0) {
         setSyncedCount(result.synced);
         setStatus("done");
         router.refresh();
-        setTimeout(() => setStatus("idle"), 4000);
+        setTimeout(() => {
+          if (active) setStatus("idle");
+        }, 5000);
       } else {
         setStatus("idle");
       }
     }
 
-    // Thu dong bo ngay khi mount (phong truong hop da online tu truoc) va moi
-    // khi trinh duyet bao co mang tro lai.
     void trySync();
     window.addEventListener("online", trySync);
-    return () => window.removeEventListener("online", trySync);
-  }, [router]);
+    return () => {
+      active = false;
+      window.removeEventListener("online", trySync);
+    };
+  }, [router, studentCode]);
 
   if (status === "idle") return null;
 
   return (
     <div
-      className="animate-clay-rise fixed left-1/2 top-4 z-30 -translate-x-1/2 rounded-full
-                 border border-brand-800 bg-brand-600 px-5 py-2.5 text-sm font-bold text-white"
+      role="status"
+      className={`border-b px-4 py-2.5 text-center text-sm font-semibold ${
+        status === "syncing"
+          ? "border-status-warning bg-status-warning-surface text-status-warning"
+          : "border-status-success bg-status-success-wash text-status-success-deep"
+      }`}
     >
-      {status === "syncing" ? "Đang gửi các bài em làm lúc mất mạng..." : `Đã gửi ${syncedCount} hoạt động em làm lúc mất mạng`}
+      {status === "syncing"
+        ? `Đang gửi bài làm lúc mất mạng của mã ${studentCode}…`
+        : `Đã gửi ${syncedCount} hoạt động em làm lúc mất mạng`}
     </div>
   );
 }

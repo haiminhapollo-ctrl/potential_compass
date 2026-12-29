@@ -47,7 +47,7 @@ export default async function ClassManagementPage({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="balance text-2xl font-extrabold tracking-[-0.025em] text-ink-900">Lớp học &amp; Học sinh</h1>
+        <h1 className="text-2xl font-semibold tracking-[-0.025em] text-ink-900">Lớp học &amp; Học sinh</h1>
         <p className="mt-1 text-sm font-medium text-ink-500">Quản lý danh sách lớp và học sinh trong trường.</p>
       </div>
 
@@ -60,11 +60,11 @@ export default async function ClassManagementPage({
                 <li key={c.id}>
                   <a
                     href={`/giao-vien/lop-hoc?classId=${c.id}`}
-                    className={`focus-ring block rounded-clay-sm px-4 py-2.5 text-sm font-bold
-                      transition-colors duration-150 ${
+                    className={`focus-ring block rounded px-4 py-2.5 text-sm font-semibold
+                       ${
                         activeClass?.id === c.id
-                          ? "bg-brand-100 text-brand-700 shadow-clay-inset"
-                          : "text-ink-600 hover:bg-clay-sunken hover:text-ink-900"
+                          ? "bg-brand-100 text-brand-700 "
+                          : "text-ink-600 hover:bg-surface-sunken hover:text-ink-900"
                       }`}
                   >
                     {c.name}
@@ -84,7 +84,7 @@ export default async function ClassManagementPage({
                 name="name"
                 placeholder="Ví dụ: 9A2"
                 required
-                className="clay-input"
+                className="field-input"
               />
               <Button type="submit" variant="secondary" className="w-full">
                 + Thêm lớp
@@ -109,13 +109,13 @@ export default async function ClassManagementPage({
                     name="studentCode"
                     placeholder="Mã học sinh"
                     required
-                    className="clay-input"
+                    className="field-input"
                   />
                   <input
                     name="displayName"
                     placeholder="Họ và tên"
                     required
-                    className="clay-input"
+                    className="field-input"
                   />
                   <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-ink-600 sm:col-span-2">
                     <input type="checkbox" name="parentConsentConfirmed" className="focus-ring h-4 w-4 accent-brand-600" />
@@ -129,8 +129,8 @@ export default async function ClassManagementPage({
 
               <Card>
                 <CardTitle>Học kỳ của lớp</CardTitle>
-                <p className="pretty mt-1.5 text-sm font-medium text-ink-600">
-                  Đang học <strong className="font-bold">{TERM_INFO[activeClass.curriculumTerm].label}</strong> (
+                <p className="mt-1.5 text-sm font-medium text-ink-600">
+                  Đang học <strong className="font-semibold">{TERM_INFO[activeClass.curriculumTerm].label}</strong> (
                   {TERM_INFO[activeClass.curriculumTerm].focus}). Học sinh thấy bộ câu hỏi chung cộng thêm các câu và
                   hoạt động của học kỳ này. Sang học kỳ mới, đổi ở đây: các em sẽ được mời trả lời thêm vài câu mới.
                 </p>
@@ -145,7 +145,7 @@ export default async function ClassManagementPage({
                     name="curriculumTerm"
                     defaultValue={activeClass.curriculumTerm}
                     aria-label="Học kỳ của lớp"
-                    className="clay-input"
+                    className="field-input"
                   >
                     {CURRICULUM_TERMS.map((t) => (
                       <option key={t} value={t}>
@@ -163,9 +163,9 @@ export default async function ClassManagementPage({
                 <CardTitle>Khảo sát lại (kiểm tra độ ổn định)</CardTitle>
                 {openWave ? (
                   <>
-                    <p className="pretty mt-1.5 text-sm font-medium text-ink-600">
-                      Đang mở đợt <strong className="font-bold">{openWave}</strong>:{" "}
-                      <span className="nums font-bold">{doneOpenWave.size}</span>/{students.length} em đã làm. Các em
+                    <p className="mt-1.5 text-sm font-medium text-ink-600">
+                      Đang mở đợt <strong className="font-semibold">{openWave}</strong>:{" "}
+                      <span className="nums font-semibold">{doneOpenWave.size}</span>/{students.length} em đã làm. Các em
                       đã làm khảo sát lần đầu sẽ thấy lời mời ở trang Hồ sơ và Hoạt động.
                     </p>
                     <form action={closeRetestAction} className="mt-3">
@@ -177,7 +177,7 @@ export default async function ClassManagementPage({
                   </>
                 ) : (
                   <>
-                    <p className="pretty mt-1.5 text-sm font-medium text-ink-600">
+                    <p className="mt-1.5 text-sm font-medium text-ink-600">
                       Khoảng 2 tuần sau khi cả lớp làm khảo sát lần đầu, mở một đợt để các em làm lại bài trống (không
                       thấy đáp án cũ). So sánh hai lần cho biết bộ câu hỏi có cho kết quả ổn định không.
                     </p>
@@ -193,12 +193,12 @@ export default async function ClassManagementPage({
 
               <Card>
                 <CardTitle>Bài đối chiếu RIASEC (O*NET)</CardTitle>
-                <p className="pretty mt-1.5 text-sm font-medium text-ink-600">
+                <p className="mt-1.5 text-sm font-medium text-ink-600">
                   Vài lớp (khoảng 40–60 em) làm thêm 30 câu của O*NET Interest Profiler (Mini-IP) để kiểm tra bộ khảo sát
                   có đo đúng sở thích không. Học sinh không nhận kết quả bài này.
                 </p>
                 {!RIASEC_READY ? (
-                  <p className="pretty mt-2 text-xs font-semibold text-status-warning">
+                  <p className="mt-2 text-xs font-semibold text-status-warning">
                     Chưa bật được vì bản dịch 30 câu chưa hoàn thành.
                   </p>
                 ) : (
@@ -208,7 +208,7 @@ export default async function ClassManagementPage({
                     <p className="mb-2 text-xs font-semibold text-ink-500">
                       {activeClass.riasecEnabled ? (
                         <>
-                          Đang bật: <span className="nums font-bold">{riasecAttempts.length}</span>/{students.length} em đã làm.
+                          Đang bật: <span className="nums font-semibold">{riasecAttempts.length}</span>/{students.length} em đã làm.
                         </>
                       ) : (
                         "Đang tắt cho lớp này."
@@ -227,9 +227,9 @@ export default async function ClassManagementPage({
                   Bấm vào tên học sinh để xem hồ sơ và phần các em tự viết sau mỗi hoạt động.
                 </p>
                 <div className="mt-3 overflow-x-auto">
-                  <table className="w-full text-left text-sm [&_tbody_tr]:border-b [&_tbody_tr]:border-clay-line [&_thead_tr]:border-b [&_thead_tr]:border-clay-line">
+                  <table className="w-full text-left text-sm [&_tbody_tr]:border-b [&_tbody_tr]:border-border-passive [&_thead_tr]:border-b [&_thead_tr]:border-border-passive">
                     <thead>
-                      <tr className="text-xs font-extrabold uppercase tracking-[0.06em] text-ink-400">
+                      <tr className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-400">
                         <th className="py-2 pr-2">Họ tên</th>
                         <th className="py-2 pr-2">Mã</th>
                         <th className="py-2 pr-2">Khảo sát</th>
@@ -249,7 +249,7 @@ export default async function ClassManagementPage({
                                   tu viet sau tung hoat dong. */}
                               <Link
                                 href={`/giao-vien/lop-hoc/hoc-sinh/${s.id}`}
-                                className="focus-ring rounded font-bold text-ink-800 hover:text-brand-700 hover:underline"
+                                className="focus-ring rounded font-semibold text-ink-800 hover:text-brand-700 hover:underline"
                               >
                                 {s.displayName}
                               </Link>
@@ -257,7 +257,7 @@ export default async function ClassManagementPage({
                             <td className="nums py-2.5 pr-2 text-xs font-semibold text-ink-500">{s.studentCode}</td>
                             <td className="py-2.5 pr-2">
                               {profile?.surveyCompleted ? (
-                                <span className="font-bold text-status-success">✓ Xong</span>
+                                <span className="font-semibold text-status-success">✓ Xong</span>
                               ) : (
                                 <span className="font-medium text-ink-400">Chưa</span>
                               )}
@@ -270,9 +270,9 @@ export default async function ClassManagementPage({
                             </td>
                             <td className="py-2.5 pr-2">
                               {s.parentConsentConfirmed ? (
-                                <span className="font-bold text-status-success">✓</span>
+                                <span className="font-semibold text-status-success">✓</span>
                               ) : (
-                                <span className="font-bold text-status-warning">Chưa</span>
+                                <span className="font-semibold text-status-warning">Chưa</span>
                               )}
                             </td>
                             <td className="py-2.5 text-right">
@@ -280,8 +280,8 @@ export default async function ClassManagementPage({
                                 <input type="hidden" name="studentId" value={s.id} />
                                 <button
                                   type="submit"
-                                  className="focus-ring rounded-full px-2.5 py-1 text-xs font-bold text-status-error
-                                             transition-colors hover:bg-status-error-wash"
+                                  className="focus-ring rounded-full px-2.5 py-1 text-xs font-semibold text-status-error
+                                              hover:bg-status-error-wash"
                                 >
                                   Xóa
                                 </button>

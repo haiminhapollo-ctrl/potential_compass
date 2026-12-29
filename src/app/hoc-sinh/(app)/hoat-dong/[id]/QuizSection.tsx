@@ -172,12 +172,12 @@ export function QuizSection({
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <CardTitle>Câu hỏi ôn nhanh ({quiz.length} câu)</CardTitle>
         {!attempt && (
-          <span className="nums text-xs font-extrabold text-brand-700" aria-live="polite">
+          <span className="nums text-xs font-semibold text-brand-700" aria-live="polite">
             Đã trả lời {answeredCount}/{quiz.length}
           </span>
         )}
       </div>
-      <p className="pretty mt-1 text-sm font-medium text-ink-500">
+      <p className="mt-1 text-sm font-medium text-ink-500">
         Đây không phải bài kiểm tra. Điểm không tính vào hồ sơ sở thích, chỉ để em nhớ lại điều vừa làm.
       </p>
 
@@ -197,8 +197,8 @@ export function QuizSection({
             const isCorrect = isAnswered && chosen === q.correct;
 
             return (
-              <div key={q.id} className="clay-sunken p-4">
-                <p className="pretty mb-3 text-sm font-bold text-ink-900">
+              <div key={q.id} className="panel-sunken p-4">
+                <p className="mb-3 text-sm font-semibold text-ink-900">
                   {qi + 1}. {q.prompt}
                 </p>
 
@@ -209,16 +209,16 @@ export function QuizSection({
                         key={oi}
                         type="button"
                         onClick={() => handleSelect(q.id, oi)}
-                        className="clay-press focus-ring group flex w-full items-start gap-3 rounded-clay-sm border border-clay-line
-                                   bg-clay-surface p-3.5 text-left text-sm font-medium text-ink-800
-                                   hover:border-brand-400 hover:bg-clay-sunken"
+                        className=" focus-ring group flex w-full items-start gap-3 rounded border border-border-passive
+                                   bg-surface-card p-3.5 text-left text-sm font-medium text-ink-800
+                                   hover:border-border-interactive hover:bg-surface-sunken"
                       >
                         <span
                           aria-hidden
                           className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-ink-300
-                                     bg-clay-sunken group-hover:border-brand-600"
+                                     bg-surface-sunken group-hover:border-brand-600"
                         />
-                        <span className="pretty leading-relaxed">{q.options[oi]}</span>
+                        <span className="leading-relaxed">{q.options[oi]}</span>
                       </button>
                     ))}
                   </div>
@@ -229,10 +229,10 @@ export function QuizSection({
                         const optionIsCorrect = oi === q.correct;
                         const optionIsWrongChosen = oi === chosen && !isCorrect;
                         const cardClass = optionIsCorrect
-                          ? "border-status-success bg-status-success-wash font-bold text-status-success-deep"
+                          ? "border-status-success bg-status-success-wash font-semibold text-status-success-deep"
                           : optionIsWrongChosen
                             ? "border-status-error bg-status-error-wash font-semibold text-status-error-deep"
-                            : "border-clay-line bg-clay-surface font-medium text-ink-500";
+                            : "border-border-passive bg-surface-card font-medium text-ink-500";
                         const marker = optionIsCorrect ? "✅ " : optionIsWrongChosen ? "✗ " : "• ";
                         const tag = optionIsCorrect
                           ? chosen === q.correct
@@ -243,7 +243,7 @@ export function QuizSection({
                             : "";
 
                         return (
-                          <li key={oi} className={`pretty rounded-clay-sm border p-3.5 text-sm leading-relaxed ${cardClass}`}>
+                          <li key={oi} className={`rounded border p-3.5 text-sm leading-relaxed ${cardClass}`}>
                             {marker}
                             {q.options[oi]}
                             {tag}
@@ -253,13 +253,13 @@ export function QuizSection({
                     </ul>
 
                     <div className="mt-3" aria-live="polite">
-                      <p className={`text-sm font-bold ${isCorrect ? "text-status-success-deep" : "text-status-error-deep"}`}>
+                      <p className={`text-sm font-semibold ${isCorrect ? "text-status-success-deep" : "text-status-error-deep"}`}>
                         {isCorrect
                           ? "Đúng rồi! Em nhớ rất tốt."
                           : "Chưa đúng — em xem đáp án đúng và giải thích bên dưới nhé."}
                       </p>
                       {q.explanation && (
-                        <p className="pretty mt-1.5 text-sm font-medium leading-relaxed text-ink-700">
+                        <p className="mt-1.5 text-sm font-medium leading-relaxed text-ink-700">
                           💡 {q.explanation}
                         </p>
                       )}
@@ -271,23 +271,23 @@ export function QuizSection({
           })}
 
           {allAnswered && (
-            <div className="mt-4 rounded-clay-sm border border-brand-300 bg-brand-100 p-4" aria-live="polite">
-              <p className="nums text-lg font-extrabold text-brand-800">
+            <div className="mt-4 rounded border border-brand-600 bg-brand-100 p-4" aria-live="polite">
+              <p className="nums text-lg font-semibold text-brand-800">
                 Em đúng {nCorrect}/{quiz.length} câu
               </p>
-              <p className="pretty mt-0.5 text-sm font-semibold text-brand-800">
+              <p className="mt-0.5 text-sm font-semibold text-brand-800">
                 {getEncouragementMessage(nCorrect, quiz.length)}
               </p>
 
               {saveStatus === "saving" && (
-                <p className="mt-2 text-xs font-bold text-ink-600">Đang lưu kết quả ôn nhanh...</p>
+                <p className="mt-2 text-xs font-semibold text-ink-600">Đang lưu kết quả ôn nhanh...</p>
               )}
               {saveStatus === "saved" && (
-                <p className="mt-2 text-xs font-bold text-status-success">Đã lưu kết quả ôn nhanh ✓</p>
+                <p className="mt-2 text-xs font-semibold text-status-success">Đã lưu kết quả ôn nhanh ✓</p>
               )}
               {saveStatus === "error" && (
                 <div className="mt-2.5">
-                  <p className="pretty text-sm font-medium text-status-warning">
+                  <p className="text-sm font-medium text-status-warning">
                     Chưa lưu được kết quả lên máy chủ (có thể mạng đang yếu). Em vẫn xem được giải thích ở trên nhé.
                   </p>
                   <Button
@@ -322,18 +322,18 @@ function QuizResult({ activity, studentId, attempt }: { activity: Activity; stud
   const chosenOf = new Map(attempt.answers.map((a) => [a.questionId, a.chosen] as const));
   return (
     <div className="mt-4">
-      <p className="nums text-lg font-extrabold text-brand-700">
+      <p className="nums text-lg font-semibold text-brand-700">
         Em đúng {nCorrect}/{nQuestions} câu
       </p>
-      <p className="pretty mt-0.5 text-sm font-semibold text-ink-600">{message}</p>
+      <p className="mt-0.5 text-sm font-semibold text-ink-600">{message}</p>
       {sameVersion ? (
         <ol className="mt-4 space-y-3">
           {activity.quiz.map((q, qi) => {
             const chosen = chosenOf.get(q.id);
             const isCorrect = chosen === q.correct;
             return (
-              <li key={q.id} className="clay-sunken p-4">
-                <p className="pretty mb-2.5 text-sm font-bold text-ink-900">
+              <li key={q.id} className="panel-sunken p-4">
+                <p className="mb-2.5 text-sm font-semibold text-ink-900">
                   {qi + 1}. {q.prompt}
                 </p>
                 <ul className="space-y-2">
@@ -341,12 +341,12 @@ function QuizResult({ activity, studentId, attempt }: { activity: Activity; stud
                     const optionIsCorrect = oi === q.correct;
                     const optionIsWrongChosen = oi === chosen && !isCorrect;
                     const cardClass = optionIsCorrect
-                      ? "border-status-success bg-status-success-wash font-bold text-status-success-deep"
+                      ? "border-status-success bg-status-success-wash font-semibold text-status-success-deep"
                       : optionIsWrongChosen
                         ? "border-status-error bg-status-error-wash font-semibold text-status-error-deep"
-                        : "border-clay-line bg-clay-surface font-medium text-ink-500";
+                        : "border-border-passive bg-surface-card font-medium text-ink-500";
                     return (
-                      <li key={oi} className={`pretty rounded-clay-sm border p-3 text-sm leading-relaxed ${cardClass}`}>
+                      <li key={oi} className={`rounded border p-3 text-sm leading-relaxed ${cardClass}`}>
                         {optionIsCorrect ? "✅ " : optionIsWrongChosen ? "✗ " : "• "}
                         {q.options[oi]}
                         {oi === chosen && " (em chọn)"}
@@ -355,14 +355,14 @@ function QuizResult({ activity, studentId, attempt }: { activity: Activity; stud
                   })}
                 </ul>
                 {q.explanation && (
-                  <p className="pretty mt-2.5 text-sm font-medium leading-relaxed text-ink-700">💡 {q.explanation}</p>
+                  <p className="mt-2.5 text-sm font-medium leading-relaxed text-ink-700">💡 {q.explanation}</p>
                 )}
               </li>
             );
           })}
         </ol>
       ) : (
-        <p className="pretty mt-3 text-sm font-medium text-ink-500">Thầy cô đã sửa câu hỏi sau khi em làm nên không hiện lại từng câu.</p>
+        <p className="mt-3 text-sm font-medium text-ink-500">Thầy cô đã sửa câu hỏi sau khi em làm nên không hiện lại từng câu.</p>
       )}
     </div>
   );

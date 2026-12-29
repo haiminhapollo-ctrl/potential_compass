@@ -8,25 +8,12 @@ interface SubmitButtonProps extends ComponentProps<typeof Button> {
   pendingText?: ReactNode;
 }
 
-/**
- * Nut submit co phan hoi tuc thi cho <form action={serverAction}>.
- * Tu dong khoa nut va hien trang thai dang xu ly ngay khi bam (khong cho server).
- */
+// Instant pending state via disabled styling and text swap — zero animate-spin.
 export function SubmitButton({ children, pendingText, disabled, ...props }: SubmitButtonProps) {
   const { pending } = useFormStatus();
   return (
     <Button type="submit" disabled={disabled || pending} aria-busy={pending} {...props}>
-      {pending ? (
-        <>
-          <span
-            className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent"
-            aria-hidden
-          />
-          {pendingText ?? children}
-        </>
-      ) : (
-        children
-      )}
+      {pending ? (pendingText ?? "Đang gửi…") : children}
     </Button>
   );
 }

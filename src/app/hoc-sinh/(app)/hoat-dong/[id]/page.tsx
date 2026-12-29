@@ -15,7 +15,8 @@ import { Card, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { LinkButton } from "@/components/ui/Button";
 import { SubmitButton } from "@/components/ui/SubmitButton";
-import { LacArrow } from "@/components/ui/Motifs";
+import { BackChevron } from "@/components/ui/Motifs";
+import { MediaTapCard } from "@/components/student/MediaTapCard";
 import { ResourceList } from "@/components/student/ResourceList";
 import { ExtraActivityLinks } from "@/components/student/ExtraActivityLinks";
 import { ExplorationPathBar } from "@/components/student/ExplorationPathBar";
@@ -50,7 +51,8 @@ export default async function ActivityDetailPage({
   if (!session) redirect("/hoc-sinh/dang-nhap");
 
   const repo = getRepository();
-  const [activities, logs, saved, resources, quizAttempts, term] = await Promise.all([
+  const [student, activities, logs, saved, resources, quizAttempts, term] = await Promise.all([
+    repo.getStudent(session.id),
     repo.listActivities(),
     repo.listActivityLogsByStudent(session.id),
     repo.listSavedActivities(session.id),
@@ -58,6 +60,7 @@ export default async function ActivityDetailPage({
     repo.listQuizAttempts([session.id]),
     getStudentTerm(session.id, repo),
   ]);
+  if (!student) redirect("/hoc-sinh/dang-nhap?error=notfound");
   const activity = activities.find((a) => a.id === id);
   if (!activity) notFound();
 
@@ -122,29 +125,30 @@ export default async function ActivityDetailPage({
       {!feedback && <ExplorationPathBar summary={pathSummary} />}
 
       {feedback && (
-        <Card className="animate-clay-rise bg-status-success-wash p-6">
+        <div className="notice-success p-5">
           {(done === "1" || updated === "1") && (
-            <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.08em] text-status-success">
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-status-success">
               {done === "1" ? "Đã lưu hoạt động" : "Đã lưu thay đổi"}
             </p>
           )}
-          <h2 className="balance text-lg font-extrabold text-status-success-deep">{feedback.title}</h2>
-          <p className="pretty mt-1.5 text-sm font-semibold leading-relaxed text-status-success">{feedback.message}</p>
+          <h2 className="font-serif text-lg font-semibold leading-[1.3] text-status-success-deep">
+            {feedback.title}
+          </h2>
+          <p className="mt-1.5 text-sm leading-[1.6] text-status-success-deep">{feedback.message}</p>
 
           {domainResources.length > 0 && (
             <>
-              <p className="mt-4 text-xs font-extrabold uppercase tracking-[0.06em] text-status-success">
+              <p className="mt-4 text-xs font-semibold uppercase tracking-[0.06em] text-status-success">
                 {feedback.showHelp ? "Tài liệu dễ để thử lại" : "Tìm hiểu thêm"}
               </p>
               <ResourceList resources={domainResources} />
             </>
           )}
-        </Card>
+        </div>
       )}
 
       {feedback && <ExplorationPathBar summary={pathSummary} />}
 
-      {/* Cau hoi on nhanh chi hien SAU khi em da lam xong hoat dong hom nay (de xuat A5 buoc 2). */}
       {feedback && activity.quiz.length > 0 && (
         <QuizSection
           activity={activity}
@@ -156,15 +160,15 @@ export default async function ActivityDetailPage({
       )}
 
       {feedback && (
-        <Card className="p-6">
+        <Card>
           <CardTitle>Khám phá thêm hôm nay</CardTitle>
           {dailyLimitReached || extras.length === 0 ? (
-            <p className="pretty mt-1.5 text-sm font-medium text-ink-500">
-              Hôm nay em đã làm đủ số hoạt động rồi. Mai quay lại khám phá tiếp nhé!
+            <p className="mt-1.5 text-sm text-ink-500">
+              Hôm nay em đã làm đủ số hoạt động rồi. Mai quay lại khám phá tiếp nhé.
             </p>
           ) : (
             <>
-              <p className="pretty mt-1 text-sm font-medium text-ink-500">
+              <p className="mt-1 text-sm text-ink-500">
                 Hôm nay em còn {extrasLeft} lượt khám phá thêm, không bắt buộc.
               </p>
               <ExtraActivityLinks activities={extras} />
@@ -173,14 +177,12 @@ export default async function ActivityDetailPage({
         </Card>
       )}
 
-      <Card className="animate-clay-rise p-6">
-        {domain && (
-          <Badge colorHex={domain.colorHex} className="mb-3">
-            {domain.icon} {domain.name}
-          </Badge>
-        )}
-        <h1 className="balance text-xl font-extrabold tracking-[-0.02em] text-ink-900">{activity.title}</h1>
-        <p className="pretty mt-1.5 text-sm font-medium leading-relaxed text-ink-600">{activity.description}</p>
+      <Card>
+        {domain && <Badge className="mb-3">{domain.name}</Badge>}
+        <h1 className="font-serif text-xl font-semibold leading-[1.3] text-ink-900">
+          {activity.title}
+        </h1>
+        <p className="mt-1.5 text-sm leading-[1.65] text-ink-700">{activity.description}</p>
 
         <ActivityStepsChecklist
           studentId={session.id}
@@ -190,29 +192,33 @@ export default async function ActivityDetailPage({
         />
 
         {activity.example && (
-          <div className="clay-sunken mt-5 px-4 py-3">
-            <p className="text-xs font-extrabold uppercase tracking-[0.06em] text-brand-600">💡 Ví dụ tham khảo</p>
-            <p className="pretty mt-1 text-sm font-medium leading-relaxed text-ink-700">
+          <div className="panel-sunken mt-5 px-4 py-3">
+            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-brand-600">
+              Ví dụ tham khảo
+            </p>
+            <p className="mt-1 text-sm leading-[1.6] text-ink-800">
               {activity.example.replace(/^Ví dụ:\s*/, "")}
             </p>
           </div>
         )}
 
-        {activity.mediaUrl ? (
-          <ActivityMedia url={activity.mediaUrl} title={activity.title} />
-        ) : (
-          <a
-            href={youtubeSearchUrl(activity.title)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="focus-ring mt-4 inline-block rounded text-sm font-bold text-brand-600 hover:underline"
-          >
-            🎬 Xem video hướng dẫn cách làm trên YouTube ↗
-          </a>
-        )}
+        <div className="mt-5">
+          {activity.mediaUrl ? (
+            <ActivityMedia url={activity.mediaUrl} title={activity.title} />
+          ) : (
+            <a
+              href={youtubeSearchUrl(activity.title)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="focus-ring inline-flex min-h-[44px] items-center rounded border border-border-interactive bg-surface-card px-4 py-2 text-sm font-semibold text-brand-600 hover:bg-surface-sunken"
+            >
+              Tìm video hướng dẫn trên YouTube ↗
+            </a>
+          )}
+        </div>
 
-        <p className="clay-sunken mt-5 block w-fit px-3.5 py-2 text-xs font-bold text-ink-500">
-          ⏱ Khoảng {activity.durationMinutes} phút
+        <p className="panel-sunken mt-5 inline-block px-3 py-1.5 text-xs font-semibold text-ink-700">
+          Thời lượng: khoảng {activity.durationMinutes} phút
         </p>
       </Card>
 
@@ -220,15 +226,17 @@ export default async function ActivityDetailPage({
         <form action={isSaved ? removeSavedAction : saveForLaterAction}>
           <input type="hidden" name="activityId" value={activity.id} />
           {isSaved ? (
-            <div className="clay flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
-              <p className="text-sm font-semibold text-ink-700">📌 Em đã để dành hoạt động này để làm sau.</p>
-              <SubmitButton variant="ghost" pendingText="Đang bỏ...">
+            <div className="panel flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+              <p className="text-sm font-semibold text-ink-800">
+                Em đã để dành hoạt động này để làm sau.
+              </p>
+              <SubmitButton variant="ghost" pendingText="Đang bỏ…">
                 Bỏ khỏi danh sách
               </SubmitButton>
             </div>
           ) : (
-            <SubmitButton variant="ghost" className="w-full" pendingText="Đang lưu...">
-              📌 Cần chuẩn bị? Để dành làm sau
+            <SubmitButton variant="secondary" className="w-full" pendingText="Đang lưu…">
+              Để dành làm sau
             </SubmitButton>
           )}
         </form>
@@ -236,14 +244,15 @@ export default async function ActivityDetailPage({
 
       {logToday ? (
         <>
-          <Card className="bg-brand-100">
-            <p className="pretty text-sm font-semibold leading-relaxed text-brand-800">
-              Em đã làm hoạt động này hôm nay. Em có thể sửa phần trả lời, bài cũ sẽ được cập nhật chứ không
-              tính thành lần làm mới.
+          <div className="rounded border border-brand-600 bg-brand-50 p-4">
+            <p className="text-sm leading-[1.6] text-ink-900">
+              Em đã làm hoạt động này hôm nay. Em có thể sửa phần trả lời, bài cũ sẽ được cập nhật
+              chứ không tính thành lần làm mới.
             </p>
-          </Card>
+          </div>
           <ActivityFeedbackForm
             studentId={session.id}
+            studentCode={student.studentCode}
             activityId={activity.id}
             reflectionPrompt={activity.reflectionPrompt}
             defaultRating={logToday.interestRating}
@@ -256,65 +265,52 @@ export default async function ActivityDetailPage({
         </>
       ) : dailyLimitReached ? (
         <>
-          <Card className="bg-status-warning-wash">
-            <p className="pretty text-sm font-semibold leading-relaxed text-status-warning">
-              Hôm nay em đã làm đủ {MAX_EXTRA_PER_DAY + 1} hoạt động rồi. Em có thể để dành hoạt động này, mai quay
-              lại làm nhé.
-            </p>
-          </Card>
+          <div className="notice-warning">
+            Hôm nay em đã làm đủ {MAX_EXTRA_PER_DAY + 1} hoạt động rồi. Em có thể để dành hoạt động
+            này, mai quay lại làm nhé.
+          </div>
           {lastPastLog && <PastRecord log={lastPastLog} />}
         </>
       ) : (
         <>
           {lastPastLog && <PastRecord log={lastPastLog} />}
           {logsToday.length > 0 && (
-            <Card className="bg-brand-100">
-              <p className="pretty text-sm font-semibold leading-relaxed text-brand-800">
-                Đây là hoạt động <strong className="font-extrabold">khám phá thêm</strong> của em hôm nay (còn{" "}
-                {extrasLeft} lượt).
+            <div className="rounded border border-brand-600 bg-brand-50 p-4">
+              <p className="text-sm leading-[1.6] text-ink-900">
+                Đây là hoạt động <strong className="font-semibold">khám phá thêm</strong> của em hôm
+                nay (còn {extrasLeft} lượt).
               </p>
-            </Card>
+            </div>
           )}
           {lastPastLog && (
-            <h2 className="pt-1 text-sm font-extrabold uppercase tracking-[0.06em] text-ink-500">
+            <h2 className="pt-1 text-xs font-semibold uppercase tracking-[0.06em] text-ink-500">
               Làm lại hoạt động này hôm nay
             </h2>
           )}
-          <ActivityFeedbackForm studentId={session.id} activityId={activity.id} reflectionPrompt={activity.reflectionPrompt} />
+          <ActivityFeedbackForm
+            studentId={session.id}
+            studentCode={student.studentCode}
+            activityId={activity.id}
+            reflectionPrompt={activity.reflectionPrompt}
+          />
         </>
       )}
 
       <LinkButton href="/hoc-sinh/hoat-dong" variant="secondary" className="w-full">
-        <LacArrow className="h-3 w-5 shrink-0 rotate-180" />
+        <BackChevron className="h-3.5 w-3.5 shrink-0" />
         Về danh sách hoạt động
       </LinkButton>
     </div>
   );
 }
 
-/** Anh hoac video YouTube giao vien dan vao (src/lib/media.ts da kiem tra http(s)). */
+/** Zero-auto-load media card with youtube-nocookie.com embed on tap + external link fallback. */
 function ActivityMedia({ url, title }: { url: string; title: string }) {
   const embed = youtubeEmbedUrl(url);
   if (embed) {
-    return (
-      <div className="mt-5 aspect-video overflow-hidden rounded-clay-sm shadow-clay-sm">
-        <iframe
-          src={embed}
-          title={`Video hướng dẫn: ${title}`}
-          className="h-full w-full"
-          loading="lazy"
-          allow="encrypted-media; picture-in-picture"
-          allowFullScreen
-          referrerPolicy="strict-origin-when-cross-origin"
-        />
-      </div>
-    );
+    return <MediaTapCard kind="video" title={title} embedUrl={embed} externalUrl={url} />;
   }
-  return (
-    // Anh tu domain bat ky do giao vien dan -> khong dung next/image (can khai bao remotePatterns truoc).
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={url} alt={`Hình minh họa: ${title}`} loading="lazy" className="mt-5 w-full rounded-clay-sm shadow-clay-sm" />
-  );
+  return <MediaTapCard kind="image" title={title} imageUrl={url} externalUrl={url} />;
 }
 
 /** Ban ghi cua NGAY DA QUA - chi doc, khong sua duoc. */
@@ -322,21 +318,17 @@ function PastRecord({ log }: { log: ActivityLog }) {
   const confidence = CONFIDENCE_OPTIONS.find((o) => o.value === log.confidence)?.label;
   const difficulty = DIFFICULTY_OPTIONS.find((o) => o.value === log.difficulty)?.label;
   return (
-    <Card className="p-6">
-      <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-ink-400">
+    <Card>
+      <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-500">
         Lần trước em đã làm · {new Date(log.date).toLocaleDateString("vi-VN")}
       </p>
 
-      <div className="clay-sunken mt-3 inline-flex items-center gap-2 px-3.5 py-2">
-        <span aria-label={`${log.interestRating} trên ${STAR_TOTAL} sao`} className="text-base">
-          <span className="text-ochre-500">{"★".repeat(log.interestRating)}</span>
-          <span className="text-ink-300">{"★".repeat(STAR_TOTAL - log.interestRating)}</span>
-        </span>
-        <span className="text-xs font-bold text-ink-500">{RATING_LABEL[log.interestRating]}</span>
-      </div>
+      <p className="panel-sunken mt-3 inline-block px-3 py-1.5 text-sm font-semibold text-ink-900">
+        <span className="nums">{log.interestRating}/{STAR_TOTAL}</span> · {RATING_LABEL[log.interestRating]}
+      </p>
 
       {(confidence || difficulty) && (
-        <p className="mt-3 text-sm font-semibold text-ink-500">
+        <p className="mt-3 text-sm font-semibold text-ink-700">
           {confidence && <>Tự đánh giá: {confidence}</>}
           {confidence && difficulty && " · "}
           {difficulty && <>Độ khó: {difficulty}</>}
@@ -344,22 +336,24 @@ function PastRecord({ log }: { log: ActivityLog }) {
       )}
 
       {log.reflectionText.trim() || log.note.trim() ? (
-        <div className="mt-4 space-y-1.5">
-          <p className="text-xs font-bold text-ink-500">Cảm nhận của em</p>
+        <div className="mt-4 space-y-2">
+          <p className="text-xs font-semibold text-ink-500">Cảm nhận của em</p>
           {log.reflectionText.trim() && (
-            <p className="pretty clay-sunken px-4 py-3 text-sm font-medium leading-relaxed text-ink-700">
+            <p className="panel-sunken px-3.5 py-2.5 text-sm leading-[1.6] text-ink-800">
               {log.reflectionText}
             </p>
           )}
           {log.note.trim() && (
-            <p className="pretty clay-sunken px-4 py-3 text-sm font-medium leading-relaxed text-ink-700">{log.note}</p>
+            <p className="panel-sunken px-3.5 py-2.5 text-sm leading-[1.6] text-ink-800">
+              {log.note}
+            </p>
           )}
         </div>
       ) : (
-        <p className="mt-3 text-sm font-medium text-ink-400">Lần đó em không viết gì thêm.</p>
+        <p className="mt-3 text-sm text-ink-500">Lần đó em không viết gì thêm.</p>
       )}
 
-      <p className="mt-4 text-sm font-medium text-ink-500">
+      <p className="mt-4 text-xs text-ink-500">
         Bản ghi của ngày đã qua chỉ để xem lại, không sửa được nữa.
       </p>
     </Card>

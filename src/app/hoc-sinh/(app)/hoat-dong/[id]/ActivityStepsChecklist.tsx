@@ -129,16 +129,16 @@ export function ActivityStepsChecklist({
   return (
     <div className="mt-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-ink-500">Các bước thực hiện</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-500">Các bước thực hiện</p>
         <div className="flex items-center gap-3">
-          <span className="nums text-xs font-extrabold text-brand-700" aria-live="polite">
+          <span className="nums text-xs font-semibold text-brand-700" aria-live="polite">
             Đã xong {checkedCount}/{total} bước
           </span>
           {checkedCount > 0 && (
             <button
               type="button"
               onClick={reset}
-              className="focus-ring rounded text-xs font-bold text-ink-500 underline hover:text-ink-800"
+              className="focus-ring rounded text-xs font-semibold text-ink-500 underline hover:text-ink-800"
             >
               Đặt lại
             </button>
@@ -146,11 +146,11 @@ export function ActivityStepsChecklist({
         </div>
       </div>
 
-      <div className="clay-sunken mt-2 h-2 w-full overflow-hidden rounded-full" aria-hidden>
+      <div className="panel-sunken mt-2 h-2 w-full overflow-hidden rounded-full" aria-hidden>
         <div className="h-full rounded-full bg-brand-500 transition-[width] duration-150" style={{ width: `${pct}%` }} />
       </div>
 
-      <p className="pretty mt-2 text-sm font-medium text-ink-500">
+      <p className="mt-2 text-sm font-medium text-ink-500">
         Bấm vào từng bước khi em làm xong (tự lưu riêng cho mã học sinh của em).
       </p>
 
@@ -160,14 +160,14 @@ export function ActivityStepsChecklist({
           return (
             <li key={idx}>
               <label
-                className={`clay-press flex cursor-pointer items-start gap-3 rounded-clay-sm border p-3.5
-                            text-sm leading-relaxed transition-colors duration-150
+                className={` flex cursor-pointer items-start gap-3 rounded border p-3.5
+                            text-sm leading-relaxed 
                             has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600
-                            has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-clay-surface
+                            has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface-card
                             ${
                               isChecked
-                                ? "border-brand-300 bg-brand-100 font-bold text-brand-900"
-                                : "border-clay-line bg-clay-surface font-medium text-ink-800 hover:border-brand-400 hover:bg-clay-sunken"
+                                ? "border-brand-600 bg-brand-100 font-semibold text-brand-900"
+                                : "border-border-passive bg-surface-card font-medium text-ink-800 hover:border-border-interactive hover:bg-surface-sunken"
                             }`}
               >
                 <input
@@ -178,11 +178,11 @@ export function ActivityStepsChecklist({
                 />
                 <span
                   aria-hidden
-                  className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-[5px] border transition-colors duration-150
+                  className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-[5px] border 
                               ${
                                 isChecked
                                   ? "border-brand-800 bg-brand-600 text-white"
-                                  : "border-ink-300 bg-clay-surface text-transparent"
+                                  : "border-ink-300 bg-surface-card text-transparent"
                               }`}
                 >
                   <svg
@@ -197,8 +197,8 @@ export function ActivityStepsChecklist({
                     <path d="M2.2 6.3 4.9 9l4.9-5.8" />
                   </svg>
                 </span>
-                <span className="pretty min-w-0 flex-1">
-                  <span className="nums mr-1.5 font-extrabold text-brand-700">{idx + 1}.</span>
+                <span className="min-w-0 flex-1">
+                  <span className="nums mr-1.5 font-semibold text-brand-700">{idx + 1}.</span>
                   {step}
                 </span>
               </label>

@@ -8,12 +8,12 @@ import { createTeacherAction, resetTeacherPasswordAction, type TempPasswordState
 function TempPasswordNotice({ state }: { state: TempPasswordState | null }) {
   if (!state) return null;
   return (
-    <div role="status" className={`mt-3 rounded-clay-sm px-4 py-3 text-sm ${state.ok ? "bg-status-success-wash text-status-success" : "bg-status-error-wash text-status-error-deep"}`}>
+    <div role="status" className={`mt-3 rounded px-4 py-3 text-sm ${state.ok ? "bg-status-success-wash text-status-success" : "bg-status-error-wash text-status-error-deep"}`}>
       <p className="font-semibold">{state.message}</p>
       {state.tempPassword && (
         <p className="mt-1.5">
           Mật khẩu tạm cho <strong>{state.email}</strong>:{" "}
-          <code className="nums rounded bg-white/70 px-2 py-0.5 text-base font-bold tracking-wide">{state.tempPassword}</code>
+          <code className="nums rounded bg-white/70 px-2 py-0.5 text-base font-semibold tracking-wide">{state.tempPassword}</code>
           <br />
           <span className="text-xs">
             Mật khẩu chỉ hiện một lần, hãy đưa trực tiếp cho thầy cô. Lần đầu đăng nhập, hệ thống sẽ bắt đổi mật khẩu.
@@ -29,8 +29,8 @@ export function CreateTeacherForm() {
   return (
     <form action={action} className="mt-3 space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
-        <input name="fullName" required placeholder="Họ và tên" aria-label="Họ và tên" className="clay-input" />
-        <input name="email" type="email" required placeholder="email@truong.edu.vn" aria-label="Email" className="clay-input" />
+        <input name="fullName" required placeholder="Họ và tên" aria-label="Họ và tên" className="field-input" />
+        <input name="email" type="email" required placeholder="email@truong.edu.vn" aria-label="Email" className="field-input" />
       </div>
       <label className="flex items-center gap-2.5 text-sm font-medium text-ink-600">
         <input type="checkbox" name="role" value="admin" className="focus-ring h-4 w-4 accent-brand-600" />

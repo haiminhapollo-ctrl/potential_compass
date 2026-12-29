@@ -3,7 +3,7 @@ import { requireTeacher } from "@/lib/auth/session";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LacArrow } from "@/components/ui/Motifs";
+import { BackChevron } from "@/components/ui/Motifs";
 import { changePasswordAction } from "./actions";
 
 const ERRORS: Record<string, string> = {
@@ -24,13 +24,13 @@ export default async function ChangePasswordPage({
   const message = error ? ERRORS[error] : null;
 
   return (
-    <main id="noi-dung" className="above-grain mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-5 py-12">
+    <main id="noi-dung" className=" mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-5 py-12">
       <header className="text-center">
-        <h1 className="balance text-2xl font-extrabold tracking-[-0.02em] text-ink-900">
+        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-ink-900">
           {forced ? "Đặt mật khẩu của thầy cô" : "Đổi mật khẩu"}
         </h1>
         {forced && (
-          <p className="pretty mt-2 text-sm font-medium text-ink-500">
+          <p className="mt-2 text-sm font-medium text-ink-500">
             Thầy cô đang dùng mật khẩu tạm. Thầy cô đặt mật khẩu riêng để tiếp tục, mật khẩu này chỉ thầy cô biết.
           </p>
         )}
@@ -43,7 +43,7 @@ export default async function ChangePasswordPage({
             { id: "confirm", label: "Nhập lại mật khẩu mới", auto: "new-password" },
           ].map((f) => (
             <div key={f.id}>
-              <label htmlFor={f.id} className="mb-2 block text-sm font-bold text-ink-700">
+              <label htmlFor={f.id} className="mb-2 block text-sm font-semibold text-ink-700">
                 {f.label}
               </label>
               <input
@@ -53,7 +53,7 @@ export default async function ChangePasswordPage({
                 required
                 minLength={f.id === "current" ? 1 : MIN_PASSWORD_LENGTH}
                 autoComplete={f.auto}
-                className="clay-input text-base"
+                className="field-input text-base"
               />
             </div>
           ))}
@@ -69,8 +69,8 @@ export default async function ChangePasswordPage({
       </Card>
       {!forced && (
         <p className="text-center text-sm font-medium">
-          <Link href="/giao-vien/dashboard" className="focus-ring inline-flex items-center gap-1.5 rounded font-bold text-brand-600 hover:underline">
-            <LacArrow className="h-2.5 w-4 shrink-0 rotate-180" />
+          <Link href="/giao-vien/dashboard" className="focus-ring inline-flex items-center gap-1.5 rounded font-semibold text-brand-600 hover:underline">
+            <BackChevron className="h-3.5 w-3.5 shrink-0" />
             Quay lại
           </Link>
         </p>
