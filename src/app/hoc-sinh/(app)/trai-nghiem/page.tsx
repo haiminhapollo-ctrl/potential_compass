@@ -1,12 +1,15 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
+import { getRepository } from "@/lib/data";
 import { Card } from "@/components/ui/Card";
 import { isWorkSamplesEnabled } from "@/lib/work-samples/feature-flag";
 import {
-  loadActiveExplorationTasks,
+  loadPublicActiveExplorationTasks,
   loadUserTaskAttempts,
 } from "@/lib/work-samples/loader";
 import { WorkSampleHubClient } from "./WorkSampleHubClient";
+
+export const dynamic = "force-dynamic";
 
 export default async function WorkSamplesHubPage({
   searchParams,
@@ -23,15 +26,26 @@ export default async function WorkSamplesHubPage({
     redirect("/hoc-sinh/dang-nhap");
   }
 
-  const [tasks, attempts] = await Promise.all([
-    loadActiveExplorationTasks(),
+  const repo = getRepository();
+  const [student, tasks, attempts] = await Promise.all([
+    repo.getStudent(session.id),
+    loadPublicActiveExplorationTasks(),
     loadUserTaskAttempts(session.id),
   ]);
+
+  if (!student) {
+    redirect("/hoc-sinh/dang-nhap?error=notfound");
+  }
+
+  // Chi truyen thong tin trang thai toi thieu (khong lo calibrationResults / modelAnswer)
+  const completedTaskKeys = attempts
+    .filter((a) => a.status === "completed")
+    .map((a) => `${a.taskId}@v${a.taskVersion}`);
 
   return (
     <div className="space-y-5">
       {abandoned === "1" && (
-        <Card className=" bg-brand-50 p-4">
+        <Card className="bg-brand-50 p-4">
           <p className="text-sm font-semibold leading-relaxed text-brand-800">
             Đã ghi nhận lượt dừng bài. Không sao cả — nhận ra lúc nào mình bận hoặc chưa hợp một kiểu việc cũng giúp hồ sơ trung thực hơn!
           </p>
@@ -42,18 +56,18 @@ export default async function WorkSamplesHubPage({
         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand-700">
           Mô phỏng công việc thực tế · Không chấm điểm thi
         </p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-[-0.025em] text-ink-900">
+        <h1 className="mt-1 text-2xl font-semibold tracking-[-0.02em] text-ink-900">
           Trải nghiệm nghề sâu
         </h1>
-        <p className="mt-1 text-sm font-medium leading-relaxed text-ink-500">
+        <p className="mt-1 text-sm leading-relaxed text-ink-500">
           Thử làm một phần việc có độ khó thật của nghề trong 10–12 phút trên điện thoại để biết kiểu việc nào tạo năng lượng hay gây mệt cho em.
         </p>
       </div>
 
       <WorkSampleHubClient
-        studentId={session.id}
+        studentCode={student.studentCode}
         tasks={tasks}
-        serverAttempts={attempts}
+        completedTaskKeys={completedTaskKeys}
       />
     </div>
   );

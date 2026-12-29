@@ -464,3 +464,30 @@ create index if not exists idx_task_attempts_user on task_attempts(user_id, crea
 create index if not exists idx_task_attempts_task on task_attempts(task_id, task_version);
 
 insert into schema_migrations (version) values ('20261229_exploration_work_samples') on conflict (version) do nothing;
+
+-- ---------------------------------------------------------------------------
+-- CONG MO DOI CHIEU THEO LOP (Teacher-Gated Debrief - 2026-12-30)
+-- Khoa chinh kep (class_id, task_id), KHONG them cot vao task_attempts.
+-- ---------------------------------------------------------------------------
+create table if not exists work_sample_debrief_gates (
+  class_id uuid not null references class_groups(id) on delete cascade,
+  task_id text not null check (length(trim(task_id)) > 0),
+  is_unlocked boolean not null default false,
+  unlocked_at timestamptz,
+  unlocked_by uuid references teacher_accounts(id) on delete set null,
+  updated_at timestamptz not null default now(),
+  primary key (class_id, task_id),
+  constraint work_sample_debrief_gates_unlock_consistency check (
+    (is_unlocked = false and unlocked_at is null)
+    or (is_unlocked = true and unlocked_at is not null)
+  )
+);
+create index if not exists idx_work_sample_debrief_gates_task
+  on work_sample_debrief_gates(task_id, is_unlocked);
+
+drop trigger if exists trg_work_sample_debrief_gates_updated_at on work_sample_debrief_gates;
+create trigger trg_work_sample_debrief_gates_updated_at
+  before update on work_sample_debrief_gates
+  for each row execute function set_updated_at();
+
+insert into schema_migrations (version) values ('20261230_work_sample_debrief_gates') on conflict (version) do nothing;

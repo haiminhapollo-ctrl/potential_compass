@@ -8,7 +8,7 @@
 // (xem src/lib/offline/queue.ts), KHONG lien quan file nay.
 // ============================================================================
 
-const CACHE_NAME = "potential-compass-v5"; // v5: navy+white SunStar favicon & PWA icons
+const CACHE_NAME = "potential-compass-v6"; // v6: purge old HTML caches containing work-sample modelAnswer
 const OFFLINE_URL = "/offline";
 
 const PRECACHE_URLS = ["/", OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png"];

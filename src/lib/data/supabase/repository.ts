@@ -35,8 +35,19 @@ import type {
 } from "../../types";
 import { DEFAULT_TERM } from "../../curriculum";
 import { latestAttempts } from "../../survey";
-import type { ExplorationTask, NewTaskAttempt, TaskAttempt } from "../../work-samples/types";
-import { NotFoundError, type ActivityLogPatch, type Repository } from "../repository";
+import type {
+  CalibrationOutcome,
+  ExplorationTask,
+  NewTaskAttempt,
+  TaskAttempt,
+} from "../../work-samples/types";
+import type { WorkSampleDebriefGate } from "../../work-samples/contracts";
+import {
+  AttemptOwnerConflictError,
+  NotFoundError,
+  type ActivityLogPatch,
+  type Repository,
+} from "../repository";
 import { getSupabaseClient } from "./client";
 
 // ============================================================================
@@ -1120,7 +1131,27 @@ export class SupabaseRepository implements Repository {
     return throwIfError(data, error, "listTaskAttemptsByUsers").map(rowToTaskAttempt);
   }
 
+  async getTaskAttemptById(attemptId: string): Promise<TaskAttempt | null> {
+    const { data, error } = await this.db
+      .from("task_attempts")
+      .select("*")
+      .eq("attempt_id", attemptId)
+      .maybeSingle();
+    if (error) throw new Error(`[Supabase] getTaskAttemptById: ${error.message}`);
+    return data ? rowToTaskAttempt(data) : null;
+  }
+
   async saveTaskAttempt(attempt: NewTaskAttempt): Promise<TaskAttempt> {
+    // Chong ghi de cheo giua 2 hoc sinh khi dung SUPABASE_SERVICE_ROLE_KEY (bo qua RLS).
+    const existing = await this.getTaskAttemptById(attempt.attemptId);
+    if (existing && existing.userId !== attempt.userId) {
+      throw new AttemptOwnerConflictError(attempt.attemptId);
+    }
+    // Bao toan bai da nop (khong cho sua bai sau khi da completed).
+    if (existing && existing.status === "completed") {
+      return existing;
+    }
+
     const now = new Date().toISOString();
     const { data, error } = await this.db
       .from("task_attempts")
@@ -1150,6 +1181,90 @@ export class SupabaseRepository implements Repository {
       .single();
     return rowToTaskAttempt(throwIfError(data, error, "saveTaskAttempt"));
   }
+
+  async updateTaskAttemptRubric(params: {
+    attemptId: string;
+    userId: string;
+    rubricCheckResults: Record<string, Record<string, boolean>>;
+    calibrationResults: Record<string, CalibrationOutcome>;
+  }): Promise<TaskAttempt> {
+    const existing = await this.getTaskAttemptById(params.attemptId);
+    if (!existing) throw new NotFoundError("task_attempt", params.attemptId);
+    if (existing.userId !== params.userId) {
+      throw new AttemptOwnerConflictError(params.attemptId);
+    }
+    const now = new Date().toISOString();
+    const { data, error } = await this.db
+      .from("task_attempts")
+      .update({
+        rubric_check_results: params.rubricCheckResults,
+        calibration_results: params.calibrationResults,
+        updated_at: now,
+      })
+      .eq("attempt_id", params.attemptId)
+      .eq("user_id", params.userId)
+      .select("*")
+      .single();
+    return rowToTaskAttempt(throwIfError(data, error, "updateTaskAttemptRubric"));
+  }
+
+  // ---------- Cong mo doi chieu theo lop (Teacher-Gated Debrief) ----------
+  async getDebriefGate(classId: string, taskId: string): Promise<WorkSampleDebriefGate | null> {
+    const { data, error } = await this.db
+      .from("work_sample_debrief_gates")
+      .select("*")
+      .eq("class_id", classId)
+      .eq("task_id", taskId)
+      .maybeSingle();
+    if (error) throw new Error(`[Supabase] getDebriefGate: ${error.message}`);
+    return data ? rowToDebriefGate(data) : null;
+  }
+
+  async listDebriefGatesByClass(classId: string): Promise<WorkSampleDebriefGate[]> {
+    const { data, error } = await this.db
+      .from("work_sample_debrief_gates")
+      .select("*")
+      .eq("class_id", classId)
+      .order("task_id", { ascending: true });
+    if (error) throw new Error(`[Supabase] listDebriefGatesByClass: ${error.message}`);
+    return (data ?? []).map(rowToDebriefGate);
+  }
+
+  async setDebriefGate(params: {
+    classId: string;
+    taskId: string;
+    isUnlocked: boolean;
+    unlockedBy: string;
+  }): Promise<WorkSampleDebriefGate> {
+    const now = new Date().toISOString();
+    const { data, error } = await this.db
+      .from("work_sample_debrief_gates")
+      .upsert(
+        {
+          class_id: params.classId,
+          task_id: params.taskId,
+          is_unlocked: params.isUnlocked,
+          unlocked_at: params.isUnlocked ? now : null,
+          unlocked_by: params.isUnlocked ? params.unlockedBy : null,
+          updated_at: now,
+        },
+        { onConflict: "class_id,task_id" }
+      )
+      .select("*")
+      .single();
+    return rowToDebriefGate(throwIfError(data, error, "setDebriefGate"));
+  }
+}
+
+function rowToDebriefGate(r: any): WorkSampleDebriefGate {
+  return {
+    classId: r.class_id,
+    taskId: r.task_id,
+    isUnlocked: Boolean(r.is_unlocked),
+    unlockedAt: r.unlocked_at ?? null,
+    unlockedBy: r.unlocked_by ?? null,
+    updatedAt: r.updated_at,
+  };
 }
 
 function rowToExplorationTask(r: any): ExplorationTask {

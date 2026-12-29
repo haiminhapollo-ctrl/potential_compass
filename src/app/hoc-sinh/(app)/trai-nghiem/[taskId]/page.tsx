@@ -1,12 +1,19 @@
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
+import { getRepository } from "@/lib/data";
 import { getDomain } from "@/lib/domains";
+import {
+  redactAttemptForLockedClient,
+  resolveStudentDebriefStatus,
+} from "@/lib/work-samples/debrief-service";
 import { isWorkSamplesEnabled } from "@/lib/work-samples/feature-flag";
 import {
-  loadActiveExplorationTasks,
+  loadPublicActiveExplorationTasks,
   loadUserTaskAttempts,
 } from "@/lib/work-samples/loader";
 import { WorkSampleRunner } from "./WorkSampleRunner";
+
+export const dynamic = "force-dynamic";
 
 export default async function WorkSampleTaskPage({
   params,
@@ -23,29 +30,47 @@ export default async function WorkSampleTaskPage({
     redirect("/hoc-sinh/dang-nhap");
   }
 
-  const [allTasks, userAttempts] = await Promise.all([
-    loadActiveExplorationTasks(),
+  const repo = getRepository();
+  const [student, allPublicTasks, userAttempts] = await Promise.all([
+    repo.getStudent(session.id),
+    loadPublicActiveExplorationTasks(),
     loadUserTaskAttempts(session.id),
   ]);
 
-  const task = allTasks.find((t) => t.id === taskId) ?? null;
+  if (!student) {
+    redirect("/hoc-sinh/dang-nhap?error=notfound");
+  }
+
+  const task = allPublicTasks.find((t) => t.id === taskId) ?? null;
   if (!task) notFound();
 
   const domain = getDomain(task.domainCode);
-  const latestServerCompleted =
+  const rawCompleted =
     userAttempts.find(
       (a) => a.taskId === task.id && a.taskVersion === task.version && a.status === "completed"
     ) ?? null;
 
+  const initialDebriefStatus = rawCompleted
+    ? await resolveStudentDebriefStatus(student.id, task.id)
+    : null;
+
+  // Khi cong chua mo, xoa `calibrationResults` truoc khi gui attempt xuong client
+  const safeCompleted =
+    rawCompleted && !(initialDebriefStatus?.ok && initialDebriefStatus.status === "unlocked")
+      ? redactAttemptForLockedClient(rawCompleted)
+      : rawCompleted;
+
   return (
     <WorkSampleRunner
-      studentId={session.id}
+      studentId={student.id}
+      studentCode={student.studentCode}
       task={task}
       domainName={domain?.name ?? task.domainCode}
       domainIcon={domain?.icon ?? "🧭"}
-      domainColorHex={domain?.colorHex ?? "#2E4A7D"}
-      allTasks={allTasks}
-      latestServerCompleted={latestServerCompleted}
+      domainColorHex={domain?.colorHex ?? "#1E3A5F"}
+      allTasks={allPublicTasks}
+      latestServerCompleted={safeCompleted}
+      initialDebriefStatus={initialDebriefStatus}
     />
   );
 }

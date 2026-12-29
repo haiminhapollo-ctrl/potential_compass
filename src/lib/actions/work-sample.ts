@@ -2,53 +2,127 @@
 
 import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/auth/session";
+import { AttemptOwnerConflictError } from "@/lib/data/repository";
 import { getRepository } from "@/lib/data";
-import { taskAttemptSchema, type TaskAttempt } from "@/lib/work-samples/types";
-
-export type SubmitTaskAttemptError = "unauthorized" | "invalid_input" | "server_error";
+import {
+  workSampleAttemptPayloadSchema,
+  type DebriefComparisonPayload,
+  type WorkSampleSubmitError,
+} from "@/lib/work-samples/contracts";
+import {
+  buildDebriefComparisonPayload,
+  gradeAttemptOnServer,
+  normalizeStudentCodeServer,
+} from "@/lib/work-samples/debrief-service";
+import { loadActiveExplorationTaskById } from "@/lib/work-samples/loader";
+import type { TaskAttempt } from "@/lib/work-samples/types";
 
 export interface SubmitTaskAttemptResult {
   ok: boolean;
+  attemptId?: string;
   syncedAt?: string;
-  error?: SubmitTaskAttemptError;
-  /** Neu true, client giu ban ghi trong hang doi localStorage de dong bo lai sau. */
+  alreadySubmitted?: boolean;
+  debriefGateUnlocked?: boolean;
+  debrief?: DebriefComparisonPayload | null;
+  error?: WorkSampleSubmitError;
   retryable?: boolean;
 }
 
 /**
- * Luu 1 TaskAttempt (`completed` hoac `abandoned`) len repository.
- * - Luon lay `userId` tu phien dang nhap server (`session.id`), KHONG tin `userId` client gui.
- * - Hoan toan tach biet voi bang `activity_logs` va KHONG goi `recomputeProfile`
- *   o giai doan Pilot de tranh gay nhieu tin hieu scoring hien tai.
+ * Luu 1 TaskAttempt (`completed` hoac `abandoned`) qua Server Action (dong bo
+ * logic 100% voi POST /api/work-samples/attempts):
+ * - Luon kiem tra `studentCode` khop phien dang nhap va `attemptId` khong xung dot.
+ * - Tu cham diem buoc cau truc o server (khong tin `calibrationResults` tu client).
+ * - Chi dinh kem `debrief` neu cong cua lop dang mo (`is_unlocked = true`).
  */
 export async function submitTaskAttemptAction(
-  rawAttempt: TaskAttempt
+  rawAttempt: TaskAttempt & { studentCode?: string }
 ): Promise<SubmitTaskAttemptResult> {
   const session = await getSession();
   if (!session || session.role !== "student") {
     return { ok: false, error: "unauthorized", retryable: true };
   }
 
-  const parsed = taskAttemptSchema.safeParse({
-    ...rawAttempt,
-    userId: session.id,
+  const repo = getRepository();
+  const student = await repo.getStudent(session.id);
+  if (!student) {
+    return { ok: false, error: "unauthorized", retryable: true };
+  }
+
+  const incomingCode = rawAttempt.studentCode ?? "";
+  if (
+    incomingCode &&
+    normalizeStudentCodeServer(incomingCode) !== normalizeStudentCodeServer(student.studentCode)
+  ) {
+    return { ok: false, error: "student_code_mismatch", retryable: false };
+  }
+
+  const parsed = workSampleAttemptPayloadSchema.safeParse({
+    attemptId: rawAttempt.attemptId,
+    studentCode: incomingCode || student.studentCode,
+    taskId: rawAttempt.taskId,
+    taskVersion: rawAttempt.taskVersion,
+    status: rawAttempt.status === "completed" ? "completed" : "abandoned",
+    abandonedAtStepId: rawAttempt.abandonedAtStepId,
+    abandonReason: rawAttempt.abandonReason,
+    stepResponses: rawAttempt.stepResponses,
+    usedHintStepIds: rawAttempt.usedHintStepIds,
+    timeSpentPerStepSec: rawAttempt.timeSpentPerStepSec,
+    totalActiveSec: rawAttempt.totalActiveSec,
+    rubricCheckResults: rawAttempt.rubricCheckResults,
+    reflection: rawAttempt.reflection,
+    selectedMicroNextStep: rawAttempt.selectedMicroNextStep,
   });
 
   if (!parsed.success) {
     return { ok: false, error: "invalid_input", retryable: false };
   }
 
-  const now = new Date().toISOString();
+  const task = await loadActiveExplorationTaskById(parsed.data.taskId);
+  if (!task || task.version !== parsed.data.taskVersion) {
+    return { ok: false, error: "task_not_found", retryable: false };
+  }
+
   try {
-    const saved = await getRepository().saveTaskAttempt({
-      ...parsed.data,
-      userId: session.id,
-      syncedAt: now,
-    });
+    const existing = await repo.getTaskAttemptById(parsed.data.attemptId);
+    if (existing && existing.userId !== student.id) {
+      return { ok: false, error: "attempt_owner_conflict", retryable: false };
+    }
+
+    let saved = existing;
+    let alreadySubmitted = false;
+    if (existing && existing.status === "completed") {
+      alreadySubmitted = true;
+    } else {
+      const graded = gradeAttemptOnServer(task, parsed.data, student.id);
+      if (!graded.ok) {
+        return { ok: false, error: "anti_spam_rejected", retryable: false };
+      }
+      saved = await repo.saveTaskAttempt(graded.attempt);
+    }
+
+    const gate = await repo.getDebriefGate(student.classId, task.id).catch(() => null);
+    const debriefGateUnlocked = Boolean(gate?.isUnlocked && gate.unlockedAt);
+    const debrief =
+      debriefGateUnlocked && saved && saved.status === "completed" && gate?.unlockedAt
+        ? buildDebriefComparisonPayload(task, saved, student.studentCode, gate.unlockedAt)
+        : null;
+
     revalidatePath("/hoc-sinh/trai-nghiem");
-    revalidatePath(`/hoc-sinh/trai-nghiem/${encodeURIComponent(parsed.data.taskId)}`);
-    return { ok: true, syncedAt: saved.syncedAt ?? now };
+    revalidatePath(`/hoc-sinh/trai-nghiem/${encodeURIComponent(task.id)}`);
+
+    return {
+      ok: true,
+      attemptId: saved?.attemptId ?? parsed.data.attemptId,
+      syncedAt: saved?.syncedAt ?? new Date().toISOString(),
+      alreadySubmitted,
+      debriefGateUnlocked,
+      debrief,
+    };
   } catch (err) {
+    if (err instanceof AttemptOwnerConflictError) {
+      return { ok: false, error: "attempt_owner_conflict", retryable: false };
+    }
     console.error("[work-samples] submitTaskAttemptAction failed:", err);
     return { ok: false, error: "server_error", retryable: true };
   }

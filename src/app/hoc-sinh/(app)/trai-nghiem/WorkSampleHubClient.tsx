@@ -5,28 +5,30 @@ import { DOMAINS } from "@/lib/domains";
 import { Badge } from "@/components/ui/Badge";
 import { LinkButton } from "@/components/ui/Button";
 import { Card, CardTitle } from "@/components/ui/Card";
-import { BackChevron } from "@/components/ui/Motifs";
+import type { PublicExplorationTask } from "@/lib/work-samples/contracts";
 import {
   listPendingTaskAttempts,
   loadAttemptDraft,
+  loadDebriefCache,
+  normalizeWorkSampleStudentCode,
 } from "@/lib/work-samples/offline-storage";
-import type { ExplorationTask, TaskAttempt } from "@/lib/work-samples/types";
 
-type LocalTaskState = "none" | "draft" | "pending_sync";
+type LocalTaskState = "none" | "draft" | "pending_sync" | "debrief_cached";
 
 export function WorkSampleHubClient({
-  studentId,
+  studentCode,
   tasks,
-  serverAttempts,
+  completedTaskKeys,
 }: {
-  studentId: string;
-  tasks: ExplorationTask[];
-  serverAttempts: TaskAttempt[];
+  studentCode: string;
+  tasks: PublicExplorationTask[];
+  completedTaskKeys: string[];
 }) {
+  const normalizedCode = normalizeWorkSampleStudentCode(studentCode);
   const [localStateByTask, setLocalStateByTask] = useState<Record<string, LocalTaskState>>({});
 
   useEffect(() => {
-    const pending = listPendingTaskAttempts(studentId);
+    const pending = listPendingTaskAttempts(normalizedCode);
     const next: Record<string, LocalTaskState> = {};
     for (const t of tasks) {
       const hasPendingCompleted = pending.some(
@@ -36,7 +38,11 @@ export function WorkSampleHubClient({
         next[t.id] = "pending_sync";
         continue;
       }
-      const draft = loadAttemptDraft(studentId, t.id, t.version);
+      if (loadDebriefCache(normalizedCode, t.id, t.version)) {
+        next[t.id] = "debrief_cached";
+        continue;
+      }
+      const draft = loadAttemptDraft(normalizedCode, t.id, t.version);
       if (draft && Object.keys(draft.stepResponses).length > 0) {
         next[t.id] = "draft";
       } else {
@@ -44,48 +50,46 @@ export function WorkSampleHubClient({
       }
     }
     setLocalStateByTask(next);
-  }, [studentId, tasks]);
+  }, [normalizedCode, tasks]);
 
+  const completedSet = new Set(completedTaskKeys);
   const activeByDomain = new Map(tasks.map((t) => [t.domainCode, t]));
 
   return (
     <div className="space-y-5">
       {tasks.map((task) => {
         const domain = DOMAINS.find((d) => d.code === task.domainCode);
-        const serverDone = serverAttempts.some(
-          (a) => a.taskId === task.id && a.taskVersion === task.version && a.status === "completed"
-        );
+        const serverDone = completedSet.has(`${task.id}@v${task.version}`);
         const localState = localStateByTask[task.id] ?? "none";
 
         let statusLabel = "Chưa thử";
         let statusClass = "bg-surface-sunken text-ink-600 border-border-passive";
         let ctaLabel = "Bắt đầu làm thử";
 
-        if (localState === "draft") {
+        if (localState === "pending_sync") {
+          statusLabel = "Đã lưu trên máy — chưa gửi";
+          statusClass = "bg-status-warning-wash text-status-warning border-status-warning";
+          ctaLabel = "Xem phiếu cảnh báo";
+        } else if (serverDone || localState === "debrief_cached") {
+          statusLabel =
+            localState === "debrief_cached" ? "Đã nộp · Có đối chiếu offline" : "Đã nộp bài";
+          statusClass = "bg-status-success-wash text-status-success-deep border-status-success";
+          ctaLabel = "Xem phiếu & đối chiếu";
+        } else if (localState === "draft") {
           statusLabel = "Đang làm dở trên máy";
           statusClass = "bg-status-warning-wash text-status-warning border-status-warning";
           ctaLabel = "Làm tiếp bản nháp";
-        } else if (localState === "pending_sync") {
-          statusLabel = "Đã xong (chờ đồng bộ)";
-          statusClass = "bg-status-warning-wash text-status-warning border-status-warning";
-          ctaLabel = "Xem kết quả & lộ trình";
-        } else if (serverDone) {
-          statusLabel = "Đã hoàn thành";
-          statusClass = "bg-status-success-wash text-status-success-deep border-status-success";
-          ctaLabel = "Xem lại lộ trình / Thử lại";
         }
 
         return (
-          <Card key={`${task.id}_v${task.version}`} className=" space-y-4 p-5">
+          <Card key={`${task.id}_v${task.version}`} className="space-y-4 p-5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               {domain && (
                 <Badge colorHex={domain.colorHex}>
                   {domain.icon} {domain.name}
                 </Badge>
               )}
-              <span
-                className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${statusClass}`}
-              >
+              <span className={`rounded border px-2.5 py-1 text-xs font-semibold ${statusClass}`}>
                 {statusLabel}
               </span>
             </div>
@@ -104,9 +108,7 @@ export function WorkSampleHubClient({
               <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-500">
                 Phần việc thực tế em sẽ thử
               </p>
-              <p className="mt-1 text-sm font-medium leading-relaxed text-ink-800">
-                {task.coreFriction}
-              </p>
+              <p className="mt-1 text-sm leading-relaxed text-ink-800">{task.coreFriction}</p>
             </div>
 
             <ol className="space-y-1.5 text-sm font-medium text-ink-700">
@@ -125,8 +127,7 @@ export function WorkSampleHubClient({
               variant="primary"
               className="w-full"
             >
-              {ctaLabel}
-              <span aria-hidden="true">→</span>
+              {ctaLabel} →
             </LinkButton>
           </Card>
         );
@@ -139,8 +140,9 @@ export function WorkSampleHubClient({
             Bản đồ 8 nhóm nghề thực tế
           </p>
           <CardTitle className="mt-0.5">Tiến độ mở bài mô phỏng</CardTitle>
-          <p className="mt-1 text-sm font-medium text-ink-600">
-            Hiện đang mở thử nghiệm bài mẫu nhóm Khoa học — Quan trắc. 7 nhóm lĩnh vực còn lại sẽ mở tiếp ngay sau vòng duyệt mẫu.
+          <p className="mt-1 text-sm text-ink-600">
+            Hiện đang mở thử nghiệm bài mẫu nhóm Khoa học — Quan trắc. 7 nhóm lĩnh vực còn lại sẽ
+            mở tiếp ngay sau vòng duyệt mẫu.
           </p>
         </div>
 
@@ -160,10 +162,8 @@ export function WorkSampleHubClient({
                   {d.icon} {d.name}
                 </span>
                 <span
-                  className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
-                    activeTask
-                      ? "bg-brand-600 text-white"
-                      : "bg-surface-sunken text-ink-500"
+                  className={`shrink-0 rounded px-2 py-0.5 text-xs font-semibold ${
+                    activeTask ? "bg-brand-600 text-white" : "bg-surface-sunken text-ink-500"
                   }`}
                 >
                   {activeTask ? "Đang mở" : "Sắp mở"}
