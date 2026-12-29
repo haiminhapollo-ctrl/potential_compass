@@ -1,0 +1,423 @@
+import { DOMAINS } from "../domains";
+import type { DomainCode } from "../types";
+import {
+  CONTRASTING_DOMAINS,
+  type CalibrationOutcome,
+  type ExplorationTask,
+  type RubricCheck,
+  type ScoringSignalsResult,
+  type StepResponseValue,
+  type TaskAttempt,
+  type TaskStep,
+} from "./types";
+
+// ============================================================================
+// HIGH-FRICTION WORK SAMPLES — Pure Offline-First Engine (Spec v2.0)
+// ----------------------------------------------------------------------------
+// 100% logic THUAN chay cuc bo tren trinh duyet/dien thoai (khong goi AI API,
+// khong phu thuoc Next.js/Supabase):
+//  1) Anti-spam guards truoc khi mo khoa `modelAnswer`.
+//  2) Auto-check cho cac buoc cau truc (number_calc, single_choice, multi_select,
+//     ordered_list).
+//  3) Goi y `calibrationResults` tu `rubricChecks` cho buoc mo / giay nhap.
+//  4) Danh gia `scoringSignals` (speed-click filter, hint separation,
+//     abandonment weighting).
+//  5) Goi y nhiem vu tiep theo theo cap ma sat doi lap (`contrastingDomainCodes`).
+// ============================================================================
+
+export const DEFAULT_SHORT_TEXT_MIN_CHARS = 35;
+export const DEFAULT_PAPER_CONFIRM_MIN_SEC = 20;
+export const SPEED_CLICK_MIN_TOTAL_SEC = 60;
+export const SPEED_CLICK_MIN_STEP_SEC = 10;
+export const HINT_POTENTIAL_LABEL = "Có tố chất nghề, cần bồi đắp kiến thức nền";
+
+/**
+ * Dem so ky tu co nghia cho `short_text`: bo khoang trang dau/cuoi va gop
+ * moi chuoi khoang trang lap thanh 1 ky tu de tranh gian lan bang dau cach.
+ */
+export function meaningfulCharCount(text: string): number {
+  return text.trim().replace(/\s+/g, " ").length;
+}
+
+export interface AntiSpamCheckResult {
+  ok: boolean;
+  reason?: string;
+}
+
+/**
+ * Kiem tra nguong anti-spam toi thieu truoc khi mo khoa `modelAnswer`.
+ */
+export function checkAntiSpamGuard(
+  step: TaskStep,
+  response: StepResponseValue,
+  timeSpentSec = 0
+): AntiSpamCheckResult {
+  switch (step.inputType) {
+    case "short_text": {
+      if (typeof response !== "string") {
+        return { ok: false, reason: "Cần nhập câu trả lời dạng văn bản." };
+      }
+      const minChars = step.minChars ?? DEFAULT_SHORT_TEXT_MIN_CHARS;
+      const count = meaningfulCharCount(response);
+      if (count < minChars) {
+        return {
+          ok: false,
+          reason: `Cần nhập tối thiểu ${minChars} ký tự có nghĩa (hiện có ${count}).`,
+        };
+      }
+      if (step.maxChars !== undefined && count > step.maxChars) {
+        return {
+          ok: false,
+          reason: `Câu trả lời vượt quá giới hạn ${step.maxChars} ký tự (hiện có ${count}).`,
+        };
+      }
+      return { ok: true };
+    }
+
+    case "offline_paper_confirm": {
+      if (response !== true) {
+        return { ok: false, reason: "Cần xác nhận đã hoàn thành phác thảo trên giấy nháp." };
+      }
+      const minSec = step.minPaperConfirmSec ?? DEFAULT_PAPER_CONFIRM_MIN_SEC;
+      if (timeSpentSec < minSec) {
+        return {
+          ok: false,
+          reason: `Cần tối thiểu ${minSec} giây thực hiện trên giấy nháp trước khi đối chiếu.`,
+        };
+      }
+      return { ok: true };
+    }
+
+    case "number_calc": {
+      const parsed = parseFiniteNumber(response);
+      if (parsed === null) {
+        return { ok: false, reason: "Cần nhập một giá trị số hợp lệ." };
+      }
+      return { ok: true };
+    }
+
+    case "single_choice": {
+      if (typeof response !== "string" || response.trim().length === 0) {
+        return { ok: false, reason: "Cần chọn một phương án." };
+      }
+      if (step.options && !step.options.some((o) => o.id === response)) {
+        return { ok: false, reason: "Phương án đã chọn không hợp lệ." };
+      }
+      return { ok: true };
+    }
+
+    case "multi_select": {
+      if (!Array.isArray(response) || response.length === 0) {
+        return { ok: false, reason: "Cần chọn ít nhất một phương án." };
+      }
+      if (step.options) {
+        const validIds = new Set(step.options.map((o) => o.id));
+        if (!response.every((id) => validIds.has(id))) {
+          return { ok: false, reason: "Có phương án không hợp lệ trong danh sách đã chọn." };
+        }
+      }
+      return { ok: true };
+    }
+
+    case "ordered_list": {
+      if (!Array.isArray(response) || response.length === 0) {
+        return { ok: false, reason: "Cần sắp xếp thứ tự các mục." };
+      }
+      if (step.options) {
+        const expected = new Set(step.options.map((o) => o.id));
+        const actual = new Set(response);
+        if (response.length !== step.options.length || actual.size !== expected.size) {
+          return { ok: false, reason: "Cần sắp xếp đầy đủ và không trùng lặp tất cả các mục." };
+        }
+        for (const id of actual) {
+          if (!expected.has(id)) {
+            return { ok: false, reason: "Danh sách sắp xếp chứa mục không hợp lệ." };
+          }
+        }
+      }
+      return { ok: true };
+    }
+  }
+}
+
+export function canUnlockModelAnswer(
+  step: TaskStep,
+  response: StepResponseValue,
+  timeSpentSec = 0
+): boolean {
+  return checkAntiSpamGuard(step, response, timeSpentSec).ok;
+}
+
+function parseFiniteNumber(value: StepResponseValue): number | null {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value === "string") {
+    const normalized = value.trim().replace(",", ".");
+    if (normalized.length === 0) return null;
+    const n = Number(normalized);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+}
+
+/**
+ * Tu dong cham cac buoc cau truc ngay tren client (100% offline).
+ * Tra ve `null` cho buoc mo (`short_text`, `offline_paper_confirm`) — cac buoc
+ * nay bat buoc di qua `suggestCalibrationFromRubric`.
+ */
+export function evaluateStructuredStep(
+  step: TaskStep,
+  response: StepResponseValue
+): CalibrationOutcome | null {
+  const exact = step.modelAnswer.exactValue;
+
+  switch (step.inputType) {
+    case "short_text":
+    case "offline_paper_confirm":
+      return null;
+
+    case "single_choice": {
+      if (typeof exact !== "string" || typeof response !== "string") return "missed";
+      return response === exact ? "matched" : "missed";
+    }
+
+    case "number_calc": {
+      const actual = parseFiniteNumber(response);
+      if (typeof exact !== "number" || actual === null) return "missed";
+      const tolerance = step.modelAnswer.tolerance ?? 0;
+      return Math.abs(actual - exact) <= tolerance ? "matched" : "missed";
+    }
+
+    case "multi_select": {
+      if (!Array.isArray(exact) || !Array.isArray(response)) return "missed";
+      const expectedSet = new Set(exact);
+      const actualSet = new Set(response);
+      let correctCount = 0;
+      let wrongCount = 0;
+      for (const id of actualSet) {
+        if (expectedSet.has(id)) correctCount++;
+        else wrongCount++;
+      }
+      if (correctCount === expectedSet.size && wrongCount === 0) return "matched";
+      if (correctCount > 0) return "partial";
+      return "missed";
+    }
+
+    case "ordered_list": {
+      if (!Array.isArray(exact) || !Array.isArray(response) || exact.length === 0) return "missed";
+      if (exact.length === response.length && exact.every((v, i) => v === response[i])) {
+        return "matched";
+      }
+      const inPlaceCount = exact.reduce((acc, v, i) => acc + (response[i] === v ? 1 : 0), 0);
+      return inPlaceCount > 0 ? "partial" : "missed";
+    }
+  }
+}
+
+export interface RubricCalibrationSuggestion {
+  /** Chi true khi hoc sinh da tick du Co/Khong cho moi tieu chi rubric. */
+  complete: boolean;
+  suggested: CalibrationOutcome | null;
+  passedCount: number;
+  totalCount: number;
+}
+
+/**
+ * Tinh goi y `calibrationResults` tu `rubricChecks` (Spec v2.0):
+ * - Dat het = `matched`
+ * - Dat >= 1 (nhung chua het) = `partial`
+ * - Dat 0 = `missed`
+ * Neu chua tick du tat ca tieu chi, tra ve `complete: false, suggested: null`.
+ */
+export function suggestCalibrationFromRubric(
+  rubricChecks: RubricCheck[],
+  checkResults: Record<string, boolean>
+): RubricCalibrationSuggestion {
+  const totalCount = rubricChecks.length;
+  if (totalCount === 0) {
+    return { complete: true, suggested: null, passedCount: 0, totalCount: 0 };
+  }
+
+  let passedCount = 0;
+  for (const rc of rubricChecks) {
+    const val = checkResults[rc.id];
+    if (typeof val !== "boolean") {
+      return { complete: false, suggested: null, passedCount, totalCount };
+    }
+    if (val) passedCount++;
+  }
+
+  let suggested: CalibrationOutcome;
+  if (passedCount === totalCount) {
+    suggested = "matched";
+  } else if (passedCount >= 1) {
+    suggested = "partial";
+  } else {
+    suggested = "missed";
+  }
+
+  return { complete: true, suggested, passedCount, totalCount };
+}
+
+/**
+ * Danh gia 3 quy tac trong `scoringSignals` (Spec v2.0):
+ * 1) `speedClickFilter`: totalActiveSec < 60 hoac > 50% so buoc < 10s -> `low_confidence`.
+ * 2) `hintSeparation`: dung hint + hoan thanh tot + frictionTolerance >= 4 -> nhan to chat.
+ * 3) `abandonmentWeighting`: bo o buoc 1 hoac ly do khach quan -> trung tinh;
+ *    bo o buoc 2-4 kem `lost_interest_or_too_hard` -> `soft_disconfirmation`.
+ */
+export function evaluateScoringSignals(
+  task: ExplorationTask,
+  attempt: TaskAttempt
+): ScoringSignalsResult {
+  const speedClickReasons: string[] = [];
+
+  // Tong hop calibrationResults tren cac buoc cua task
+  let matched = 0;
+  let partial = 0;
+  let missed = 0;
+  for (const step of task.steps) {
+    const outcome = attempt.calibrationResults[step.id];
+    if (outcome === "matched") matched++;
+    else if (outcome === "partial") partial++;
+    else if (outcome === "missed") missed++;
+  }
+  const total = task.steps.length;
+
+  // 1) Speed-click filter (ap dung cho luot hoan thanh de khong lam lech ho so)
+  if (attempt.status === "completed") {
+    if (attempt.totalActiveSec < SPEED_CLICK_MIN_TOTAL_SEC) {
+      speedClickReasons.push(
+        `totalActiveSec (${attempt.totalActiveSec}s) < ${SPEED_CLICK_MIN_TOTAL_SEC}s`
+      );
+    }
+    if (total > 0) {
+      const fastSteps = task.steps.filter(
+        (step) => (attempt.timeSpentPerStepSec[step.id] ?? 0) < SPEED_CLICK_MIN_STEP_SEC
+      ).length;
+      if (fastSteps / total > 0.5) {
+        speedClickReasons.push(
+          `${fastSteps}/${total} bước (>50%) có thời gian < ${SPEED_CLICK_MIN_STEP_SEC}s`
+        );
+      }
+    }
+  }
+  const confidence = speedClickReasons.length > 0 ? "low_confidence" : "normal";
+
+  // 2) Hint separation: tach thieu kien thuc nen voi khong hop ma sat nghe
+  const completedWell =
+    total > 0 && matched >= 1 && matched + partial >= Math.ceil(total / 2);
+  const usedHint = attempt.usedHintStepIds.length > 0;
+  const highFrictionTolerance = (attempt.reflection?.frictionTolerance ?? 0) >= 4;
+  const qualifiesForHintSeparation =
+    attempt.status === "completed" &&
+    confidence === "normal" &&
+    usedHint &&
+    completedWell &&
+    highFrictionTolerance;
+
+  const hintSignal = qualifiesForHintSeparation ? "potential_needs_foundation" : "none";
+  const hintSignalLabel = qualifiesForHintSeparation ? HINT_POTENTIAL_LABEL : null;
+
+  // 3) Abandonment weighting
+  let abandonmentSignal: ScoringSignalsResult["abandonmentSignal"] = "none";
+  if (attempt.status === "abandoned") {
+    const abandonedStep = task.steps.find((s) => s.id === attempt.abandonedAtStepId);
+    const stepOrder = abandonedStep?.order ?? 1;
+    const isObjectiveReason =
+      attempt.abandonReason === "interrupted_or_no_time" ||
+      attempt.abandonReason === "technical_or_network_issue";
+
+    if (stepOrder <= 1 || isObjectiveReason) {
+      abandonmentSignal = "neutral";
+    } else if (stepOrder >= 2 && attempt.abandonReason === "lost_interest_or_too_hard") {
+      abandonmentSignal = "soft_disconfirmation";
+    } else {
+      abandonmentSignal = "neutral";
+    }
+  }
+
+  return {
+    confidence,
+    speedClickReasons,
+    hintSignal,
+    hintSignalLabel,
+    abandonmentSignal,
+    calibrationSummary: { matched, partial, missed, total },
+  };
+}
+
+/**
+ * Goi y nhiem vu tiep theo theo cap ma sat doi lap (`contrastingDomainCodes`)
+ * de hoc sinh so sanh cam giac tuong doi giua cac kieu lam viec.
+ */
+export function recommendContrastingTasks(
+  currentDomain: DomainCode,
+  availableTasks: ExplorationTask[],
+  completedTaskIds: Set<string> = new Set()
+): ExplorationTask[] {
+  const contrasting = CONTRASTING_DOMAINS[currentDomain] ?? [];
+  const active = availableTasks.filter((t) => t.active && !completedTaskIds.has(t.id));
+
+  const prioritized: ExplorationTask[] = [];
+  for (const domain of contrasting) {
+    for (const task of active) {
+      if (task.domainCode === domain) prioritized.push(task);
+    }
+  }
+  return prioritized;
+}
+
+/**
+ * Kiem tra toan ven dinh nghia ExplorationTask truoc khi seed / CI.
+ */
+export function validateExplorationTask(task: ExplorationTask): string[] {
+  const errors: string[] = [];
+  const domain = DOMAINS.find((d) => d.code === task.domainCode);
+
+  if (!task.id.trim()) errors.push("task.id không được rỗng");
+  if (!Number.isInteger(task.version) || task.version < 1) {
+    errors.push(`task ${task.id}: version phải là số nguyên >= 1`);
+  }
+  if (!domain) {
+    errors.push(`task ${task.id}: domainCode "${task.domainCode}" không tồn tại trong DOMAINS`);
+  } else {
+    const expectedTrack = domain.academicOnly ? "academic_only" : "shared";
+    if (task.track !== expectedTrack) {
+      errors.push(
+        `task ${task.id}: track="${task.track}" không khớp academicOnly=${domain.academicOnly} của ${domain.code}`
+      );
+    }
+  }
+  if (
+    task.domainCode === "SUC_KHOE_CONG_DONG" &&
+    (!task.safetyDisclaimer || task.safetyDisclaimer.trim().length === 0)
+  ) {
+    errors.push(`task ${task.id}: nhóm Y tế bắt buộc phải có safetyDisclaimer`);
+  }
+  if (task.steps.length < 3 || task.steps.length > 4) {
+    errors.push(`task ${task.id}: số bước nên nằm trong 3-4 (thực tế: ${task.steps.length})`);
+  }
+
+  const seenStepIds = new Set<string>();
+  for (const [idx, step] of task.steps.entries()) {
+    if (seenStepIds.has(step.id)) errors.push(`task ${task.id}: trùng step.id "${step.id}"`);
+    seenStepIds.add(step.id);
+    if (step.order !== idx + 1) {
+      errors.push(`task ${task.id}: step "${step.id}" có order=${step.order}, kỳ vọng ${idx + 1}`);
+    }
+    if (
+      (step.inputType === "short_text" || step.inputType === "offline_paper_confirm") &&
+      (!step.modelAnswer.rubricChecks || step.modelAnswer.rubricChecks.length === 0)
+    ) {
+      errors.push(`task ${task.id}: bước mở "${step.id}" bắt buộc phải có rubricChecks`);
+    }
+  }
+
+  for (const contrast of task.contrastingDomainCodes) {
+    if (!DOMAINS.some((d) => d.code === contrast)) {
+      errors.push(`task ${task.id}: contrastingDomainCode "${contrast}" không hợp lệ`);
+    }
+  }
+
+  return errors;
+}

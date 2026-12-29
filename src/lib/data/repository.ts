@@ -29,6 +29,7 @@ import type {
   TeacherCredentials,
   WeeklyReview,
 } from "../types";
+import type { ExplorationTask, NewTaskAttempt, TaskAttempt } from "../work-samples/types";
 
 // ============================================================================
 // REPOSITORY INTERFACE - "cong tac" duy nhat giua UI (Server Components/
@@ -150,6 +151,19 @@ export interface Repository {
   // --- Weekly review ---
   listWeeklyReviews(studentId: string): Promise<WeeklyReview[]>;
   saveWeeklyReview(review: WeeklyReview): Promise<void>;
+
+  // --- High-Friction Work Samples (Exploration Spec v2.0 - tach biet voi activity_logs cu) ---
+  listExplorationTasks(options?: { activeOnly?: boolean }): Promise<ExplorationTask[]>;
+  getActiveExplorationTask(taskId: string): Promise<ExplorationTask | null>;
+  /**
+   * Phat hanh phien ban moi cua ExplorationTask theo quy tac bat bien:
+   * khong sua truc tiep (id, version) da ton tai; dat active=false cho ban cu.
+   */
+  publishExplorationTaskVersion(task: ExplorationTask): Promise<ExplorationTask>;
+  listTaskAttemptsByUser(userId: string): Promise<TaskAttempt[]>;
+  listTaskAttemptsByUsers(userIds: string[]): Promise<TaskAttempt[]>;
+  /** Upsert theo attemptId (idempotent khi dong bo offline tu localStorage). */
+  saveTaskAttempt(attempt: NewTaskAttempt): Promise<TaskAttempt>;
 }
 
 /** Cac truong hoc sinh duoc SUA trong ngay (khong doi ngay/hoat dong/isExtra). */

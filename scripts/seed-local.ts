@@ -192,6 +192,11 @@ async function main() {
     console.log(`✅ Tinh ho so so thich cho ${student.displayName}: top domain = ${result.topDomains[0]}`);
   }
 
+  const pilotTasks = await repo.listExplorationTasks({ activeOnly: true });
+  console.log(
+    `✅ San sang ${pilotTasks.length} Work Sample pilot: ${pilotTasks.map((t) => `${t.id}@v${t.version}`).join(", ")}`
+  );
+
   console.log("\n== Hoan tat seed. Du lieu mau nam trong thu muc /data (JSON). ==");
   console.log(`\nDang nhap Hoc sinh bang ma: ${SAMPLE_STUDENT_CODES.join(", ")}`);
   console.log(

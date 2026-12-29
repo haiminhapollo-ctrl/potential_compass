@@ -27,6 +27,7 @@ import { DOMAINS } from "../src/lib/domains";
 import { SURVEY_QUESTIONS } from "../src/lib/content/survey-questions";
 import { ACTIVITIES } from "../src/lib/content/activities";
 import { RESOURCES } from "../src/lib/content/resources";
+import { EXPLORATION_TASKS } from "../src/lib/content/exploration-tasks";
 
 function requireEnv(name: string): string {
   const v = process.env[name];
@@ -130,6 +131,46 @@ async function seedContentTables(): Promise<void> {
   );
   check("upsert resources", eR);
   console.log(`✅ ${RESOURCES.length} tai nguyen hoc tap`);
+
+  // ---- High-Friction Work Samples (Immutable Versioning: KHONG ghi de ban cu) ----
+  for (const task of EXPLORATION_TASKS) {
+    if (task.active) {
+      const { error: eDeactivate } = await db()
+        .from("exploration_tasks")
+        .update({ active: false })
+        .eq("id", task.id)
+        .neq("version", task.version);
+      check(`deactivate older versions of ${task.id}`, eDeactivate);
+    }
+    const { error: eTask } = await db()
+      .from("exploration_tasks")
+      .upsert(
+        {
+          id: task.id,
+          version: task.version,
+          active: task.active,
+          domain_code: task.domainCode,
+          sub_domain_tag: task.subDomainTag,
+          track: task.track,
+          estimated_minutes: task.estimatedMinutes,
+          title: task.title,
+          core_friction: task.coreFriction,
+          opening_framing: task.openingFraming,
+          safety_disclaimer: task.safetyDisclaimer,
+          scenario_intro: task.scenarioIntro,
+          data_blocks: task.dataBlocks,
+          steps: task.steps,
+          friction_prompt: task.frictionPrompt,
+          post_task_loop: task.postTaskLoop,
+          contrasting_domain_codes: task.contrastingDomainCodes,
+        },
+        { onConflict: "id,version", ignoreDuplicates: true }
+      );
+    check(`seed exploration_task ${task.id} v${task.version}`, eTask);
+  }
+  console.log(
+    `✅ ${EXPLORATION_TASKS.length} nhiem vu trai nghiem (Work Samples: ${EXPLORATION_TASKS.map((t) => `${t.id}@v${t.version}`).join(", ")})`
+  );
 }
 
 async function main(): Promise<void> {

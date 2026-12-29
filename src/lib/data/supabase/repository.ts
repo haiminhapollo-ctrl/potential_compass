@@ -35,6 +35,7 @@ import type {
 } from "../../types";
 import { DEFAULT_TERM } from "../../curriculum";
 import { latestAttempts } from "../../survey";
+import type { ExplorationTask, NewTaskAttempt, TaskAttempt } from "../../work-samples/types";
 import { NotFoundError, type ActivityLogPatch, type Repository } from "../repository";
 import { getSupabaseClient } from "./client";
 
@@ -1037,4 +1038,162 @@ export class SupabaseRepository implements Repository {
     );
     if (error) throw new Error(`[Supabase] saveWeeklyReview: ${error.message}`);
   }
+
+  // ---------- High-Friction Work Samples (Exploration Spec v2.0) ----------
+  async listExplorationTasks(options?: { activeOnly?: boolean }): Promise<ExplorationTask[]> {
+    let query = this.db
+      .from("exploration_tasks")
+      .select("*")
+      .order("id", { ascending: true })
+      .order("version", { ascending: false });
+    if (options?.activeOnly) {
+      query = query.eq("active", true);
+    }
+    const { data, error } = await query;
+    return throwIfError(data, error, "listExplorationTasks").map(rowToExplorationTask);
+  }
+
+  async getActiveExplorationTask(taskId: string): Promise<ExplorationTask | null> {
+    const { data, error } = await this.db
+      .from("exploration_tasks")
+      .select("*")
+      .eq("id", taskId)
+      .eq("active", true)
+      .maybeSingle();
+    if (error) throw new Error(`[Supabase] getActiveExplorationTask: ${error.message}`);
+    return data ? rowToExplorationTask(data) : null;
+  }
+
+  async publishExplorationTaskVersion(task: ExplorationTask): Promise<ExplorationTask> {
+    if (task.active) {
+      const { error: deactivateErr } = await this.db
+        .from("exploration_tasks")
+        .update({ active: false })
+        .eq("id", task.id)
+        .neq("version", task.version);
+      if (deactivateErr) {
+        throw new Error(`[Supabase] publishExplorationTaskVersion(deactivate): ${deactivateErr.message}`);
+      }
+    }
+    const { data, error } = await this.db
+      .from("exploration_tasks")
+      .insert({
+        id: task.id,
+        version: task.version,
+        active: task.active,
+        domain_code: task.domainCode,
+        sub_domain_tag: task.subDomainTag,
+        track: task.track,
+        estimated_minutes: task.estimatedMinutes,
+        title: task.title,
+        core_friction: task.coreFriction,
+        opening_framing: task.openingFraming,
+        safety_disclaimer: task.safetyDisclaimer,
+        scenario_intro: task.scenarioIntro,
+        data_blocks: task.dataBlocks,
+        steps: task.steps,
+        friction_prompt: task.frictionPrompt,
+        post_task_loop: task.postTaskLoop,
+        contrasting_domain_codes: task.contrastingDomainCodes,
+      })
+      .select("*")
+      .single();
+    return rowToExplorationTask(throwIfError(data, error, "publishExplorationTaskVersion"));
+  }
+
+  async listTaskAttemptsByUser(userId: string): Promise<TaskAttempt[]> {
+    const { data, error } = await this.db
+      .from("task_attempts")
+      .select("*")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false });
+    return throwIfError(data, error, "listTaskAttemptsByUser").map(rowToTaskAttempt);
+  }
+
+  async listTaskAttemptsByUsers(userIds: string[]): Promise<TaskAttempt[]> {
+    if (userIds.length === 0) return [];
+    const { data, error } = await this.db
+      .from("task_attempts")
+      .select("*")
+      .in("user_id", userIds)
+      .order("created_at", { ascending: false });
+    return throwIfError(data, error, "listTaskAttemptsByUsers").map(rowToTaskAttempt);
+  }
+
+  async saveTaskAttempt(attempt: NewTaskAttempt): Promise<TaskAttempt> {
+    const now = new Date().toISOString();
+    const { data, error } = await this.db
+      .from("task_attempts")
+      .upsert(
+        {
+          attempt_id: attempt.attemptId,
+          user_id: attempt.userId,
+          task_id: attempt.taskId,
+          task_version: attempt.taskVersion,
+          status: attempt.status,
+          abandoned_at_step_id: attempt.abandonedAtStepId,
+          abandon_reason: attempt.abandonReason,
+          step_responses: attempt.stepResponses,
+          used_hint_step_ids: attempt.usedHintStepIds,
+          time_spent_per_step_sec: attempt.timeSpentPerStepSec,
+          total_active_sec: attempt.totalActiveSec,
+          rubric_check_results: attempt.rubricCheckResults,
+          calibration_results: attempt.calibrationResults,
+          reflection: attempt.reflection,
+          selected_micro_next_step: attempt.selectedMicroNextStep,
+          synced_at: attempt.syncedAt ?? now,
+          updated_at: now,
+        },
+        { onConflict: "attempt_id" }
+      )
+      .select("*")
+      .single();
+    return rowToTaskAttempt(throwIfError(data, error, "saveTaskAttempt"));
+  }
+}
+
+function rowToExplorationTask(r: any): ExplorationTask {
+  return {
+    id: r.id,
+    version: r.version,
+    active: r.active,
+    domainCode: r.domain_code,
+    subDomainTag: r.sub_domain_tag,
+    track: r.track,
+    estimatedMinutes: r.estimated_minutes,
+    title: r.title,
+    coreFriction: r.core_friction,
+    openingFraming: r.opening_framing,
+    safetyDisclaimer: r.safety_disclaimer ?? null,
+    scenarioIntro: r.scenario_intro,
+    dataBlocks: r.data_blocks ?? [],
+    steps: r.steps ?? [],
+    frictionPrompt: r.friction_prompt,
+    postTaskLoop: r.post_task_loop,
+    contrastingDomainCodes: r.contrasting_domain_codes ?? [],
+    createdAt: r.created_at,
+  };
+}
+
+function rowToTaskAttempt(r: any): TaskAttempt {
+  return {
+    attemptId: r.attempt_id,
+    userId: r.user_id,
+    taskId: r.task_id,
+    taskVersion: r.task_version,
+    status: r.status,
+    abandonedAtStepId: r.abandoned_at_step_id ?? null,
+    abandonReason: r.abandon_reason ?? null,
+    stepResponses: r.step_responses ?? {},
+    usedHintStepIds: r.used_hint_step_ids ?? [],
+    timeSpentPerStepSec: r.time_spent_per_step_sec ?? {},
+    totalActiveSec: r.total_active_sec ?? 0,
+    rubricCheckResults: r.rubric_check_results ?? {},
+    calibrationResults: r.calibration_results ?? {},
+    reflection: r.reflection ?? null,
+    selectedMicroNextStep: Boolean(r.selected_micro_next_step),
+    syncedAt: r.synced_at ?? null,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
 }
