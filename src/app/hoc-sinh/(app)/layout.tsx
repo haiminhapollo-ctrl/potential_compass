@@ -5,6 +5,8 @@ import { SunStar } from "@/components/ui/Motifs";
 import { LogoutButton } from "./LogoutButton";
 import { StudentNav } from "./StudentNav";
 import { OfflineSyncBanner } from "@/components/student/OfflineSyncBanner";
+import { WorkSampleOfflineSync } from "@/components/student/WorkSampleOfflineSync";
+import { isWorkSamplesEnabled } from "@/lib/work-samples/feature-flag";
 
 // ============================================================================
 // KHUNG PHAN HE HOC SINH
@@ -44,6 +46,7 @@ export default async function StudentAppLayout({ children }: { children: React.R
     // dau trang nen khong can chua nua.
     <div className="flex min-h-dvh flex-col pb-28 lg:pb-10">
       <OfflineSyncBanner />
+      {isWorkSamplesEnabled() && <WorkSampleOfflineSync studentId={student.id} />}
 
       <header className="above-grain sticky top-0 z-10 px-4 pb-1 pt-3 lg:static lg:order-1 lg:pt-5">
         <div className={`clay ${SHELL} px-4 py-3 lg:px-6 lg:py-5`}>

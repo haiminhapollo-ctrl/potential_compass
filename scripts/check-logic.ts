@@ -81,6 +81,7 @@ import {
   saveAttemptDraft,
   type StorageLike,
 } from "../src/lib/work-samples/offline-storage";
+import { isWorkSamplesEnabled } from "../src/lib/work-samples/feature-flag";
 import { taskAttemptSchema, type ExplorationTask, type TaskAttempt, type TaskStep } from "../src/lib/work-samples/types";
 
 /** Bo cau mot em lop 9 HK1 thay (cau neo + goi G9_HK1, bo cau da thay) - cac kiem thu cham diem dung bo nay. */
@@ -1417,6 +1418,15 @@ async function workSampleChecks() {
       flushRes.failed.length === 1 &&
       listPendingTaskAttempts("student-a", mockStorage).length === 1,
     "flushPendingTaskAttempts dong bo item thanh cong, gan syncedAt va giu lai item loi de thu lai"
+  );
+
+  assert(
+    isWorkSamplesEnabled(undefined) && isWorkSamplesEnabled("true") && isWorkSamplesEnabled("1"),
+    "feature flag NEXT_PUBLIC_ENABLE_WORK_SAMPLES mac dinh bat va nhan true/1"
+  );
+  assert(
+    !isWorkSamplesEnabled("false") && !isWorkSamplesEnabled("0") && !isWorkSamplesEnabled("OFF"),
+    "feature flag NEXT_PUBLIC_ENABLE_WORK_SAMPLES tat khi dat false/0/off"
   );
 }
 

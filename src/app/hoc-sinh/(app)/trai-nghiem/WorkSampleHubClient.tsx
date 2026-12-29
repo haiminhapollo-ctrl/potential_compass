@@ -1,0 +1,178 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { DOMAINS } from "@/lib/domains";
+import { Badge } from "@/components/ui/Badge";
+import { LinkButton } from "@/components/ui/Button";
+import { Card, CardTitle } from "@/components/ui/Card";
+import { LacArrow } from "@/components/ui/Motifs";
+import {
+  listPendingTaskAttempts,
+  loadAttemptDraft,
+} from "@/lib/work-samples/offline-storage";
+import type { ExplorationTask, TaskAttempt } from "@/lib/work-samples/types";
+
+type LocalTaskState = "none" | "draft" | "pending_sync";
+
+export function WorkSampleHubClient({
+  studentId,
+  tasks,
+  serverAttempts,
+}: {
+  studentId: string;
+  tasks: ExplorationTask[];
+  serverAttempts: TaskAttempt[];
+}) {
+  const [localStateByTask, setLocalStateByTask] = useState<Record<string, LocalTaskState>>({});
+
+  useEffect(() => {
+    const pending = listPendingTaskAttempts(studentId);
+    const next: Record<string, LocalTaskState> = {};
+    for (const t of tasks) {
+      const hasPendingCompleted = pending.some(
+        (a) => a.taskId === t.id && a.taskVersion === t.version && a.status === "completed"
+      );
+      if (hasPendingCompleted) {
+        next[t.id] = "pending_sync";
+        continue;
+      }
+      const draft = loadAttemptDraft(studentId, t.id, t.version);
+      if (draft && Object.keys(draft.stepResponses).length > 0) {
+        next[t.id] = "draft";
+      } else {
+        next[t.id] = "none";
+      }
+    }
+    setLocalStateByTask(next);
+  }, [studentId, tasks]);
+
+  const activeByDomain = new Map(tasks.map((t) => [t.domainCode, t]));
+
+  return (
+    <div className="space-y-5">
+      {tasks.map((task) => {
+        const domain = DOMAINS.find((d) => d.code === task.domainCode);
+        const serverDone = serverAttempts.some(
+          (a) => a.taskId === task.id && a.taskVersion === task.version && a.status === "completed"
+        );
+        const localState = localStateByTask[task.id] ?? "none";
+
+        let statusLabel = "Chưa thử";
+        let statusClass = "bg-clay-sunken text-ink-600 border-clay-line";
+        let ctaLabel = "Bắt đầu làm thử";
+
+        if (localState === "draft") {
+          statusLabel = "Đang làm dở trên máy";
+          statusClass = "bg-status-warning-wash text-status-warning border-ochre-600";
+          ctaLabel = "Làm tiếp bản nháp";
+        } else if (localState === "pending_sync") {
+          statusLabel = "Đã xong (chờ đồng bộ)";
+          statusClass = "bg-status-warning-wash text-status-warning border-ochre-600";
+          ctaLabel = "Xem kết quả & lộ trình";
+        } else if (serverDone) {
+          statusLabel = "Đã hoàn thành";
+          statusClass = "bg-status-success-wash text-status-success-deep border-status-success";
+          ctaLabel = "Xem lại lộ trình / Thử lại";
+        }
+
+        return (
+          <Card key={`${task.id}_v${task.version}`} className="animate-clay-rise space-y-4 p-5">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              {domain && (
+                <Badge colorHex={domain.colorHex}>
+                  {domain.icon} {domain.name}
+                </Badge>
+              )}
+              <span
+                className={`rounded-full border px-2.5 py-1 text-xs font-extrabold ${statusClass}`}
+              >
+                {statusLabel}
+              </span>
+            </div>
+
+            <div>
+              <CardTitle>{task.title}</CardTitle>
+              <p className="nums mt-1 text-xs font-bold text-ink-500">
+                {task.steps.length} bước thực hành · ~{task.estimatedMinutes} phút ·{" "}
+                {task.track === "academic_only"
+                  ? "Lộ trình bắt buộc THPT + CĐ/ĐH"
+                  : "Có cả hệ nghề 9+ & THPT"}
+              </p>
+            </div>
+
+            <div className="rounded-clay-sm border border-clay-line bg-clay-bg p-3.5">
+              <p className="text-xs font-extrabold uppercase tracking-[0.06em] text-ink-500">
+                Phần việc thực tế em sẽ thử
+              </p>
+              <p className="pretty mt-1 text-sm font-medium leading-relaxed text-ink-800">
+                {task.coreFriction}
+              </p>
+            </div>
+
+            <ol className="space-y-1.5 text-sm font-medium text-ink-700">
+              {task.steps.map((s) => (
+                <li key={s.id} className="flex items-start gap-2">
+                  <span className="nums mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand-100 text-xs font-extrabold text-brand-800">
+                    {s.order}
+                  </span>
+                  <span>{s.title}</span>
+                </li>
+              ))}
+            </ol>
+
+            <LinkButton
+              href={`/hoc-sinh/trai-nghiem/${task.id}`}
+              variant="primary"
+              className="w-full"
+            >
+              {ctaLabel}
+              <LacArrow className="h-4 w-4" />
+            </LinkButton>
+          </Card>
+        );
+      })}
+
+      {/* Ban do 8 nhom linh vuc (Pilot 1/8) */}
+      <Card className="space-y-3 p-5">
+        <div>
+          <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-ink-500">
+            Bản đồ 8 nhóm nghề thực tế
+          </p>
+          <CardTitle className="mt-0.5">Tiến độ mở bài mô phỏng</CardTitle>
+          <p className="pretty mt-1 text-sm font-medium text-ink-600">
+            Hiện đang mở thử nghiệm bài mẫu nhóm Khoa học — Quan trắc. 7 nhóm lĩnh vực còn lại sẽ mở tiếp ngay sau vòng duyệt mẫu.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {DOMAINS.map((d) => {
+            const activeTask = activeByDomain.get(d.code);
+            return (
+              <div
+                key={d.code}
+                className={`flex items-center justify-between gap-2 rounded-clay-sm border p-3 ${
+                  activeTask
+                    ? "border-brand-600 bg-brand-50"
+                    : "border-clay-line bg-clay-bg opacity-80"
+                }`}
+              >
+                <span className="min-w-0 truncate text-sm font-bold text-ink-900">
+                  {d.icon} {d.name}
+                </span>
+                <span
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-extrabold ${
+                    activeTask
+                      ? "bg-brand-600 text-white"
+                      : "bg-clay-sunken text-ink-500"
+                  }`}
+                >
+                  {activeTask ? "Đang mở" : "Sắp mở"}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+    </div>
+  );
+}

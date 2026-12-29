@@ -3,8 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { isWorkSamplesEnabled } from "@/lib/work-samples/feature-flag";
+
 const NAV_ITEMS = [
   { href: "/hoc-sinh/hoat-dong", label: "Hoạt động", icon: "🎯" },
+  ...(isWorkSamplesEnabled()
+    ? [{ href: "/hoc-sinh/trai-nghiem", label: "Trải nghiệm", icon: "🧪" }]
+    : []),
   { href: "/hoc-sinh/ho-so", label: "Hồ sơ", icon: "🧭" },
   { href: "/hoc-sinh/tong-ket-tuan", label: "Tuần này", icon: "📅" },
 ];
