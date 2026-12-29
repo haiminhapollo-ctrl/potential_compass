@@ -396,3 +396,71 @@ insert into schema_migrations (version) values ('20261017_thoi_gian_lam_bai') on
 insert into schema_migrations (version) values ('20261017b_mo_roi_bo_do') on conflict (version) do nothing;
 insert into schema_migrations (version) values ('20261018_xao_thu_tu_cau') on conflict (version) do nothing;
 insert into schema_migrations (version) values ('20261018b_quiz_riasec') on conflict (version) do nothing;
+
+-- ---------------------------------------------------------------------------
+-- HIGH-FRICTION WORK SAMPLES (Exploration Spec v2.0 - 12/2026)
+-- Tach biet hoan toan voi activities / activity_logs cu (3-5 phut).
+-- ---------------------------------------------------------------------------
+create table if not exists exploration_tasks (
+  id text not null,
+  version integer not null check (version >= 1),
+  active boolean not null default true,
+  domain_code text not null references domains(code),
+  sub_domain_tag text not null,
+  track text not null check (track in ('shared', 'academic_only')),
+  estimated_minutes integer not null check (estimated_minutes between 1 and 60),
+  title text not null,
+  core_friction text not null,
+  opening_framing text not null,
+  safety_disclaimer text,
+  scenario_intro text not null,
+  data_blocks jsonb not null default '[]',
+  steps jsonb not null default '[]',
+  friction_prompt text not null,
+  post_task_loop jsonb not null,
+  contrasting_domain_codes text[] not null default '{}',
+  created_at timestamptz not null default now(),
+  primary key (id, version),
+  constraint exploration_tasks_health_safety_disclaimer check (
+    domain_code <> 'SUC_KHOE_CONG_DONG'
+    or (safety_disclaimer is not null and length(trim(safety_disclaimer)) > 0)
+  )
+);
+create unique index if not exists idx_exploration_tasks_one_active
+  on exploration_tasks(id) where active = true;
+create index if not exists idx_exploration_tasks_domain_active
+  on exploration_tasks(domain_code, active);
+
+create table if not exists task_attempts (
+  attempt_id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references students(id) on delete cascade,
+  task_id text not null,
+  task_version integer not null,
+  status text not null check (status in ('in_progress', 'abandoned', 'completed')),
+  abandoned_at_step_id text,
+  abandon_reason text check (
+    abandon_reason is null or abandon_reason in (
+      'lost_interest_or_too_hard',
+      'interrupted_or_no_time',
+      'technical_or_network_issue',
+      'did_not_understand_prompt',
+      'skipped_without_reason'
+    )
+  ),
+  step_responses jsonb not null default '{}',
+  used_hint_step_ids text[] not null default '{}',
+  time_spent_per_step_sec jsonb not null default '{}',
+  total_active_sec integer not null default 0 check (total_active_sec >= 0),
+  rubric_check_results jsonb not null default '{}',
+  calibration_results jsonb not null default '{}',
+  reflection jsonb,
+  selected_micro_next_step boolean not null default false,
+  synced_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  foreign key (task_id, task_version) references exploration_tasks(id, version)
+);
+create index if not exists idx_task_attempts_user on task_attempts(user_id, created_at desc);
+create index if not exists idx_task_attempts_task on task_attempts(task_id, task_version);
+
+insert into schema_migrations (version) values ('20261229_exploration_work_samples') on conflict (version) do nothing;

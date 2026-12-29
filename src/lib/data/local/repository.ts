@@ -35,6 +35,8 @@ import { latestAttempts } from "../../survey";
 import { SURVEY_QUESTIONS } from "../../content/survey-questions";
 import { ACTIVITIES } from "../../content/activities";
 import { RESOURCES } from "../../content/resources";
+import { EXPLORATION_TASKS } from "../../content/exploration-tasks";
+import type { ExplorationTask, NewTaskAttempt, TaskAttempt } from "../../work-samples/types";
 import { NotFoundError, type ActivityLogPatch, type Repository } from "../repository";
 import { generateId, readCollection, writeCollection } from "./store";
 
@@ -202,6 +204,10 @@ export class LocalJsonRepository implements Repository {
     for (const c of STUDENT_DATA_COLLECTIONS) {
       const rows = await readCollection<{ studentId: string }>(c, []);
       if (rows.some((r) => r.studentId === id)) await writeCollection(c, rows.filter((r) => r.studentId !== id));
+    }
+    const taskAttempts = await readCollection<TaskAttempt>("task_attempts", []);
+    if (taskAttempts.some((a) => a.userId === id)) {
+      await writeCollection("task_attempts", taskAttempts.filter((a) => a.userId !== id));
     }
   }
 
@@ -529,6 +535,65 @@ export class LocalJsonRepository implements Repository {
     if (idx === -1) reviews.push(review);
     else reviews[idx] = review;
     await writeCollection("weekly_reviews", reviews);
+  }
+
+  // ---------- High-Friction Work Samples (Exploration Spec v2.0) ----------
+  async listExplorationTasks(options?: { activeOnly?: boolean }): Promise<ExplorationTask[]> {
+    const tasks = await readCollection<ExplorationTask>("exploration_tasks", EXPLORATION_TASKS);
+    const filtered = options?.activeOnly ? tasks.filter((t) => t.active) : tasks;
+    return filtered.sort((a, b) => a.id.localeCompare(b.id) || b.version - a.version);
+  }
+
+  async getActiveExplorationTask(taskId: string): Promise<ExplorationTask | null> {
+    const tasks = await this.listExplorationTasks({ activeOnly: true });
+    return tasks.find((t) => t.id === taskId) ?? null;
+  }
+
+  async publishExplorationTaskVersion(task: ExplorationTask): Promise<ExplorationTask> {
+    const tasks = await readCollection<ExplorationTask>("exploration_tasks", EXPLORATION_TASKS);
+    if (tasks.some((t) => t.id === task.id && t.version === task.version)) {
+      throw new Error(
+        `ExplorationTask ${task.id} v${task.version} da ton tai (immutable versioning: hay tang version).`
+      );
+    }
+    const nextTasks = task.active
+      ? tasks.map((t) => (t.id === task.id ? { ...t, active: false } : t))
+      : [...tasks];
+    const created: ExplorationTask = { ...task, createdAt: task.createdAt ?? new Date().toISOString() };
+    nextTasks.push(created);
+    await writeCollection("exploration_tasks", nextTasks);
+    return created;
+  }
+
+  async listTaskAttemptsByUser(userId: string): Promise<TaskAttempt[]> {
+    const attempts = await readCollection<TaskAttempt>("task_attempts", []);
+    return attempts
+      .filter((a) => a.userId === userId)
+      .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
+  }
+
+  async listTaskAttemptsByUsers(userIds: string[]): Promise<TaskAttempt[]> {
+    const ids = new Set(userIds);
+    const attempts = await readCollection<TaskAttempt>("task_attempts", []);
+    return attempts
+      .filter((a) => ids.has(a.userId))
+      .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
+  }
+
+  async saveTaskAttempt(attempt: NewTaskAttempt): Promise<TaskAttempt> {
+    const attempts = await readCollection<TaskAttempt>("task_attempts", []);
+    const now = new Date().toISOString();
+    const idx = attempts.findIndex((a) => a.attemptId === attempt.attemptId);
+    const saved: TaskAttempt = {
+      ...attempt,
+      syncedAt: attempt.syncedAt ?? now,
+      createdAt: idx >= 0 ? attempts[idx]!.createdAt ?? now : now,
+      updatedAt: now,
+    };
+    if (idx >= 0) attempts[idx] = saved;
+    else attempts.push(saved);
+    await writeCollection("task_attempts", attempts);
+    return saved;
   }
 }
 

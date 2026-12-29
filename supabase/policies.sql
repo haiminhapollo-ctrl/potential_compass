@@ -155,3 +155,23 @@ create policy "outcome_labels_teacher_read" on outcome_labels for select
   using (student_id in (select s.id from students s join class_groups c on c.id = s.class_id
                          where c.school_id = current_teacher_school_id()));
 create policy "content_audit_teacher_read" on content_audit_log for select using (is_teacher_or_admin());
+
+-- ---- High-Friction Work Samples (Exploration Spec v2.0) ---------------------
+alter table exploration_tasks enable row level security;
+alter table task_attempts enable row level security;
+
+create policy "exploration_tasks_read_authenticated" on exploration_tasks
+  for select using (auth.role() = 'authenticated');
+create policy "exploration_tasks_write_teacher" on exploration_tasks
+  for all using (is_teacher_or_admin()) with check (is_teacher_or_admin());
+
+create policy "task_attempts_self" on task_attempts
+  for all using (user_id = current_student_id()) with check (user_id = current_student_id());
+create policy "task_attempts_teacher_read" on task_attempts
+  for select using (
+    user_id in (
+      select s.id from students s
+      join class_groups c on c.id = s.class_id
+      where c.school_id = current_teacher_school_id()
+    )
+  );

@@ -61,6 +61,27 @@ import {
 import { bootstrapMedianCI, MIN_N_FOR_CI, MIN_N_FOR_STATS, summarizeDomainScores, weeklyDomainMedians } from "../src/lib/recommendation/aggregate";
 import { isInRange, weekRangeVN } from "../src/lib/date";
 import type { ActivityLog, DomainCode, PotentialProfile, ProfileSnapshot, SurveyAttemptWithResponses } from "../src/lib/types";
+import { EXPLORATION_TASKS, PILOT_RAIN_LOG_TASK } from "../src/lib/content/exploration-tasks";
+import {
+  checkAntiSpamGuard,
+  evaluateScoringSignals,
+  evaluateStructuredStep,
+  HINT_POTENTIAL_LABEL,
+  meaningfulCharCount,
+  recommendContrastingTasks,
+  suggestCalibrationFromRubric,
+  validateExplorationTask,
+} from "../src/lib/work-samples/engine";
+import {
+  createInitialAttemptDraft,
+  enqueuePendingTaskAttempt,
+  flushPendingTaskAttempts,
+  listPendingTaskAttempts,
+  loadAttemptDraft,
+  saveAttemptDraft,
+  type StorageLike,
+} from "../src/lib/work-samples/offline-storage";
+import { taskAttemptSchema, type ExplorationTask, type TaskAttempt, type TaskStep } from "../src/lib/work-samples/types";
 
 /** Bo cau mot em lop 9 HK1 thay (cau neo + goi G9_HK1, bo cau da thay) - cac kiem thu cham diem dung bo nay. */
 const TERM = "G9_HK1" as const;
@@ -1065,11 +1086,345 @@ async function authChecks() {
   assert(!isLocked(st, new Date(now.getTime() + 16 * 60_000)), "sau 15 phut => het khoa");
   assert(nextLoginState({ failedLoginCount: 3, lockedUntil: null }, true, now).failedLoginCount === 0, "dang nhap dung => xoa dem sai");
 }
+
+console.log("\n=== 8) High-Friction Work Samples (Spec v2.0) ===");
+async function workSampleChecks() {
+  // 8a) Pilot task task_khoa_hoc_rain_log (v2) validation
+  assert(
+    EXPLORATION_TASKS.length === 1 && EXPLORATION_TASKS[0]?.id === "task_khoa_hoc_rain_log",
+    "pilot chi seed dung 1 bai mau task_khoa_hoc_rain_log"
+  );
+  assert(PILOT_RAIN_LOG_TASK.version === 2 && PILOT_RAIN_LOG_TASK.active, "pilot task la version 2 va active=true");
+  assert(validateExplorationTask(PILOT_RAIN_LOG_TASK).length === 0, "validateExplorationTask pass cho task_khoa_hoc_rain_log");
+
+  const healthWithoutDisclaimer: ExplorationTask = {
+    ...PILOT_RAIN_LOG_TASK,
+    id: "task_test_health",
+    domainCode: "SUC_KHOE_CONG_DONG",
+    track: "academic_only",
+    safetyDisclaimer: null,
+  };
+  assert(
+    validateExplorationTask(healthWithoutDisclaimer).some((e) => e.includes("safetyDisclaimer")),
+    "nhom Y te thieu safetyDisclaimer bi validateExplorationTask tu choi"
+  );
+
+  // 8b) Anti-spam guards & structured auto-check
+  const [step1, step2, step3, step4] = PILOT_RAIN_LOG_TASK.steps;
+  assert(step1 !== undefined && step2 !== undefined && step3 !== undefined && step4 !== undefined, "pilot task co du 4 buoc");
+
+  assert(
+    meaningfulCharCount("   Mua     to     qua   ") === "Mua to qua".length,
+    "meaningfulCharCount bo khoang trang lap"
+  );
+  assert(
+    !checkAntiSpamGuard(step4!, "a                                           b").ok,
+    "short_text don dau cach bi anti-spam chan"
+  );
+  const validAlertMsg =
+    "Tổng mưa Ngày 5-7 đạt 200 mm, vết nứt mở rộng 4 cm, chạm Cảnh báo Đỏ. Đề nghị kiểm tra di dời các hộ dưới chân dốc.";
+  assert(checkAntiSpamGuard(step4!, validAlertMsg).ok, "short_text du 40 ky tu co nghia qua anti-spam");
+
+  const paperStep: TaskStep = {
+    id: "step_paper_demo",
+    order: 4,
+    title: "Phac thao giay",
+    prompt: "Ve ra giay",
+    inputType: "offline_paper_confirm",
+    modelAnswer: {
+      summary: "Ban ve mau",
+      expertReasoning: "Giai thich",
+      commonMistake: "Loi hay gap",
+      rubricChecks: [{ id: "r1", label: "Co kich thuoc?" }],
+    },
+  };
+  assert(!checkAntiSpamGuard(paperStep, true, 19).ok, "offline_paper_confirm < 20s bi chan");
+  assert(checkAntiSpamGuard(paperStep, true, 20).ok, "offline_paper_confirm >= 20s duoc mo khoa");
+
+  assert(evaluateStructuredStep(step1!, "d4") === "matched", "step 1 chon d4 => matched");
+  assert(evaluateStructuredStep(step1!, "d7") === "missed", "step 1 chon d7 => missed");
+  assert(evaluateStructuredStep(step2!, 200) === "matched", "step 2 nhap 200 => matched");
+  assert(evaluateStructuredStep(step2!, "200") === "matched", "step 2 nhap chuoi '200' => matched");
+  assert(evaluateStructuredStep(step2!, 199) === "missed", "step 2 nhap 199 (tolerance=0) => missed");
+  assert(evaluateStructuredStep(step3!, "opt_evidence") === "matched", "step 3 SJT => matched");
+  assert(evaluateStructuredStep(step4!, validAlertMsg) === null, "buoc mo short_text tra null (bat buoc qua rubric)");
+
+  const multiStep: TaskStep = {
+    id: "step_multi",
+    order: 1,
+    title: "Multi",
+    prompt: "Chon 2",
+    inputType: "multi_select",
+    options: [
+      { id: "a", label: "A" },
+      { id: "b", label: "B" },
+      { id: "c", label: "C" },
+    ],
+    modelAnswer: { summary: "", exactValue: ["a", "b"], expertReasoning: "", commonMistake: "" },
+  };
+  assert(evaluateStructuredStep(multiStep, ["b", "a"]) === "matched", "multi_select dung du tap => matched");
+  assert(evaluateStructuredStep(multiStep, ["a", "c"]) === "partial", "multi_select dung 1 phan => partial");
+  assert(evaluateStructuredStep(multiStep, ["c"]) === "missed", "multi_select sai het => missed");
+
+  const orderStep: TaskStep = {
+    id: "step_order",
+    order: 1,
+    title: "Order",
+    prompt: "Sap xep",
+    inputType: "ordered_list",
+    options: [
+      { id: "s1", label: "1" },
+      { id: "s2", label: "2" },
+      { id: "s3", label: "3" },
+    ],
+    modelAnswer: { summary: "", exactValue: ["s1", "s2", "s3"], expertReasoning: "", commonMistake: "" },
+  };
+  assert(evaluateStructuredStep(orderStep, ["s1", "s2", "s3"]) === "matched", "ordered_list dung thu tu => matched");
+  assert(evaluateStructuredStep(orderStep, ["s1", "s3", "s2"]) === "partial", "ordered_list dung 1 vi tri => partial");
+  assert(evaluateStructuredStep(orderStep, ["s2", "s3", "s1"]) === "missed", "ordered_list sai moi vi tri => missed");
+
+  // 8c) Rubric calibration suggestion
+  const rubrics = step4!.modelAnswer.rubricChecks!;
+  assert(
+    !suggestCalibrationFromRubric(rubrics, { rc_numbers: true }).complete,
+    "rubricChecks chua tick du => complete=false, chua chot calibration"
+  );
+  assert(
+    suggestCalibrationFromRubric(rubrics, { rc_numbers: true, rc_alert_level: true, rc_no_guess: true }).suggested ===
+      "matched",
+    "rubricChecks dat 3/3 => goi y matched"
+  );
+  assert(
+    suggestCalibrationFromRubric(rubrics, { rc_numbers: true, rc_alert_level: false, rc_no_guess: false }).suggested ===
+      "partial",
+    "rubricChecks dat 1/3 => goi y partial"
+  );
+  assert(
+    suggestCalibrationFromRubric(rubrics, { rc_numbers: false, rc_alert_level: false, rc_no_guess: false }).suggested ===
+      "missed",
+    "rubricChecks dat 0/3 => goi y missed"
+  );
+
+  // 8d) scoringSignals: speed-click filter, hint separation, abandonment weighting
+  const baseCompletedAttempt: TaskAttempt = {
+    attemptId: "11111111-1111-4111-8111-111111111111",
+    userId: "student-1",
+    taskId: PILOT_RAIN_LOG_TASK.id,
+    taskVersion: PILOT_RAIN_LOG_TASK.version,
+    status: "completed",
+    abandonedAtStepId: null,
+    abandonReason: null,
+    stepResponses: {
+      step_1_faulty_day: "d4",
+      step_2_cumulative_threshold: 200,
+      step_3_tradeoff_sjt: "opt_evidence",
+      step_4_alert_msg: validAlertMsg,
+    },
+    usedHintStepIds: [],
+    timeSpentPerStepSec: {
+      step_1_faulty_day: 45,
+      step_2_cumulative_threshold: 60,
+      step_3_tradeoff_sjt: 50,
+      step_4_alert_msg: 90,
+    },
+    totalActiveSec: 245,
+    rubricCheckResults: {
+      step_4_alert_msg: { rc_numbers: true, rc_alert_level: true, rc_no_guess: true },
+    },
+    calibrationResults: {
+      step_1_faulty_day: "matched",
+      step_2_cumulative_threshold: "matched",
+      step_3_tradeoff_sjt: "matched",
+      step_4_alert_msg: "matched",
+    },
+    reflection: {
+      frictionTolerance: 4,
+      perceivedDifficulty: 3,
+      wouldTryAgain: true,
+    },
+    selectedMicroNextStep: true,
+    syncedAt: null,
+  };
+
+  assert(taskAttemptSchema.safeParse(baseCompletedAttempt).success, "taskAttemptSchema (Zod) chap nhan attempt hop le");
+
+  const normalSignals = evaluateScoringSignals(PILOT_RAIN_LOG_TASK, baseCompletedAttempt);
+  assert(
+    normalSignals.confidence === "normal" &&
+      normalSignals.hintSignal === "none" &&
+      normalSignals.abandonmentSignal === "none",
+    "luot lam chuan => normal confidence, khong co co bat thuong"
+  );
+
+  // Speed-click: totalActiveSec < 60
+  const fastTotalSignals = evaluateScoringSignals(PILOT_RAIN_LOG_TASK, {
+    ...baseCompletedAttempt,
+    totalActiveSec: 55,
+  });
+  assert(fastTotalSignals.confidence === "low_confidence", "speed-click: totalActiveSec < 60s => low_confidence");
+
+  // Speed-click: > 50% so buoc < 10s (3/4 buoc)
+  const fastStepsSignals = evaluateScoringSignals(PILOT_RAIN_LOG_TASK, {
+    ...baseCompletedAttempt,
+    totalActiveSec: 120,
+    timeSpentPerStepSec: {
+      step_1_faulty_day: 5,
+      step_2_cumulative_threshold: 6,
+      step_3_tradeoff_sjt: 8,
+      step_4_alert_msg: 101,
+    },
+  });
+  assert(fastStepsSignals.confidence === "low_confidence", "speed-click: 3/4 buoc (>50%) < 10s => low_confidence");
+
+  // Boundary: dung 50% (2/4 buoc) < 10s va total >= 60s => van la normal
+  const halfFastStepsSignals = evaluateScoringSignals(PILOT_RAIN_LOG_TASK, {
+    ...baseCompletedAttempt,
+    totalActiveSec: 120,
+    timeSpentPerStepSec: {
+      step_1_faulty_day: 8,
+      step_2_cumulative_threshold: 9,
+      step_3_tradeoff_sjt: 40,
+      step_4_alert_msg: 63,
+    },
+  });
+  assert(halfFastStepsSignals.confidence === "normal", "speed-click boundary: dung 50% buoc < 10s => normal");
+
+  // Hint separation
+  const hintPotentialSignals = evaluateScoringSignals(PILOT_RAIN_LOG_TASK, {
+    ...baseCompletedAttempt,
+    usedHintStepIds: ["step_2_cumulative_threshold"],
+    reflection: { frictionTolerance: 4, perceivedDifficulty: 4, wouldTryAgain: true },
+  });
+  assert(
+    hintPotentialSignals.hintSignal === "potential_needs_foundation" &&
+      hintPotentialSignals.hintSignalLabel === HINT_POTENTIAL_LABEL,
+    "hint separation: dung hint + hoan thanh tot + frictionTolerance >= 4 => gan nhan to chat"
+  );
+
+  const hintLowFrictionSignals = evaluateScoringSignals(PILOT_RAIN_LOG_TASK, {
+    ...baseCompletedAttempt,
+    usedHintStepIds: ["step_2_cumulative_threshold"],
+    reflection: { frictionTolerance: 3, perceivedDifficulty: 4, wouldTryAgain: false },
+  });
+  assert(hintLowFrictionSignals.hintSignal === "none", "hint separation: frictionTolerance < 4 => khong gan nhan");
+
+  // Abandonment weighting
+  const abandonedStep1 = evaluateScoringSignals(PILOT_RAIN_LOG_TASK, {
+    ...baseCompletedAttempt,
+    status: "abandoned",
+    abandonedAtStepId: "step_1_faulty_day",
+    abandonReason: "lost_interest_or_too_hard",
+  });
+  assert(abandonedStep1.abandonmentSignal === "neutral", "abandonment: bo o Step 1 => neutral");
+
+  const abandonedNetwork = evaluateScoringSignals(PILOT_RAIN_LOG_TASK, {
+    ...baseCompletedAttempt,
+    status: "abandoned",
+    abandonedAtStepId: "step_3_tradeoff_sjt",
+    abandonReason: "technical_or_network_issue",
+  });
+  assert(abandonedNetwork.abandonmentSignal === "neutral", "abandonment: mat mang o Step 3 => neutral");
+
+  const abandonedInterrupted = evaluateScoringSignals(PILOT_RAIN_LOG_TASK, {
+    ...baseCompletedAttempt,
+    status: "abandoned",
+    abandonedAtStepId: "step_2_cumulative_threshold",
+    abandonReason: "interrupted_or_no_time",
+  });
+  assert(abandonedInterrupted.abandonmentSignal === "neutral", "abandonment: bi gian doan o Step 2 => neutral");
+
+  const abandonedHardStep2 = evaluateScoringSignals(PILOT_RAIN_LOG_TASK, {
+    ...baseCompletedAttempt,
+    status: "abandoned",
+    abandonedAtStepId: "step_2_cumulative_threshold",
+    abandonReason: "lost_interest_or_too_hard",
+  });
+  assert(
+    abandonedHardStep2.abandonmentSignal === "soft_disconfirmation",
+    "abandonment: bo o Step 2-4 vi lost_interest_or_too_hard => soft_disconfirmation"
+  );
+
+  // 8e) Contrasting domain recommendation
+  const contrastingMockTasks: ExplorationTask[] = [
+    PILOT_RAIN_LOG_TASK,
+    { ...PILOT_RAIN_LOG_TASK, id: "task_kd", domainCode: "KINH_DOANH_DICH_VU" },
+    { ...PILOT_RAIN_LOG_TASK, id: "task_nt", domainCode: "NGHE_THUAT_SANG_TAO" },
+    { ...PILOT_RAIN_LOG_TASK, id: "task_kt", domainCode: "KY_THUAT_CONG_NGHE" },
+  ];
+  const recommended = recommendContrastingTasks("KHOA_HOC_KHAM_PHA", contrastingMockTasks);
+  assert(
+    recommended.length === 2 &&
+      recommended[0]?.domainCode === "KINH_DOANH_DICH_VU" &&
+      recommended[1]?.domainCode === "NGHE_THUAT_SANG_TAO",
+    "recommendContrastingTasks uu tien dung cap domain doi lap cua KHOA_HOC_KHAM_PHA"
+  );
+
+  // 8f) Offline localStorage draft & online sync queue
+  const mem = new Map<string, string>();
+  const mockStorage: StorageLike = {
+    getItem: (k) => mem.get(k) ?? null,
+    setItem: (k, v) => {
+      mem.set(k, v);
+    },
+    removeItem: (k) => {
+      mem.delete(k);
+    },
+  };
+
+  const draftA = createInitialAttemptDraft({
+    attemptId: "22222222-2222-4222-8222-222222222222",
+    userId: "student-a",
+    taskId: PILOT_RAIN_LOG_TASK.id,
+    taskVersion: PILOT_RAIN_LOG_TASK.version,
+  });
+  draftA.stepResponses = { step_1_faulty_day: "d4" };
+  assert(saveAttemptDraft(draftA, mockStorage), "luu nhap TaskAttempt vao localStorage thanh cong");
+  assert(
+    loadAttemptDraft("student-a", PILOT_RAIN_LOG_TASK.id, PILOT_RAIN_LOG_TASK.version, mockStorage)?.stepResponses
+      .step_1_faulty_day === "d4",
+    "doc lai dung nhap cua student-a"
+  );
+  assert(
+    loadAttemptDraft("student-b", PILOT_RAIN_LOG_TASK.id, PILOT_RAIN_LOG_TASK.version, mockStorage) === null,
+    "nhap localStorage tach biet theo userId (student-b khong thay bai cua student-a)"
+  );
+
+  const completedOfflineA: TaskAttempt = { ...baseCompletedAttempt, attemptId: draftA.attemptId, userId: "student-a" };
+  const secondOfflineA: TaskAttempt = {
+    ...baseCompletedAttempt,
+    attemptId: "33333333-3333-4333-8333-333333333333",
+    userId: "student-a",
+  };
+  enqueuePendingTaskAttempt(completedOfflineA, mockStorage);
+  enqueuePendingTaskAttempt(secondOfflineA, mockStorage);
+  assert(
+    loadAttemptDraft("student-a", PILOT_RAIN_LOG_TASK.id, PILOT_RAIN_LOG_TASK.version, mockStorage) === null,
+    "sau khi nop vao hang doi offline thi xoa nhap dang do"
+  );
+  assert(listPendingTaskAttempts("student-a", mockStorage).length === 2, "hang doi offline co 2 attempt cho dong bo");
+
+  const flushRes = await flushPendingTaskAttempts(
+    "student-a",
+    async (att) => {
+      if (att.attemptId === draftA.attemptId) return { ok: true, syncedAt: "2026-12-29T09:00:00Z" };
+      return { ok: false };
+    },
+    mockStorage
+  );
+  assert(
+    flushRes.synced.length === 1 &&
+      flushRes.synced[0]?.syncedAt === "2026-12-29T09:00:00Z" &&
+      flushRes.failed.length === 1 &&
+      listPendingTaskAttempts("student-a", mockStorage).length === 1,
+    "flushPendingTaskAttempts dong bo item thanh cong, gan syncedAt va giu lai item loi de thu lai"
+  );
+}
+
 // tsx chay file nay dang CommonJS (khong co top-level await) -> chay phan async roi moi tong ket.
-authChecks()
+Promise.all([authChecks(), workSampleChecks()])
   .catch((err) => {
     failures++;
-    console.error("❌ FAIL: loi khi kiem thu dang nhap:", err);
+    console.error("❌ FAIL: loi khi kiem thu async:", err);
   })
   .finally(() => {
     console.log("\n=== KET QUA ===");
