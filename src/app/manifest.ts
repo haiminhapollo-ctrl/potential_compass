@@ -10,8 +10,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Khám phá sở thích và định hướng học tập, nghề nghiệp cho học sinh lớp 9",
     start_url: "/",
     display: "standalone",
-    background_color: "#FAF9F5",
-    theme_color: "#FAF9F5",
+    background_color: "#F8F8F6",
+    theme_color: "#F8F8F6",
     orientation: "portrait",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
