@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { parseOpenedAt } from "@/lib/activity-timing";
 import { quizVersion, scoreQuiz } from "@/lib/quiz";
 import { getSession } from "@/lib/auth/session";
@@ -73,7 +74,9 @@ export async function swapDailyActivityAction(formData: FormData): Promise<void>
     path: "/",
     maxAge: 60 * 60 * 24, // 1 ngay - qua ngay la parseSwapCookie tu bo qua (date khac hom nay)
   });
-  await logRecommendationEvents(session.id, [{ activityId: currentActivityId, event: "swapped" }]);
+  after(async () => {
+    await logRecommendationEvents(session.id, [{ activityId: currentActivityId, event: "swapped" }]);
+  });
 
   revalidatePath("/hoc-sinh/hoat-dong");
 }
@@ -96,7 +99,9 @@ export async function saveForLaterAction(formData: FormData): Promise<void> {
   if (saved.length >= MAX_SAVED_ACTIVITIES) return;
 
   await repo.saveActivityForLater(session.id, activityId);
-  await logRecommendationEvents(session.id, [{ activityId, event: "saved" }]);
+  after(async () => {
+    await logRecommendationEvents(session.id, [{ activityId, event: "saved" }]);
+  });
   revalidatePath("/hoc-sinh/hoat-dong");
   revalidatePath(`/hoc-sinh/hoat-dong/${activityId}`);
 }

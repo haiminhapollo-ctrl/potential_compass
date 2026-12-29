@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getRepository } from "../data";
@@ -69,7 +70,7 @@ export async function createSession(data: SessionData): Promise<void> {
   });
 }
 
-export async function getSession(): Promise<SessionData | null> {
+export const getSession = cache(async (): Promise<SessionData | null> => {
   const cookieStore = await cookies();
   const raw = cookieStore.get(COOKIE_NAME)?.value;
   if (!raw) return null;
@@ -84,7 +85,11 @@ export async function getSession(): Promise<SessionData | null> {
   } catch {
     return null;
   }
-}
+});
+
+const getCachedTeacherCredentials = cache((teacherId: string) =>
+  getRepository().getTeacherCredentials(teacherId)
+);
 
 export async function clearSession(): Promise<void> {
   const cookieStore = await cookies();
@@ -115,7 +120,7 @@ export async function requireTeacher(opts: { allowPasswordChange?: boolean } = {
   // Phien chi hop le neu khop phien ban hien tai (mat khau doi/dat lai => dang nhap lai).
   // Khong xoa cookie o day: ham nay chay ca luc render trang (chi Server Action duoc sua cookie);
   // cookie cu bi ghi de khi dang nhap lai.
-  const cred = await getRepository().getTeacherCredentials(session.id);
+  const cred = await getCachedTeacherCredentials(session.id);
   if (!cred || cred.sessionVersion !== session.sv) {
     redirect("/giao-vien/dang-nhap?error=expired");
   }

@@ -18,8 +18,10 @@ export default async function WeeklyReviewPage() {
   const weekStartDate = getWeekStartDate();
   // Dem lai so hoat dong trong tuan MOI lan xem; chi viet lai nhan xet khi so lieu doi
   // (truoc day sinh 1 lan roi giu nguyen ca tuan - xem profile-service.ts).
-  const currentReview = await getOrRefreshWeeklyReview(session.id);
-  const reviews = await repo.listWeeklyReviews(session.id);
+  const [currentReview, reviews] = await Promise.all([
+    getOrRefreshWeeklyReview(session.id),
+    repo.listWeeklyReviews(session.id),
+  ]);
 
   const pastReviews = reviews.filter((r) => r.weekStartDate !== weekStartDate);
 

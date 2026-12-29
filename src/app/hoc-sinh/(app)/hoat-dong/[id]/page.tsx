@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { after } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { forTerm } from "@/lib/curriculum";
@@ -12,7 +13,8 @@ import { logRecommendationEvents } from "@/lib/recommendation/events";
 import type { ActivityLog, Resource } from "@/lib/types";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import { Button, LinkButton } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/Button";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import { LacArrow } from "@/components/ui/Motifs";
 import { ResourceList } from "@/components/student/ResourceList";
 import { ExtraActivityLinks } from "@/components/student/ExtraActivityLinks";
@@ -82,11 +84,16 @@ export default async function ActivityDetailPage({
     ? pickExtraActivities(forTerm(activities, term), logs, session.id, today, feedback.focusDomain)
     : [];
   if (!dailyLimitReached) {
-    await logRecommendationEvents(session.id, [
+    const eventsToLog = [
       ...extras.map((a) => ({ activityId: a.id, event: "shown_extra" as const })),
       // Em mo trang ma form phan hoi con trong (de xuat A5): opened ma khong completed trong ngay = bo do.
       ...(logToday ? [] : [{ activityId: activity.id, event: "opened" as const }]),
-    ]);
+    ];
+    if (eventsToLog.length > 0) {
+      after(async () => {
+        await logRecommendationEvents(session.id, eventsToLog);
+      });
+    }
   }
   const domainResources = resources
     .filter((r) => r.domain === activity.domain)
@@ -215,14 +222,14 @@ export default async function ActivityDetailPage({
           {isSaved ? (
             <div className="clay flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
               <p className="text-sm font-semibold text-ink-700">📌 Em đã để dành hoạt động này để làm sau.</p>
-              <Button type="submit" variant="ghost">
+              <SubmitButton variant="ghost" pendingText="Đang bỏ...">
                 Bỏ khỏi danh sách
-              </Button>
+              </SubmitButton>
             </div>
           ) : (
-            <Button type="submit" variant="ghost" className="w-full">
+            <SubmitButton variant="ghost" className="w-full" pendingText="Đang lưu...">
               📌 Cần chuẩn bị? Để dành làm sau
-            </Button>
+            </SubmitButton>
           )}
         </form>
       )}

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import Link from "next/link";
 import { getSession } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
@@ -14,7 +15,8 @@ import { buildActivityFeedback } from "@/lib/recommendation/feedback";
 import { logRecommendationEvents } from "@/lib/recommendation/events";
 import { daysBetweenISO, isInRange, todayISOVN, weekRangeVN } from "@/lib/date";
 import { Card, CardTitle } from "@/components/ui/Card";
-import { Button, LinkButton } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/Button";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import { Badge } from "@/components/ui/Badge";
 import { LacArrow } from "@/components/ui/Motifs";
 import { StatTile } from "@/components/ui/StatTile";
@@ -67,13 +69,18 @@ export default async function TodayActivityPage({
   const extrasLeft = MAX_EXTRA_PER_DAY + 1 - logsToday.length;
   const extras = alreadyDoneToday && extrasLeft > 0 ? pickExtraActivities(activities, logs, session.id, today, focusDomain) : [];
 
-  // Ghi "da goi y" (ca khi hoc sinh khong lam) kem xac suat duoc chon - tinh duoc ty le chap nhan goi y.
-  await logRecommendationEvents(session.id, [
+  // Ghi "da goi y" o nen (after) de khong chan render trang cua hoc sinh.
+  const eventsToLog = [
     ...(pick && !alreadyDoneToday
       ? [{ activityId: pick.activity.id, event: "shown" as const, propensity: pick.propensity, nCandidates: pick.nCandidates }]
       : []),
     ...extras.map((a) => ({ activityId: a.id, event: "shown_extra" as const })),
-  ]);
+  ];
+  if (eventsToLog.length > 0) {
+    after(async () => {
+      await logRecommendationEvents(session.id, eventsToLog);
+    });
+  }
 
   // Theo doi tien do tuan nay (bao cao mentor: "Progress Tracking").
   const weekLogs = logs.filter((l) => isInRange(l.date, weekRangeVN()));
@@ -172,17 +179,17 @@ export default async function TodayActivityPage({
               {canSave && (
                 <form action={saveForLaterAction}>
                   <input type="hidden" name="activityId" value={todaysActivity.id} />
-                  <Button type="submit" variant="ghost" className="w-full">
+                  <SubmitButton variant="ghost" className="w-full" pendingText="Đang lưu...">
                     📌 Cần chuẩn bị? Để dành làm sau
-                  </Button>
+                  </SubmitButton>
                 </form>
               )}
               {canSwap && (
                 <form action={swapDailyActivityAction}>
                   <input type="hidden" name="currentActivityId" value={todaysActivity.id} />
-                  <Button type="submit" variant="ghost" className="w-full">
+                  <SubmitButton variant="ghost" className="w-full" pendingText="Đang đổi hoạt động...">
                     Không hợp với em, đổi hoạt động khác
-                  </Button>
+                  </SubmitButton>
                 </form>
               )}
             </div>

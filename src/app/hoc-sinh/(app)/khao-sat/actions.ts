@@ -65,19 +65,20 @@ export async function submitSurveyAction(formData: FormData): Promise<void> {
     startedAt: parseOpenedAt(formData.get("startedAt"), Date.now(), MAX_SURVEY_HOURS),
     answers,
   });
-  await recomputeAndSaveProfile(session.id);
-
   // NHAN TRUOC KHI XEM KET QUA (de xuat A2): chi o bai form trong, em chua thay ket qua lan nay.
   const selfPick = parseDomainCodes(formData.getAll("selfPick"), 3);
-  if (wave && selfPick.length > 0) {
-    await recordOutcomeLabel({
-      studentId: session.id,
-      rater: "student",
-      raterId: session.id,
-      labelPhase: "pre_result",
-      agreement: null,
-      preferredDomains: selfPick,
-    });
-  }
+  await Promise.all([
+    recomputeAndSaveProfile(session.id, "event", undefined, undefined, { deferInsight: true }),
+    wave && selfPick.length > 0
+      ? recordOutcomeLabel({
+          studentId: session.id,
+          rater: "student",
+          raterId: session.id,
+          labelPhase: "pre_result",
+          agreement: null,
+          preferredDomains: selfPick,
+        })
+      : Promise.resolve(),
+  ]);
   redirect(`/hoc-sinh/ho-so?${wave === "T1" ? "first=1" : wave ? "dot-lai=1" : "lam-lai=1"}`);
 }

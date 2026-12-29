@@ -133,7 +133,6 @@ export function ActivityFeedbackForm({
             clearFormDraft(draftKey);
             // Ve CHINH trang hoat dong nay: hien phan hoi theo cau tra loi + goi y kham pha them.
             router.push(`/hoc-sinh/hoat-dong/${activityId}?${result.updated ? "updated=1" : "done=1"}`);
-            router.refresh();
             return;
           }
           // Server tu choi vi ly do NGHIEP VU (khong phai mat mang) -> hien loi
@@ -151,7 +150,6 @@ export function ActivityFeedbackForm({
       clearStart();
       clearFormDraft(draftKey);
       router.push("/hoc-sinh/hoat-dong?queued=1");
-      router.refresh();
     });
   }
 

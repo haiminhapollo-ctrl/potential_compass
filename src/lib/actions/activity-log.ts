@@ -1,5 +1,7 @@
 "use server";
 
+import "server-only";
+import { after } from "next/server";
 import { getSession } from "../auth/session";
 import { getRepository } from "../data";
 import { recomputeAndSaveProfile } from "../profile-service";
@@ -119,7 +121,7 @@ export async function submitActivityLogAction(input: SubmitActivityLogInput): Pr
     const existing = logs.find((l) => l.date === input.date && l.activityId === input.activityId);
     if (existing) {
       await repo.updateActivityLog(existing.id, feedback);
-      await recomputeAndSaveProfile(session.id);
+      await recomputeAndSaveProfile(session.id, "event", undefined, undefined, { deferInsight: true });
       return { ok: true, updated: true };
     }
 
@@ -138,9 +140,13 @@ export async function submitActivityLogAction(input: SubmitActivityLogInput): Pr
       source: input.source,
       ...activityTiming(input, input.source, Date.now()),
     });
-    await repo.removeSavedActivity(session.id, input.activityId); // (4)
-    await logRecommendationEvents(session.id, [{ activityId: input.activityId, event: "completed" }]);
-    await recomputeAndSaveProfile(session.id);
+    await Promise.all([
+      repo.removeSavedActivity(session.id, input.activityId), // (4)
+      recomputeAndSaveProfile(session.id, "event", undefined, undefined, { deferInsight: true }),
+    ]);
+    after(async () => {
+      await logRecommendationEvents(session.id, [{ activityId: input.activityId, event: "completed" }]);
+    });
     return { ok: true, updated: false };
   } catch (err) {
     console.error("[submitActivityLogAction] loi:", err);

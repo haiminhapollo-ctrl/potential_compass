@@ -8,7 +8,8 @@ import { DomainScoreChart } from "@/components/student/DomainScoreChart";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { LacArrow } from "@/components/ui/Motifs";
-import { Button, LinkButton } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/Button";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import { ProfileHistory } from "@/components/ProfileHistory";
 import { InsightSourceNote } from "@/components/InsightSourceNote";
 import { RetestInvite } from "@/components/student/RetestInvite";
@@ -138,15 +139,15 @@ export default async function ProfilePage({
               </select>
             </label>
             <div className="grid gap-2 sm:grid-cols-3">
-              <Button type="submit" name="agreement" value="3" variant="secondary">
+              <SubmitButton name="agreement" value="3" variant="secondary" pendingText="Đang lưu...">
                 Giống em
-              </Button>
-              <Button type="submit" name="agreement" value="2" variant="secondary">
+              </SubmitButton>
+              <SubmitButton name="agreement" value="2" variant="secondary" pendingText="Đang lưu...">
                 Giống một phần
-              </Button>
-              <Button type="submit" name="agreement" value="1" variant="secondary">
+              </SubmitButton>
+              <SubmitButton name="agreement" value="1" variant="secondary" pendingText="Đang lưu...">
                 Chưa giống
-              </Button>
+              </SubmitButton>
             </div>
           </form>
         )}

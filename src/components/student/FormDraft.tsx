@@ -71,7 +71,7 @@ export function FormDraft({
 
     let timer: ReturnType<typeof setTimeout> | undefined;
     const save = () => {
-      // Doi React ve xong (StarRating cap nhat input an sau cu bam) roi moi doc form.
+      // Debounce de tranh JSON.stringify + localStorage.setItem dong bo tren moi thao tac go/cham (mobile).
       clearTimeout(timer);
       timer = setTimeout(() => {
         const f = [...new FormData(form)].filter((e): e is [string, string] => typeof e[1] === "string");
@@ -80,14 +80,14 @@ export function FormDraft({
         } catch {
           // het dung luong / bi chan - bo qua
         }
-      }, 0);
+      }, 250);
     };
     // Su kien reset phat TRUOC khi trinh duyet xoa form => dien lai o tick sau.
     const refill = () => {
       clearTimeout(timer);
       setTimeout(fill, 0);
     };
-    const events = ["change", "input", "click"] as const;
+    const events = ["change", "input"] as const;
     for (const e of events) form.addEventListener(e, save);
     form.addEventListener("reset", refill);
     return () => {

@@ -1,4 +1,7 @@
 import "server-only";
+import { cache } from "react";
+import { unstable_cache } from "next/cache";
+import { after } from "next/server";
 import { getRepository } from "./data";
 import type { Repository } from "./data";
 import { DEFAULT_TERM, surveyQuestionsFor } from "./curriculum";
@@ -15,6 +18,7 @@ import {
   type ScoringContent,
 } from "./recommendation/scoring";
 import { generateInsightText, generateWeeklyReviewText, PROMPT_VERSION } from "./recommendation/gemini";
+import { buildTemplateInsight, buildWeeklyReviewTemplate } from "./recommendation/insight-templates";
 import { RIASEC_READY } from "./riasec";
 import { pendingRetestWave } from "./survey";
 import type { CurriculumTerm, PotentialProfile, SnapshotReason, SurveyQuestion, WeeklyReview } from "./types";
@@ -33,11 +37,29 @@ export interface ScoringContext {
   ratingStats: RatingStats;
 }
 
+const getCachedAllActivityRatings = unstable_cache(
+  async () => getRepository().listAllActivityRatings(),
+  ["all-activity-ratings"],
+  { revalidate: 300 }
+);
+
+async function loadRatings(repo: Repository): Promise<Awaited<ReturnType<Repository["listAllActivityRatings"]>>> {
+  if (repo !== getRepository()) {
+    return repo.listAllActivityRatings();
+  }
+  try {
+    return await getCachedAllActivityRatings();
+  } catch {
+    // Fallback cho script CLI (tsx) chay ngoai Next.js request context.
+    return repo.listAllActivityRatings();
+  }
+}
+
 export async function loadScoringContext(repo: Repository = getRepository()): Promise<ScoringContext> {
   const [questions, activities, ratings] = await Promise.all([
     repo.listSurveyQuestions(),
     repo.listActivities(),
-    repo.listAllActivityRatings(),
+    loadRatings(repo),
   ]);
   const content = { questions, activities };
   return { content, contentHash: computeContentHash(content), ratingStats: buildRatingStats(ratings) };
@@ -52,11 +74,37 @@ export async function getStudentSurvey(
   return { term, questions: surveyQuestionsFor(all, term), all };
 }
 
-/** Hoc ky lop cua em dang hoc (quyet dinh bo cau hoi + hoat dong). Em khong thuoc lop nao => mac dinh. */
-export async function getStudentTerm(studentId: string, repo: Repository = getRepository()): Promise<CurriculumTerm> {
+const getStudentTermCached = cache(async (studentId: string): Promise<CurriculumTerm> => {
+  const repo = getRepository();
   const student = await repo.getStudent(studentId);
   const classGroup = student ? await repo.getClass(student.classId) : null;
   return classGroup?.curriculumTerm ?? DEFAULT_TERM;
+});
+
+/** Hoc ky lop cua em dang hoc (quyet dinh bo cau hoi + hoat dong). Em khong thuoc lop nao => mac dinh. */
+export async function getStudentTerm(studentId: string, repo?: Repository): Promise<CurriculumTerm> {
+  if (repo && repo !== getRepository()) {
+    const student = await repo.getStudent(studentId);
+    const classGroup = student ? await repo.getClass(student.classId) : null;
+    return classGroup?.curriculumTerm ?? DEFAULT_TERM;
+  }
+  return getStudentTermCached(studentId);
+}
+
+/** Go bo call Gemini ra khoi luong chan click/render: thu chay trong after() cua Next.js. */
+function runInBackground(fn: () => Promise<void>): boolean {
+  try {
+    after(async () => {
+      try {
+        await fn();
+      } catch (err) {
+        console.error("[profile-service] Loi tac vu nen:", err);
+      }
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function recomputeAndSaveProfile(
@@ -64,7 +112,8 @@ export async function recomputeAndSaveProfile(
   reason: SnapshotReason = "event",
   ctx?: ScoringContext,
   /** Hoc ky lop (recomputeAllProfiles doc san theo lop); khong truyen => tu doc. */
-  knownTerm?: CurriculumTerm
+  knownTerm?: CurriculumTerm,
+  opts?: { deferInsight?: boolean }
 ): Promise<PotentialProfile> {
   const repo = getRepository();
   const [context, allResponses, activityLogs, previous, term] = await Promise.all([
@@ -100,6 +149,7 @@ export async function recomputeAndSaveProfile(
   // Chi goi Gemini khi KET QUA doi (top 3 / nhan Noi bat / cong thuc) - truoc day goi lai sau moi su kien (loi 15).
   let lastInsight = previous?.lastInsight ?? null;
   let insightProvenance = previous?.insightProvenance ?? null;
+  let scheduledGeminiUpgrade = false;
   const resultChanged =
     !lastInsight ||
     previous?.scoringVersion !== SCORING_VERSION ||
@@ -110,14 +160,27 @@ export async function recomputeAndSaveProfile(
     lastInsight = null;
     insightProvenance = null;
   } else if (resultChanged) {
-    const insight = await generateInsightText({ studentId, scores: result.scores, topDomains: result.topDomains, term });
-    lastInsight = insight.text;
-    insightProvenance = {
-      source: insight.source,
-      model: insight.model,
-      promptVersion: insight.promptVersion,
-      generatedAt: new Date().toISOString(),
-    };
+    const insightCtx = { studentId, scores: result.scores, topDomains: result.topDomains, term };
+    if (opts?.deferInsight && process.env.GEMINI_API_KEY) {
+      // Tra ket qua ngay bang template, nang cap bang Gemini o nen de khong chan thao tac bam cua hoc sinh.
+      lastInsight = buildTemplateInsight(insightCtx);
+      insightProvenance = {
+        source: "template",
+        model: null,
+        promptVersion: PROMPT_VERSION,
+        generatedAt: new Date().toISOString(),
+      };
+      scheduledGeminiUpgrade = true;
+    } else {
+      const insight = await generateInsightText(insightCtx);
+      lastInsight = insight.text;
+      insightProvenance = {
+        source: insight.source,
+        model: insight.model,
+        promptVersion: insight.promptVersion,
+        generatedAt: new Date().toISOString(),
+      };
+    }
   }
 
   const now = new Date().toISOString();
@@ -156,6 +219,26 @@ export async function recomputeAndSaveProfile(
       createdAt: now,
     });
   }
+
+  if (scheduledGeminiUpgrade) {
+    runInBackground(async () => {
+      const insight = await generateInsightText({ studentId, scores: result.scores, topDomains: result.topDomains, term });
+      if (insight.source !== "gemini") return;
+      const latest = await repo.getProfile(studentId);
+      if (!latest || latest.topDomains.join() !== result.topDomains.join()) return;
+      await repo.saveProfile({
+        ...latest,
+        lastInsight: insight.text,
+        insightProvenance: {
+          source: insight.source,
+          model: insight.model,
+          promptVersion: insight.promptVersion,
+          generatedAt: new Date().toISOString(),
+        },
+      });
+    });
+  }
+
   return profile;
 }
 
@@ -192,10 +275,11 @@ export async function recomputeAllProfiles(reason: SnapshotReason): Promise<{ to
 export async function getOrRefreshWeeklyReview(studentId: string): Promise<WeeklyReview> {
   const repo = getRepository();
   const range = weekRangeVN();
-  const [profile, activityLogs, reviews] = await Promise.all([
+  const [profile, activityLogs, reviews, term] = await Promise.all([
     repo.getProfile(studentId),
     repo.listActivityLogsByStudent(studentId),
     repo.listWeeklyReviews(studentId),
+    getStudentTerm(studentId, repo),
   ]);
   const activitiesCompleted = activityLogs.filter((l) => isInRange(l.date, range)).length;
   const scores = profile?.scores ?? [];
@@ -212,26 +296,37 @@ export async function getOrRefreshWeeklyReview(studentId: string): Promise<Weekl
     return existing;
   }
 
-  const { text, source, model, promptVersion } = await generateWeeklyReviewText({
-    studentId,
-    scores,
-    topDomains,
-    activitiesCompleted,
-    term: await getStudentTerm(studentId, repo),
-  });
+  const reviewCtx = { studentId, scores, topDomains, activitiesCompleted, term };
   const review: WeeklyReview = {
     id: `wr_${studentId}_${range.start}`,
     studentId,
     weekStartDate: range.start,
     activitiesCompleted,
     topDomains,
-    summaryText: text,
-    aiGenerated: source === "gemini",
-    model,
-    promptVersion,
+    summaryText: buildWeeklyReviewTemplate(reviewCtx),
+    aiGenerated: false,
+    model: null,
+    promptVersion: PROMPT_VERSION,
     createdAt: new Date().toISOString(),
   };
   await repo.saveWeeklyReview(review);
+
+  // Nang cap van ban bang Gemini trong nen (khong chan render trang tong ket tuan).
+  if (process.env.GEMINI_API_KEY) {
+    runInBackground(async () => {
+      const generated = await generateWeeklyReviewText(reviewCtx);
+      if (generated.source !== "gemini") return;
+      await repo.saveWeeklyReview({
+        ...review,
+        summaryText: generated.text,
+        aiGenerated: true,
+        model: generated.model,
+        promptVersion: generated.promptVersion,
+        createdAt: new Date().toISOString(),
+      });
+    });
+  }
+
   return review;
 }
 

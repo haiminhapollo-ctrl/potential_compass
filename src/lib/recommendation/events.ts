@@ -20,11 +20,13 @@ export async function logRecommendationEvents(
 ): Promise<void> {
   const repo = getRepository();
   const date = todayISOVN();
-  for (const { propensity = null, nCandidates = null, ...e } of events) {
-    try {
-      await repo.logRecommendationEvent({ studentId, date, algoVersion: ALGO_VERSION, propensity, nCandidates, ...e });
-    } catch (err) {
-      console.error("[events] Khong ghi duoc su kien goi y:", err);
-    }
-  }
+  await Promise.allSettled(
+    events.map(async ({ propensity = null, nCandidates = null, ...e }) => {
+      try {
+        await repo.logRecommendationEvent({ studentId, date, algoVersion: ALGO_VERSION, propensity, nCandidates, ...e });
+      } catch (err) {
+        console.error("[events] Khong ghi duoc su kien goi y:", err);
+      }
+    })
+  );
 }

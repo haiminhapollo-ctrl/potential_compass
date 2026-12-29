@@ -196,34 +196,69 @@ export function WorkSampleRunner({
     setHydrated(true);
   }, [latestServerCompleted, studentId, task]);
 
-  // Luu nhap tu dong vao localStorage moi khi attempt thay doi o trang thai in_progress
-  const isFirstPersist = useRef(true);
+  const currentStep = task.steps[currentStepIdx]!;
+
+  // Giu bo dem thoi gian trong ref thay vi setAttempt moi giay: tranh re-render ca 1.143 dong
+  // va JSON.stringify + localStorage.setItem lien tuc moi giay tren dien thoai yeu.
+  const attemptRef = useRef(attempt);
+  attemptRef.current = attempt;
+  const timingRef = useRef<{ totalActiveSec: number; timeSpentPerStepSec: Record<string, number> }>({
+    totalActiveSec: attempt.totalActiveSec,
+    timeSpentPerStepSec: { ...attempt.timeSpentPerStepSec },
+  });
+
+  useEffect(() => {
+    timingRef.current = {
+      totalActiveSec: attempt.totalActiveSec,
+      timeSpentPerStepSec: { ...attempt.timeSpentPerStepSec },
+    };
+  }, [attempt.attemptId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Luu nhap debounce 500ms khi attempt thay doi o trang thai in_progress
   useEffect(() => {
     if (!hydrated || phase === "post_task" || attempt.status !== "in_progress") return;
-    if (isFirstPersist.current) {
-      isFirstPersist.current = false;
-    }
-    saveAttemptDraft(attempt);
+    const t = window.setTimeout(() => {
+      saveAttemptDraft({
+        ...attemptRef.current,
+        totalActiveSec: timingRef.current.totalActiveSec,
+        timeSpentPerStepSec: { ...timingRef.current.timeSpentPerStepSec },
+      });
+    }, 500);
+    return () => window.clearTimeout(t);
   }, [attempt, hydrated, phase]);
-
-  const currentStep = task.steps[currentStepIdx]!;
 
   // Dong ho do thoi gian thuc te tung buoc (tam dung khi tat man hinh / chuyen tab)
   useEffect(() => {
     if (!hydrated || phase !== "steps") return;
     const stepId = currentStep.id;
+    let ticksSinceSave = 0;
+    const flushDraft = () => {
+      if (attemptRef.current.status !== "in_progress") return;
+      saveAttemptDraft({
+        ...attemptRef.current,
+        totalActiveSec: timingRef.current.totalActiveSec,
+        timeSpentPerStepSec: { ...timingRef.current.timeSpentPerStepSec },
+      });
+    };
     const timer = window.setInterval(() => {
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
-      setAttempt((prev) => ({
-        ...prev,
-        totalActiveSec: prev.totalActiveSec + 1,
-        timeSpentPerStepSec: {
-          ...prev.timeSpentPerStepSec,
-          [stepId]: (prev.timeSpentPerStepSec[stepId] ?? 0) + 1,
-        },
-      }));
+      timingRef.current.totalActiveSec += 1;
+      timingRef.current.timeSpentPerStepSec[stepId] = (timingRef.current.timeSpentPerStepSec[stepId] ?? 0) + 1;
+      ticksSinceSave += 1;
+      if (ticksSinceSave >= 15) {
+        ticksSinceSave = 0;
+        flushDraft();
+      }
     }, 1000);
-    return () => window.clearInterval(timer);
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flushDraft();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+      flushDraft();
+    };
   }, [currentStep.id, hydrated, phase]);
 
   function startFreshAttempt() {
@@ -371,6 +406,8 @@ export function WorkSampleRunner({
 
     const finalAttempt: TaskAttempt = {
       ...attempt,
+      totalActiveSec: timingRef.current.totalActiveSec,
+      timeSpentPerStepSec: { ...timingRef.current.timeSpentPerStepSec },
       status: "completed",
       reflection: {
         frictionTolerance,
@@ -394,6 +431,8 @@ export function WorkSampleRunner({
   function handleAbandon(reason: AbandonReason) {
     const abandonedAttempt: TaskAttempt = {
       ...attempt,
+      totalActiveSec: timingRef.current.totalActiveSec,
+      timeSpentPerStepSec: { ...timingRef.current.timeSpentPerStepSec },
       status: "abandoned",
       abandonedAtStepId: currentStep.id,
       abandonReason: reason,
@@ -403,7 +442,6 @@ export function WorkSampleRunner({
     startTransition(async () => {
       await persistFinalAttempt(abandonedAttempt);
       router.push("/hoc-sinh/trai-nghiem?abandoned=1");
-      router.refresh();
     });
   }
 

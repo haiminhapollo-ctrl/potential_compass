@@ -8,7 +8,7 @@
 // (xem src/lib/offline/queue.ts), KHONG lien quan file nay.
 // ============================================================================
 
-const CACHE_NAME = "potential-compass-v2"; // v2: icon sao mat troi + bang mau giay moc (10/2026)
+const CACHE_NAME = "potential-compass-v3"; // v3: bo intercept _next/static & RSC de het lag click/nav
 const OFFLINE_URL = "/offline";
 
 const PRECACHE_URLS = ["/", OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png"];
@@ -41,20 +41,56 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Bo qua JS/CSS/font hash bat bien cua Next.js (browser HTTP cache tu lo nhanh nhat),
+  // API routes, va payload RSC cua App Router (tranh SW lam cham moi lan chuyen trang/prefetch).
+  if (
+    url.pathname.startsWith("/_next/") ||
+    url.pathname.startsWith("/api/") ||
+    url.searchParams.has("_rsc") ||
+    request.headers.get("RSC") === "1"
+  ) {
+    return;
+  }
+
+  // Tai nguyen tinh (icon, anh, manifest): cache-first de mobile load tuc thi.
+  if (
+    url.pathname.startsWith("/icons/") ||
+    url.pathname === "/icon.png" ||
+    url.pathname === "/manifest.webmanifest"
+  ) {
+    event.respondWith(
+      caches.match(request).then(
+        (cached) =>
+          cached ||
+          fetch(request).then((response) => {
+            if (response.ok) {
+              const clone = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+            }
+            return response;
+          })
+      )
+    );
+    return;
+  }
+
+  // Trang HTML dieu huong: network-first, chi luu cache khi response.ok (200).
+  if (request.mode !== "navigate") return;
+
   event.respondWith(
     fetch(request)
       .then((response) => {
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+        if (response.ok) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+        }
         return response;
       })
       .catch(async () => {
         const cached = await caches.match(request);
         if (cached) return cached;
-        if (request.mode === "navigate") {
-          const offline = await caches.match(OFFLINE_URL);
-          if (offline) return offline;
-        }
+        const offline = await caches.match(OFFLINE_URL);
+        if (offline) return offline;
         return new Response("Ban dang offline va trang nay chua duoc luu cache.", {
           status: 503,
           headers: { "Content-Type": "text/plain; charset=utf-8" },
