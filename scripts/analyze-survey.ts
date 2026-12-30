@@ -4,8 +4,8 @@
  * Chay: npm run analyze:survey
  *  A) Cau truc (khong can du lieu): moi nhom xuat hien may lan, tong trong so, tran,
  *     ky vong khi chon ngau nhien; dap an rong; dap an tong trong so khac 2.
- *  B) Du lieu that (khi co): tan suat chon tung dap an, dap an gan nhu khong ai chon,
- *     entropy tung cau (cau co phan biet duoc hoc sinh khong); thien lech VI TRI dap an.
+ *  B) Du lieu that (khi co): tan suat chon tung dap an, dap an gan nhu khong ai chon (< 5%)
+ *     hoac qua hut (> 60%), entropy tung cau; thien lech VI TRI dap an; ty le hoa / gan hoa Top 1-Top 2.
  *  C) Do on dinh (test-retest) T1 -> T2: Spearman tung nhom (+ KTC), ho so trong tung em,
  *     Jaccard top 3 so voi muc ngau nhien va kiem dinh hoan vi.
  *  D) Anh huong tung cau: % em doi top 3 khi bo cau do.
@@ -32,7 +32,7 @@ import {
   surveyOpenSessions,
   surveyTop3,
 } from "./lib/stats";
-import { DOMAINS } from "../src/lib/domains";
+import { DOMAINS, getDomain } from "../src/lib/domains";
 import { quantile } from "../src/lib/recommendation/aggregate";
 import { computePotentialProfile } from "../src/lib/recommendation/scoring";
 import { DOMAIN_TO_RIASEC, MAPPING_APPROVAL, MAPPING_HASH, RIASEC_TYPES, riasecScores } from "../src/lib/riasec";
@@ -86,10 +86,12 @@ async function main() {
     const freq = q.options.map((o) => rs.filter((r) => r.optionId === o.id).length);
     const ent = -freq.filter((f) => f > 0).reduce((a, f) => a + (f / rs.length) * Math.log(f / rs.length), 0) / Math.log(q.options.length);
     const rare = q.options.filter((_, i) => rs.length >= 20 && freq[i]! / rs.length < 0.05).map((o) => o.id);
+    const dominant = q.options.filter((_, i) => rs.length >= 20 && freq[i]! / rs.length > 0.6).map((o) => o.id);
     console.log(
       `  ${q.id}: ${q.options.map((o, i) => `${o.id.slice(-1)}=${pct(freq[i]!, rs.length)}`).join(" ")} | entropy ${ent.toFixed(2)}` +
         (ent < 0.5 && rs.length >= 20 ? " ⚠️ it phan biet" : "") +
-        (rare.length ? ` | ⚠️ gan nhu khong ai chon: ${rare.join(", ")}` : "")
+        (rare.length ? ` | ⚠️ gan nhu khong ai chon (<5%): ${rare.join(", ")}` : "") +
+        (dominant.length ? ` | ⚠️ qua hut (>60%): ${dominant.join(", ")}` : "")
     );
   }
 
@@ -103,6 +105,62 @@ async function main() {
     const chi2 = counts.reduce((a, c) => a + (c - expected) ** 2 / expected, 0);
     console.log(`\n  Vi tri dap an duoc chon (bai form trong, ${positioned.length} cau tra loi): ${counts.map((c, i) => `vi tri ${i + 1}=${pct(c, positioned.length)}`).join(" ")}`);
     console.log(`  Chi-binh-phuong = ${chi2.toFixed(1)} (nguong 5% voi 3 bac tu do: 7,81)${chi2 > 7.81 ? " ⚠️ co thien lech vi tri" : " - khong thay thien lech vi tri"}`);
+  }
+
+  // B3) TY LE HOA / GAN HOA TOP 1-TOP 2 (co so quyet dinh chang 2 go hoa sau pilot)
+  // Tinh tren diem phan vi KHAO SAT CHUA lam tron (surveyScore) cua lan lam day du moi nhat moi em.
+  const latestFull = [...latestAttempts(d.attempts).values()].filter(isFull);
+  console.log(`\nB3) TY LE HOA / GAN HOA TOP 1-TOP 2 (${latestFull.length} em co bai day du moi nhat)`);
+  if (latestFull.length === 0) {
+    console.log("  Chua co bai lam day du.");
+  } else {
+    type TieRow = { term: CurriculumTerm; diff: number; academicOnly: boolean };
+    const tieRows: TieRow[] = latestFull.map((a) => {
+      const term = a.curriculumTerm ?? DEFAULT_TERM;
+      const tQs = surveyQuestionsFor(qs, term);
+      const tIds = new Set(tQs.map((q) => q.id));
+      const res = computePotentialProfile(
+        { questions: tQs, activities: d.activities },
+        a.studentId,
+        a.responses.filter((r) => tIds.has(r.questionId)),
+        []
+      );
+      const top = [...res.components].sort((x, y) => y.surveyScore - x.surveyScore);
+      const top1 = top[0]!;
+      const top2 = top[1]!;
+      const academicOnly = Boolean(getDomain(top1.domain)?.academicOnly || getDomain(top2.domain)?.academicOnly);
+      return { term, diff: top1.surveyScore - top2.surveyScore, academicOnly };
+    });
+
+    const printTieSummary = (label: string, rows: TieRow[]) => {
+      const m = rows.length;
+      if (m === 0) return;
+      const buckets: { tag: string; pred: (r: TieRow) => boolean }[] = [
+        { tag: "Δ = 0 (hoa tuyet doi)", pred: (r) => Math.abs(r.diff) <= 1e-6 },
+        { tag: "Δ <= 3 (gan hoa sat)", pred: (r) => r.diff <= 3 },
+        { tag: "Δ <= 5 (gan hoa)", pred: (r) => r.diff <= 5 },
+      ];
+      console.log(`  ${label} (${m} em${m < 30 ? " - ⚠️ duoi 30 em: chi de tham khao" : ""}):`);
+      for (const b of buckets) {
+        const matched = rows.filter(b.pred);
+        const acad = matched.filter((r) => r.academicOnly);
+        console.log(
+          `    ${b.tag.padEnd(23)}: ${pct(matched.length, m)} (${matched.length}/${m}) | dinh academicOnly (SK/XH): ${pct(acad.length, m)} (${acad.length}/${m})`
+        );
+      }
+      const near3Rate = rows.filter((r) => r.diff <= 3).length / m;
+      if (m >= 20 && near3Rate > 0.25) {
+        console.log("    -> ⚠️ Ty le gan hoa (Δ <= 3) > 25%: can nhac bat chang 2 go hoa (3-4 cau phu) cho cac cap dang hoa.");
+      }
+    };
+
+    printTieSummary("Tong hop moi hoc ky", tieRows);
+    const termsPresent = CURRICULUM_TERMS.filter((t) => tieRows.some((r) => r.term === t));
+    if (termsPresent.length > 1 || termsPresent[0] === "G9_HK2") {
+      for (const t of termsPresent) {
+        printTieSummary(TERM_INFO[t].label, tieRows.filter((r) => r.term === t));
+      }
+    }
   }
 
   // C) TEST-RETEST
