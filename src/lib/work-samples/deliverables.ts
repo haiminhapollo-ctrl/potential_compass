@@ -51,21 +51,37 @@ const DELIVERABLE_META: Record<string, { eyebrow: string; title: string; disclai
     eyebrow: "Sản phẩm thực hành · Điều phối cộng đồng",
     title: "Biên Bản Thỏa Thuận Dùng Sân Đa Năng (Thứ Tư 16:30–17:30)",
   },
+  task_nong_lam_o_nhiem_kenh: {
+    eyebrow: "Sản phẩm thực hành · Quan trắc môi trường nông thôn",
+    title: "Phiếu Truy Tìm Nguồn Ô Nhiễm Kênh Nước & Đề Xuất Lấy Mẫu",
+  },
 };
 
 function formatStudentStepValue(step: PublicTaskStep, value: StepResponseValue): string {
   if (value === null || value === undefined || value === "") return "(Chưa ghi)";
+  if (typeof value === "object" && !Array.isArray(value)) {
+    const selected = value.selectedOptionIds ?? [];
+    if (selected.length === 0) return "(Chưa chọn điểm kiểm tra)";
+    return selected
+      .map((id) => step.options?.find((o) => o.id === id)?.label ?? id)
+      .join("; ");
+  }
+  if (Array.isArray(value) && value.length > 0 && typeof value[0] === "object") {
+    return (value as { itemId: string; x: number; y: number }[])
+      .map((p) => `${p.itemId} (${p.x},${p.y})`)
+      .join(", ");
+  }
   if (step.inputType === "single_choice" && typeof value === "string") {
     return step.options?.find((o) => o.id === value)?.label ?? value;
   }
   if (step.inputType === "multi_select" && Array.isArray(value)) {
     if (value.length === 0) return "(Chưa chọn)";
-    return value
+    return (value as string[])
       .map((id) => step.options?.find((o) => o.id === id)?.label ?? id)
       .join("; ");
   }
   if (step.inputType === "ordered_list" && Array.isArray(value)) {
-    return value
+    return (value as string[])
       .map((id, idx) => `${idx + 1}. ${step.options?.find((o) => o.id === id)?.label ?? id}`)
       .join("\n");
   }

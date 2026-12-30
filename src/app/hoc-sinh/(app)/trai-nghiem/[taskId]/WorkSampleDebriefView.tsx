@@ -211,6 +211,9 @@ export function WorkSampleDebriefView({
           {debrief.calibrationSummary.partial > 0
             ? ` · Một phần: ${debrief.calibrationSummary.partial}`
             : ""}
+          {(debrief.calibrationSummary.tradeoffCount ?? 0) > 0
+            ? ` · ${debrief.calibrationSummary.tradeoffCount} bước đánh đổi giá trị`
+            : ""}
           {debrief.calibrationSummary.pendingOpenReview > 0
             ? ` · ${debrief.calibrationSummary.pendingOpenReview} bước tự kiểm rubric`
             : ""}
@@ -252,7 +255,13 @@ export function WorkSampleDebriefView({
               : "border-border-interactive bg-surface-card text-ink-800"
           }`}
         >
-          Cần xem kỹ ({debrief.steps.filter((s) => s.calibrationOutcome !== "matched").length})
+          Cần xem kỹ (
+          {
+            debrief.steps.filter(
+              (s) => s.scoringMode !== "tradeoff" && s.calibrationOutcome !== "matched"
+            ).length
+          }
+          )
         </button>
       </div>
 
@@ -263,7 +272,8 @@ export function WorkSampleDebriefView({
           </p>
         ) : (
           visibleSteps.map((step) => {
-            const meta = step.calibrationOutcome ? OUTCOME_META[step.calibrationOutcome] : null;
+            const isTradeoff = step.modelAnswer.debriefType === "tradeoff_map" || step.scoringMode === "tradeoff";
+            const meta = !isTradeoff && step.calibrationOutcome ? OUTCOME_META[step.calibrationOutcome] : null;
             const rubricChecks = step.modelAnswer.rubricChecks ?? [];
             const stepRubricState = rubricResults[step.stepId] ?? {};
             const rubricSuggestion =
@@ -281,14 +291,20 @@ export function WorkSampleDebriefView({
                     <p className="nums text-xs font-semibold text-ink-500">Bước {step.order}</p>
                     <h3 className="text-sm font-semibold text-ink-900">{step.title}</h3>
                   </div>
-                  {meta && (
-                    <span className={`rounded border px-2 py-0.5 text-xs font-semibold ${meta.className}`}>
-                      {meta.label}
+                  {isTradeoff ? (
+                    <span className="rounded border border-brand-600 bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-800">
+                      Đánh đổi giá trị (không đúng/sai)
                     </span>
+                  ) : (
+                    meta && (
+                      <span className={`rounded border px-2 py-0.5 text-xs font-semibold ${meta.className}`}>
+                        {meta.label}
+                      </span>
+                    )
                   )}
                 </div>
 
-                {/* Xep doc ro rang tren man 360px: Bai cua em -> Cach nguoi lam nghe */}
+                {/* Xep doc ro rang tren man 360px: Bai cua em -> Cach nguoi lam nghe / Ban do gia tri */}
                 <div className="space-y-2">
                   <div className="rounded border border-border-passive bg-surface-card p-3">
                     <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-500">
@@ -299,30 +315,76 @@ export function WorkSampleDebriefView({
                     </p>
                   </div>
 
-                  <div className="rounded border border-brand-600 bg-surface-card p-3">
-                    <p className="text-xs font-semibold uppercase tracking-[0.06em] text-brand-700">
-                      Cách người làm nghề xử lý
-                    </p>
-                    <p className="mt-1 text-sm font-semibold leading-relaxed text-ink-900">
-                      {step.modelAnswer.summary}
-                    </p>
-                    {step.modelAnswer.exactValueLabel && (
-                      <p className="nums mt-1 text-xs font-semibold text-brand-700">
-                        Đáp án chuẩn: {step.modelAnswer.exactValueLabel}
+                  {isTradeoff && step.modelAnswer.valuePaths && step.modelAnswer.valuePaths.length > 0 ? (
+                    <div className="space-y-2.5 rounded border border-brand-600 bg-surface-card p-3">
+                      <p className="text-xs font-semibold uppercase tracking-[0.06em] text-brand-700">
+                        Bản đồ 2 hệ giá trị
                       </p>
-                    )}
-                    <p className="mt-2 text-sm leading-relaxed text-ink-700">
-                      {step.modelAnswer.expertReasoning}
-                    </p>
-                    <div className="mt-2 rounded border border-border-passive bg-surface-sunken p-2.5">
-                      <p className="text-xs font-semibold text-status-error-deep">
-                        Bẫy nhầm lẫn thường gặp
+                      <p className="text-sm font-semibold leading-relaxed text-ink-900">
+                        {step.modelAnswer.summary}
                       </p>
-                      <p className="mt-0.5 text-xs leading-relaxed text-ink-700">
-                        {step.modelAnswer.commonMistake}
-                      </p>
+                      <div className="space-y-2">
+                        {step.modelAnswer.valuePaths.map((vp) => {
+                          const picked = step.studentResponse === vp.optionId;
+                          return (
+                            <div
+                              key={vp.optionId}
+                              className={`rounded border p-2.5 text-xs ${
+                                picked
+                                  ? "border-brand-700 bg-brand-50"
+                                  : "border-border-passive bg-surface-page"
+                              }`}
+                            >
+                              <p className="font-semibold text-ink-900">
+                                {picked ? "✓ Hướng em chọn · " : ""}
+                                {vp.valueLabel}
+                              </p>
+                              <p className="mt-1 text-status-success-deep">
+                                <span className="font-semibold">Được:</span> {vp.upside}
+                              </p>
+                              <p className="mt-0.5 text-status-warning">
+                                <span className="font-semibold">Đánh đổi:</span> {vp.downside}
+                              </p>
+                              <p className="mt-0.5 text-ink-600">
+                                <span className="font-semibold">Gần với:</span> {vp.careerSignal}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      {step.modelAnswer.teacherDiscussionPrompt && (
+                        <div className="rounded border border-status-warning bg-status-warning-surface p-2.5 text-xs text-status-warning">
+                          <span className="font-semibold">Câu hỏi thảo luận lớp: </span>
+                          {step.modelAnswer.teacherDiscussionPrompt}
+                        </div>
+                      )}
                     </div>
-                  </div>
+                  ) : (
+                    <div className="rounded border border-brand-600 bg-surface-card p-3">
+                      <p className="text-xs font-semibold uppercase tracking-[0.06em] text-brand-700">
+                        Cách người làm nghề xử lý
+                      </p>
+                      <p className="mt-1 text-sm font-semibold leading-relaxed text-ink-900">
+                        {step.modelAnswer.summary}
+                      </p>
+                      {step.modelAnswer.exactValueLabel && (
+                        <p className="nums mt-1 text-xs font-semibold text-brand-700">
+                          Đáp án chuẩn: {step.modelAnswer.exactValueLabel}
+                        </p>
+                      )}
+                      <p className="mt-2 text-sm leading-relaxed text-ink-700">
+                        {step.modelAnswer.expertReasoning}
+                      </p>
+                      <div className="mt-2 rounded border border-border-passive bg-surface-sunken p-2.5">
+                        <p className="text-xs font-semibold text-status-error-deep">
+                          Bẫy nhầm lẫn thường gặp
+                        </p>
+                        <p className="mt-0.5 text-xs leading-relaxed text-ink-700">
+                          {step.modelAnswer.commonMistake}
+                        </p>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Rubric self-check CHI xuat hien SAU KHI giao vien mo cong */}

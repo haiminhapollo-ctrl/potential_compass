@@ -123,6 +123,8 @@ export function WorkSampleRunner({
 
   // Reflection form states
   const [frictionTolerance, setFrictionTolerance] = useState<1 | 2 | 3 | 4 | 5 | null>(null);
+  const [fitOptionId, setFitOptionId] = useState<"energized" | "neutral" | "drained" | undefined>(undefined);
+  const [fitWeight, setFitWeight] = useState<number | undefined>(undefined);
   const [perceivedDifficulty, setPerceivedDifficulty] = useState<1 | 2 | 3 | 4 | 5 | null>(null);
   const [wouldTryAgain, setWouldTryAgain] = useState<boolean | null>(null);
   const [selectedMicroNextStep, setSelectedMicroNextStep] = useState(true);
@@ -506,7 +508,22 @@ export function WorkSampleRunner({
             </Card>
           )}
 
-          <WorkSampleFramingAndData task={task} defaultExpanded={phase === "steps"} />
+          <WorkSampleFramingAndData
+            task={task}
+            defaultExpanded={phase === "steps"}
+            unlockedBlockIds={Array.from(
+              new Set(
+                task.steps
+                  .filter((s) => s.inputType === "info_probe" && lockedStepIds.includes(s.id))
+                  .flatMap((s) => {
+                    const v = attempt.stepResponses[s.id];
+                    return v && typeof v === "object" && !Array.isArray(v)
+                      ? v.unlockedBlockIds
+                      : [];
+                  })
+              )
+            )}
+          />
 
           {/* Thanh tien do */}
           <div className="panel px-4 py-3">
@@ -561,6 +578,11 @@ export function WorkSampleRunner({
                   config={currentStep.widget}
                   selectedOptionId={typeof stepResponse === "string" ? stepResponse : null}
                   value={stepResponse}
+                  disabled={
+                    currentStep.inputType === "info_probe" &&
+                    currentStep.lockAfterConfirm &&
+                    lockedStepIds.includes(currentStep.id)
+                  }
                   onSelectOption={(optId) => setStepResponse(optId)}
                   onChangeValue={setStepResponse}
                 />
@@ -592,6 +614,11 @@ export function WorkSampleRunner({
                 step={currentStep}
                 value={stepResponse}
                 timeSpentSec={currentStepElapsed}
+                disabled={
+                  currentStep.inputType === "info_probe" &&
+                  currentStep.lockAfterConfirm &&
+                  lockedStepIds.includes(currentStep.id)
+                }
                 onChange={setStepResponse}
               />
 
@@ -616,9 +643,11 @@ export function WorkSampleRunner({
                     onClick={handleConfirmAndAdvance}
                     className="flex-1"
                   >
-                    {currentStepIdx + 1 < task.steps.length
-                      ? `Lưu bước này & sang bước ${currentStepIdx + 2} →`
-                      : "Lưu bước cuối & sang tự chiêm nghiệm →"}
+                    {currentStep.inputType === "info_probe" && !lockedStepIds.includes(currentStep.id)
+                      ? "Thực hiện kiểm tra & mở kết quả →"
+                      : currentStepIdx + 1 < task.steps.length
+                        ? `Lưu bước này & sang bước ${currentStepIdx + 2} →`
+                        : "Lưu bước cuối & sang tự chiêm nghiệm →"}
                   </Button>
                 </div>
                 <p className="text-xs text-ink-500">
@@ -633,28 +662,55 @@ export function WorkSampleRunner({
                 <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand-700">
                   Bước khép lại · Chiêm nghiệm cảm giác làm nghề
                 </p>
-                <CardTitle className="mt-1">{task.frictionPrompt}</CardTitle>
+                <CardTitle className="mt-1">
+                  {task.frictionConfig?.question ?? task.frictionPrompt}
+                </CardTitle>
               </div>
 
               <div className="space-y-2">
-                {FRICTION_LABELS.map((opt) => {
-                  const selected = frictionTolerance === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => setFrictionTolerance(opt.value)}
-                      className={`focus-ring flex w-full items-center justify-between rounded border px-4 py-3 text-left text-sm font-semibold ${
-                        selected
-                          ? "border-brand-700 bg-brand-100 text-brand-900"
-                          : "border-border-interactive bg-surface-card text-ink-800"
-                      }`}
-                    >
-                      <span>{opt.label}</span>
-                      {selected && <span aria-hidden>✓</span>}
-                    </button>
-                  );
-                })}
+                {task.frictionConfig ? (
+                  task.frictionConfig.options.map((opt) => {
+                    const selected = fitOptionId === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          setFitOptionId(opt.id);
+                          setFitWeight(opt.fitWeight);
+                          setFrictionTolerance(opt.mappedTolerance);
+                        }}
+                        className={`focus-ring flex w-full items-center justify-between rounded border px-4 py-3 text-left text-sm font-semibold ${
+                          selected
+                            ? "border-brand-700 bg-brand-100 text-brand-900"
+                            : "border-border-interactive bg-surface-card text-ink-800"
+                        }`}
+                      >
+                        <span>{opt.label}</span>
+                        {selected && <span aria-hidden>✓</span>}
+                      </button>
+                    );
+                  })
+                ) : (
+                  FRICTION_LABELS.map((opt) => {
+                    const selected = frictionTolerance === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setFrictionTolerance(opt.value)}
+                        className={`focus-ring flex w-full items-center justify-between rounded border px-4 py-3 text-left text-sm font-semibold ${
+                          selected
+                            ? "border-brand-700 bg-brand-100 text-brand-900"
+                            : "border-border-interactive bg-surface-card text-ink-800"
+                        }`}
+                      >
+                        <span>{opt.label}</span>
+                        {selected && <span aria-hidden>✓</span>}
+                      </button>
+                    );
+                  })
+                )}
               </div>
 
               <div>
@@ -832,13 +888,84 @@ function StepInputControl({
   step,
   value,
   timeSpentSec,
+  disabled,
   onChange,
 }: {
   step: PublicTaskStep;
   value: StepResponseValue;
   timeSpentSec: number;
+  disabled?: boolean;
   onChange: (next: StepResponseValue) => void;
 }) {
+  if (step.inputType === "spatial_grid") {
+    return null; // Da render truc tiep qua `WorkSampleWidget` (SvgGridToggle) phia tren
+  }
+
+  if (step.inputType === "info_probe") {
+    const options = step.options ?? [];
+    const currentProbe =
+      value && typeof value === "object" && !Array.isArray(value)
+        ? value
+        : { selectedOptionIds: [], unlockedBlockIds: [] };
+    const selectedIds = currentProbe.selectedOptionIds;
+    const maxProbes = step.maxProbes ?? options.length;
+
+    const toggle = (optId: string) => {
+      if (disabled) return;
+      let nextIds: string[];
+      if (selectedIds.includes(optId)) {
+        nextIds = selectedIds.filter((id) => id !== optId);
+      } else {
+        if (selectedIds.length >= maxProbes) return;
+        nextIds = [...selectedIds, optId];
+      }
+      const unlockedBlockIds = options
+        .filter((o) => nextIds.includes(o.id) && o.unlocksBlockId)
+        .map((o) => o.unlocksBlockId!);
+      onChange({
+        selectedOptionIds: nextIds,
+        unlockedBlockIds: Array.from(new Set(unlockedBlockIds)),
+      });
+    };
+
+    return (
+      <div className="space-y-2">
+        <p className="nums text-xs font-semibold text-ink-600">
+          Đã chọn {selectedIds.length} / {maxProbes} mục kiểm tra
+          {disabled ? " (đã khóa kết quả)" : ""}
+        </p>
+        {options.map((opt) => {
+          const checked = selectedIds.includes(opt.id);
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              disabled={disabled || (!checked && selectedIds.length >= maxProbes)}
+              onClick={() => toggle(opt.id)}
+              className={`focus-ring flex w-full items-start gap-3 rounded border p-3 text-left text-sm font-semibold leading-relaxed ${
+                checked
+                  ? "border-brand-700 bg-brand-100 text-brand-900"
+                  : "border-border-interactive bg-surface-card text-ink-800"
+              } disabled:opacity-70`}
+            >
+              <span
+                className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded border text-xs font-semibold ${
+                  checked
+                    ? "border-brand-800 bg-brand-600 text-white"
+                    : "border-border-interactive bg-surface-page text-transparent"
+                }`}
+                aria-hidden
+              >
+                ✓
+              </span>
+              <span>{opt.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
   if (step.inputType === "single_choice") {
     return (
       <div className="space-y-2">
@@ -874,7 +1001,8 @@ function StepInputControl({
   }
 
   if (step.inputType === "multi_select") {
-    const selectedIds = Array.isArray(value) ? value : [];
+    const selectedIds: string[] =
+      Array.isArray(value) && value.every((x) => typeof x === "string") ? value : [];
     const toggle = (id: string) => {
       if (selectedIds.includes(id)) onChange(selectedIds.filter((x) => x !== id));
       else onChange([...selectedIds, id]);
@@ -914,8 +1042,10 @@ function StepInputControl({
 
   if (step.inputType === "ordered_list") {
     const options = step.options ?? [];
-    const orderedIds =
-      Array.isArray(value) && value.length === options.length
+    const orderedIds: string[] =
+      Array.isArray(value) &&
+      value.length === options.length &&
+      value.every((x) => typeof x === "string")
         ? value
         : options.map((o) => o.id);
     const move = (idx: number, dir: -1 | 1) => {

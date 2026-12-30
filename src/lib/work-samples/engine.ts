@@ -4,12 +4,51 @@ import {
   CONTRASTING_DOMAINS,
   type CalibrationOutcome,
   type ExplorationTask,
+  type InfoProbeResponseValue,
+  type PlacedGridItem,
   type RubricCheck,
+  type ScoringMode,
   type ScoringSignalsResult,
   type StepResponseValue,
   type TaskAttempt,
   type TaskStep,
 } from "./types";
+
+/** Xac dinh scoringMode mac dinh (tuong thich nguoc 100% voi cac bai v1). */
+export function resolveStepScoringMode(step: Pick<TaskStep, "inputType" | "scoringMode">): ScoringMode {
+  if (step.scoringMode) return step.scoringMode;
+  if (
+    step.inputType === "short_text" ||
+    step.inputType === "offline_paper_confirm" ||
+    step.inputType === "info_probe"
+  ) {
+    return "effort_only";
+  }
+  return "exact";
+}
+
+function isInfoProbeValue(value: StepResponseValue): value is InfoProbeResponseValue {
+  return (
+    Boolean(value) &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    Array.isArray((value as InfoProbeResponseValue).selectedOptionIds) &&
+    Array.isArray((value as InfoProbeResponseValue).unlockedBlockIds)
+  );
+}
+
+function isPlacedGridItems(value: StepResponseValue): value is PlacedGridItem[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (item) =>
+        Boolean(item) &&
+        typeof item === "object" &&
+        "itemId" in item &&
+        typeof (item as PlacedGridItem).itemId === "string"
+    )
+  );
+}
 
 // ============================================================================
 // HIGH-FRICTION WORK SAMPLES — Pure Offline-First Engine (Spec v2.0)
@@ -48,7 +87,10 @@ export interface AntiSpamCheckResult {
  * Kiem tra nguong anti-spam toi thieu truoc khi mo khoa `modelAnswer`.
  */
 export function checkAntiSpamGuard(
-  step: Pick<TaskStep, "inputType" | "minChars" | "maxChars" | "minPaperConfirmSec" | "options">,
+  step: Pick<
+    TaskStep,
+    "inputType" | "minChars" | "maxChars" | "minPaperConfirmSec" | "minProbes" | "maxProbes" | "options"
+  >,
   response: StepResponseValue,
   timeSpentSec = 0
 ): AntiSpamCheckResult {
@@ -107,7 +149,7 @@ export function checkAntiSpamGuard(
     }
 
     case "multi_select": {
-      if (!Array.isArray(response) || response.length === 0) {
+      if (!Array.isArray(response) || response.length === 0 || isPlacedGridItems(response)) {
         return { ok: false, reason: "Cần chọn ít nhất một phương án." };
       }
       if (step.options) {
@@ -120,7 +162,7 @@ export function checkAntiSpamGuard(
     }
 
     case "ordered_list": {
-      if (!Array.isArray(response) || response.length === 0) {
+      if (!Array.isArray(response) || response.length === 0 || isPlacedGridItems(response)) {
         return { ok: false, reason: "Cần sắp xếp thứ tự các mục." };
       }
       if (step.options) {
@@ -136,6 +178,41 @@ export function checkAntiSpamGuard(
         }
       }
       return { ok: true };
+    }
+
+    case "info_probe": {
+      if (!isInfoProbeValue(response)) {
+        return { ok: false, reason: "Cần chọn điểm kiểm tra và bấm Thực hiện kiểm tra." };
+      }
+      const minP = step.minProbes ?? 1;
+      const maxP = step.maxProbes ?? step.options?.length ?? minP;
+      const count = response.selectedOptionIds.length;
+      if (count < minP) {
+        return { ok: false, reason: `Cần chọn tối thiểu ${minP} mục kiểm tra (hiện có ${count}).` };
+      }
+      if (count > maxP) {
+        return { ok: false, reason: `Chỉ được chọn tối đa ${maxP} mục kiểm tra.` };
+      }
+      if (step.options) {
+        const validIds = new Set(step.options.map((o) => o.id));
+        if (!response.selectedOptionIds.every((id) => validIds.has(id))) {
+          return { ok: false, reason: "Có mục kiểm tra không hợp lệ." };
+        }
+      }
+      return { ok: true };
+    }
+
+    case "spatial_grid": {
+      if (isPlacedGridItems(response)) {
+        if (response.length === 0) {
+          return { ok: false, reason: "Cần đặt ít nhất một vật lên sơ đồ." };
+        }
+        return { ok: true };
+      }
+      if (Array.isArray(response) && response.length > 0) {
+        return { ok: true };
+      }
+      return { ok: false, reason: "Cần thao tác trên sơ đồ lưới trước khi tiếp tục." };
     }
   }
 }
@@ -160,20 +237,34 @@ function parseFiniteNumber(value: StepResponseValue): number | null {
 }
 
 /**
- * Tu dong cham cac buoc cau truc ngay tren client (100% offline).
- * Tra ve `null` cho buoc mo (`short_text`, `offline_paper_confirm`) — cac buoc
- * nay bat buoc di qua `suggestCalibrationFromRubric`.
+ * Tu dong cham cac buoc `scoringMode === "exact"`.
+ * Tra ve `null` cho `tradeoff`, `effort_only`, buoc mo, `info_probe`, va `place_items`.
  */
 export function evaluateStructuredStep(
   step: TaskStep,
   response: StepResponseValue
 ): CalibrationOutcome | null {
+  const mode = resolveStepScoringMode(step);
+  if (mode === "tradeoff" || mode === "effort_only") return null;
+
   const exact = step.modelAnswer.exactValue;
 
   switch (step.inputType) {
     case "short_text":
     case "offline_paper_confirm":
+    case "info_probe":
       return null;
+
+    case "spatial_grid": {
+      if (!Array.isArray(exact) || !Array.isArray(response) || isPlacedGridItems(response)) {
+        return null;
+      }
+      if (exact.length === response.length && exact.every((v, i) => v === response[i])) {
+        return "matched";
+      }
+      const inPlace = exact.reduce((acc, v, i) => acc + (response[i] === v ? 1 : 0), 0);
+      return inPlace > 0 ? "partial" : "missed";
+    }
 
     case "single_choice": {
       if (typeof exact !== "string" || typeof response !== "string") return "missed";
@@ -188,7 +279,9 @@ export function evaluateStructuredStep(
     }
 
     case "multi_select": {
-      if (!Array.isArray(exact) || !Array.isArray(response)) return "missed";
+      if (!Array.isArray(exact) || !Array.isArray(response) || !response.every((v) => typeof v === "string")) {
+        return "missed";
+      }
       const expectedSet = new Set(exact);
       const actualSet = new Set(response);
       let correctCount = 0;
@@ -203,7 +296,14 @@ export function evaluateStructuredStep(
     }
 
     case "ordered_list": {
-      if (!Array.isArray(exact) || !Array.isArray(response) || exact.length === 0) return "missed";
+      if (
+        !Array.isArray(exact) ||
+        !Array.isArray(response) ||
+        exact.length === 0 ||
+        !response.every((v) => typeof v === "string")
+      ) {
+        return "missed";
+      }
       if (exact.length === response.length && exact.every((v, i) => v === response[i])) {
         return "matched";
       }
@@ -271,17 +371,19 @@ export function evaluateScoringSignals(
 ): ScoringSignalsResult {
   const speedClickReasons: string[] = [];
 
-  // Tong hop calibrationResults tren cac buoc cua task
+  // Tong hop calibrationResults tren cac buoc co cham diem (loai tru buoc `tradeoff`)
   let matched = 0;
   let partial = 0;
   let missed = 0;
+  let total = 0;
   for (const step of task.steps) {
+    if (resolveStepScoringMode(step) === "tradeoff") continue;
+    total++;
     const outcome = attempt.calibrationResults[step.id];
     if (outcome === "matched") matched++;
     else if (outcome === "partial") partial++;
     else if (outcome === "missed") missed++;
   }
-  const total = task.steps.length;
 
   // 1) Speed-click filter (ap dung cho luot hoan thanh de khong lam lech ho so)
   if (attempt.status === "completed") {
@@ -290,13 +392,14 @@ export function evaluateScoringSignals(
         `totalActiveSec (${attempt.totalActiveSec}s) < ${SPEED_CLICK_MIN_TOTAL_SEC}s`
       );
     }
-    if (total > 0) {
+    const allStepCount = task.steps.length;
+    if (allStepCount > 0) {
       const fastSteps = task.steps.filter(
         (step) => (attempt.timeSpentPerStepSec[step.id] ?? 0) < SPEED_CLICK_MIN_STEP_SEC
       ).length;
-      if (fastSteps / total > 0.5) {
+      if (fastSteps / allStepCount > 0.5) {
         speedClickReasons.push(
-          `${fastSteps}/${total} bước (>50%) có thời gian < ${SPEED_CLICK_MIN_STEP_SEC}s`
+          `${fastSteps}/${allStepCount} bước (>50%) có thời gian < ${SPEED_CLICK_MIN_STEP_SEC}s`
         );
       }
     }
@@ -400,6 +503,7 @@ export function validateExplorationTask(task: ExplorationTask): string[] {
     errors.push(`task ${task.id}: số bước nên nằm trong 3-4 (thực tế: ${task.steps.length})`);
   }
 
+  const dataBlockIds = new Set(task.dataBlocks.map((b) => b.id).filter(Boolean));
   const seenStepIds = new Set<string>();
   for (const [idx, step] of task.steps.entries()) {
     if (seenStepIds.has(step.id)) errors.push(`task ${task.id}: trùng step.id "${step.id}"`);
@@ -412,6 +516,26 @@ export function validateExplorationTask(task: ExplorationTask): string[] {
       (!step.modelAnswer.rubricChecks || step.modelAnswer.rubricChecks.length === 0)
     ) {
       errors.push(`task ${task.id}: bước mở "${step.id}" bắt buộc phải có rubricChecks`);
+    }
+    if (step.inputType === "info_probe") {
+      if (!step.options || step.options.length === 0) {
+        errors.push(`task ${task.id}: info_probe "${step.id}" phải có options`);
+      } else {
+        for (const opt of step.options) {
+          if (opt.unlocksBlockId && !dataBlockIds.has(opt.unlocksBlockId)) {
+            errors.push(
+              `task ${task.id}: option "${opt.id}" tham chiếu unlocksBlockId "${opt.unlocksBlockId}" không tồn tại`
+            );
+          }
+        }
+      }
+    }
+    if (
+      resolveStepScoringMode(step) === "tradeoff" &&
+      step.modelAnswer.debriefType === "tradeoff_map" &&
+      (!step.modelAnswer.valuePaths || step.modelAnswer.valuePaths.length === 0)
+    ) {
+      errors.push(`task ${task.id}: tradeoff_map "${step.id}" bắt buộc phải có valuePaths`);
     }
   }
 

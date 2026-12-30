@@ -4,6 +4,7 @@ import {
   checkAntiSpamGuard,
   evaluateScoringSignals,
   evaluateStructuredStep,
+  resolveStepScoringMode,
   suggestCalibrationFromRubric,
 } from "./engine";
 import { loadActiveExplorationTaskById } from "./loader";
@@ -13,7 +14,15 @@ import type {
   DebriefStepComparison,
   WorkSampleSubmitRequest,
 } from "./contracts";
-import type { CalibrationOutcome, ExplorationTask, StepResponseValue, TaskAttempt, TaskStep } from "./types";
+import type {
+  CalibrationOutcome,
+  ExplorationTask,
+  InfoProbeResponseValue,
+  PlacedGridItem,
+  StepResponseValue,
+  TaskAttempt,
+  TaskStep,
+} from "./types";
 
 // ============================================================================
 // SERVER-SIDE GRADING & TEACHER-GATED DEBRIEF SERVICE
@@ -33,16 +42,31 @@ export function normalizeStudentCodeServer(code: string): string {
 
 function formatResponseLabel(step: TaskStep, value: StepResponseValue): string {
   if (value === null || value === undefined || value === "") return "(Chưa trả lời)";
+  if (typeof value === "object" && !Array.isArray(value)) {
+    const probe = value as InfoProbeResponseValue;
+    return probe.selectedOptionIds
+      .map((id) => step.options?.find((o) => o.id === id)?.label ?? id)
+      .join("; ");
+  }
+  if (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    typeof value[0] === "object"
+  ) {
+    return (value as PlacedGridItem[])
+      .map((p) => `${p.itemId} (${p.x},${p.y})`)
+      .join(", ");
+  }
   if (step.inputType === "single_choice" && typeof value === "string") {
     return step.options?.find((o) => o.id === value)?.label ?? value;
   }
   if (step.inputType === "multi_select" && Array.isArray(value)) {
-    return value
+    return (value as string[])
       .map((id) => step.options?.find((o) => o.id === id)?.label ?? id)
       .join(", ");
   }
   if (step.inputType === "ordered_list" && Array.isArray(value)) {
-    return value
+    return (value as string[])
       .map((id, idx) => `${idx + 1}. ${step.options?.find((o) => o.id === id)?.label ?? id}`)
       .join(" → ");
   }
@@ -64,7 +88,7 @@ function formatExactValueLabel(step: TaskStep): string | undefined {
 /**
  * Cham server-side cho attempt:
  * - Chay `checkAntiSpamGuard` cho moi buoc khi `status === 'completed'`.
- * - Tu cham `calibrationResults` cho buoc cau truc; KHONG tu dien buoc mo.
+ * - Tu cham `calibrationResults` cho buoc cau truc; KHONG tu dien buoc mo / tradeoff.
  * - Tuyet doi KHONG tin `calibrationResults` gui tu client.
  */
 export function gradeAttemptOnServer(
@@ -90,7 +114,6 @@ export function gradeAttemptOnServer(
     if (structuredOutcome !== null) {
       calibrationResults[step.id] = structuredOutcome;
     } else if (payload.rubricCheckResults?.[step.id] && step.modelAnswer.rubricChecks) {
-      // Chi chap nhan rubric neu buoc mo da duoc tu cham hop le (truong hop dong bo lai)
       const incoming = payload.rubricCheckResults[step.id]!;
       const suggestion = suggestCalibrationFromRubric(step.modelAnswer.rubricChecks, incoming);
       if (suggestion.complete && suggestion.suggested) {
@@ -134,33 +157,63 @@ export function buildDebriefComparisonPayload(
   let partial = 0;
   let missed = 0;
   let pendingOpenReview = 0;
+  let tradeoffCount = 0;
+  let gradedTotal = 0;
 
   const steps: DebriefStepComparison[] = task.steps.map((step) => {
     const resp = attempt.stepResponses[step.id] ?? null;
-    const isOpen = step.inputType === "short_text" || step.inputType === "offline_paper_confirm";
+    const scoringMode = resolveStepScoringMode(step);
+    const isOpen =
+      step.inputType === "short_text" ||
+      step.inputType === "offline_paper_confirm";
     const storedOutcome = attempt.calibrationResults[step.id] ?? null;
-    const outcome = isOpen ? storedOutcome : evaluateStructuredStep(step, resp);
+    const outcome =
+      scoringMode === "tradeoff"
+        ? null
+        : isOpen
+          ? storedOutcome
+          : scoringMode === "effort_only"
+            ? null
+            : evaluateStructuredStep(step, resp);
 
-    if (outcome === "matched") matched++;
-    else if (outcome === "partial") partial++;
-    else if (outcome === "missed") missed++;
-    else pendingOpenReview++;
+    if (scoringMode === "tradeoff") {
+      tradeoffCount++;
+    } else if (scoringMode === "exact") {
+      gradedTotal++;
+      if (outcome === "matched") matched++;
+      else if (outcome === "partial") partial++;
+      else if (outcome === "missed") missed++;
+    } else if (isOpen) {
+      gradedTotal++;
+      if (outcome === "matched") matched++;
+      else if (outcome === "partial") partial++;
+      else if (outcome === "missed") missed++;
+      else pendingOpenReview++;
+    }
+
+    const debriefType = step.modelAnswer.debriefType ?? "standard";
 
     return {
       stepId: step.id,
       order: step.order,
       title: step.title,
       inputType: step.inputType,
+      scoringMode,
       studentResponse: resp,
       studentResponseLabel: formatResponseLabel(step, resp),
       calibrationOutcome: outcome,
       usedHint: usedHints.has(step.id),
       modelAnswer: {
+        debriefType,
         summary: step.modelAnswer.summary,
-        exactValueLabel: formatExactValueLabel(step),
+        exactValueLabel: debriefType === "tradeoff_map" ? undefined : formatExactValueLabel(step),
         expertReasoning: step.modelAnswer.expertReasoning,
         commonMistake: step.modelAnswer.commonMistake,
         ...(step.modelAnswer.rubricChecks ? { rubricChecks: step.modelAnswer.rubricChecks } : {}),
+        ...(step.modelAnswer.valuePaths ? { valuePaths: step.modelAnswer.valuePaths } : {}),
+        ...(step.modelAnswer.teacherDiscussionPrompt
+          ? { teacherDiscussionPrompt: step.modelAnswer.teacherDiscussionPrompt }
+          : {}),
       },
     };
   });
@@ -182,7 +235,8 @@ export function buildDebriefComparisonPayload(
       partial,
       missed,
       pendingOpenReview,
-      total: task.steps.length,
+      tradeoffCount,
+      total: gradedTotal,
     },
     hintSignalLabel: signals.hintSignalLabel,
     postTaskSummary: {

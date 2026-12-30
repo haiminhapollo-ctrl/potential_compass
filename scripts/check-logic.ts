@@ -1096,10 +1096,10 @@ async function authChecks() {
 
 console.log("\n=== 8) High-Friction Work Samples (Spec v2.0) ===");
 async function workSampleChecks() {
-  // 8a) Kiem tra toan bo 6 nhiem vu active (pilot rain_log + 5 bai Dot 2 da khop DB DOMAINS)
+  // 8a) Kiem tra toan bo 7 nhiem vu active (pilot rain_log + 5 bai Dot 2 + Bai #4 v2)
   assert(
-    EXPLORATION_TASKS.length === 6 && EXPLORATION_TASKS[0]?.id === "task_khoa_hoc_rain_log",
-    `EXPLORATION_TASKS gom 6 bai active (thuc te: ${EXPLORATION_TASKS.length})`
+    EXPLORATION_TASKS.length === 7 && EXPLORATION_TASKS[0]?.id === "task_khoa_hoc_rain_log",
+    `EXPLORATION_TASKS gom 7 bai active (thuc te: ${EXPLORATION_TASKS.length})`
   );
   assert(PILOT_RAIN_LOG_TASK.version === 2 && PILOT_RAIN_LOG_TASK.active, "pilot task la version 2 va active=true");
   for (const t of EXPLORATION_TASKS) {
@@ -1119,10 +1119,13 @@ async function workSampleChecks() {
         !json.includes("expertReasoning") &&
         !json.includes("commonMistake") &&
         !json.includes("rubricChecks") &&
+        !json.includes("optionSignal") &&
+        !json.includes("tradeoff_map") &&
         !json.includes("isAnswer") &&
         !json.includes("isFaulty"),
-      `${t.id}: PublicExplorationTask & widget khong lo dap an`
+      `${t.id}: PublicExplorationTask & widget khong lo dap an hay optionSignal`
     );
+    assert(json.length <= 10240, `${t.id}: JSON cong khai gui client <= 10KB (thuc te: ${json.length} bytes)`);
     const card = buildDeliverableCard(t, { stepResponses: {}, totalActiveSec: 600 }, "HS9A01");
     assert(card.fields.length === t.steps.length && card.title.length > 0, `${t.id}: tao dung deliverable card HTML`);
   }
@@ -1136,9 +1139,58 @@ async function workSampleChecks() {
       widgetTypesUsed.has("diagnostic_checklist") &&
       widgetTypesUsed.has("data_table_svg_bar") &&
       widgetTypesUsed.has("budget_allocator") &&
-      widgetTypesUsed.has("doc_rule_compare"),
-    "6 bai active su dung du cac widget dung chung trong registry"
+      widgetTypesUsed.has("doc_rule_compare") &&
+      widgetTypesUsed.has("svg_grid_toggle"),
+    "7 bai active su dung du ca 6 widget dung chung (gom svg_grid_toggle)"
   );
+
+  // 8a-v2) Kiem tra rieng 3 co che moi tren Bai #4 task_nong_lam_o_nhiem_kenh
+  const v2Task = EXPLORATION_TASKS.find((t) => t.id === "task_nong_lam_o_nhiem_kenh");
+  assert(v2Task !== undefined && v2Task.schemaVersion === 2, "co bai mau v2 task_nong_lam_o_nhiem_kenh");
+  if (v2Task) {
+    const probeStep = v2Task.steps[0]!;
+    const tradeoffStep = v2Task.steps[2]!;
+    assert(!checkAntiSpamGuard(probeStep, { selectedOptionIds: ["pt_1"], unlockedBlockIds: ["sample_m1"] }).ok, "info_probe thieu minProbes bi chan");
+    assert(checkAntiSpamGuard(probeStep, { selectedOptionIds: ["pt_2", "pt_3"], unlockedBlockIds: ["sample_m2", "sample_m3"] }).ok, "info_probe du 2/2 hop le");
+    assert(!checkAntiSpamGuard(probeStep, { selectedOptionIds: ["pt_1", "pt_2", "pt_3"], unlockedBlockIds: [] }).ok, "info_probe vuot maxProbes bi chan");
+    assert(evaluateStructuredStep(probeStep, { selectedOptionIds: ["pt_2", "pt_3"], unlockedBlockIds: [] }) === null, "info_probe effort_only khong cham dung/sai");
+    assert(evaluateStructuredStep(tradeoffStep, "opt_strict") === null, "buoc tradeoff khong cham dung/sai");
+
+    const v2AttemptCheck = taskAttemptSchema.safeParse({
+      attemptId: "55555555-5555-4555-8555-555555555555",
+      userId: "student-v2",
+      taskId: v2Task.id,
+      taskVersion: v2Task.version,
+      status: "completed",
+      abandonedAtStepId: null,
+      abandonReason: null,
+      stepResponses: {
+        s1_probe_points: { selectedOptionIds: ["pt_2", "pt_3"], unlockedBlockIds: ["sample_m2", "sample_m3"] },
+        s2_source_conclusion: "opt_farm",
+        s3_solution_tradeoff: "opt_phased",
+        s4_field_note: "Mau M3 sau cong trai co DO 2.1, do duc 86 NTU, de nghi kiem tra ho bioga.",
+        s_grid_place_demo: [{ itemId: "desk_a", x: 1, y: 0 }],
+      },
+      usedHintStepIds: [],
+      timeSpentPerStepSec: { s1_probe_points: 40, s2_source_conclusion: 25, s3_solution_tradeoff: 30, s4_field_note: 50 },
+      totalActiveSec: 145,
+      rubricCheckResults: {},
+      calibrationResults: { s2_source_conclusion: "matched" },
+      reflection: {
+        frictionTolerance: 5,
+        perceivedDifficulty: 3,
+        wouldTryAgain: true,
+        fitOptionId: "energized",
+        fitWeight: 2,
+      },
+      selectedMicroNextStep: true,
+      syncedAt: null,
+    });
+    assert(v2AttemptCheck.success, "taskAttemptSchema (Zod) chap nhan info_probe, place_items va frictionConfig v2");
+
+    const v2Signals = evaluateScoringSignals(v2Task, v2AttemptCheck.data as TaskAttempt);
+    assert(v2Signals.calibrationSummary.total === 3, "scoringSignals loai buoc tradeoff khoi mau so total (3/4 buoc)");
+  }
 
   const healthWithoutDisclaimer: ExplorationTask = {
     ...PILOT_RAIN_LOG_TASK,

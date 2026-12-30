@@ -206,5 +206,67 @@ export function buildWidgetsForTask(
     };
   }
 
+  // ---- Bai #4 v2: NONG_LAM_NGU_MOI_TRUONG (O nhiem kenh nuoc - svg_grid_toggle) ----
+  if (task.id === "task_nong_lam_o_nhiem_kenh") {
+    return {
+      s1_probe_points: {
+        widgetType: "svg_grid_toggle",
+        title: "Sơ đồ kênh nước (dòng chảy trái → phải)",
+        interactionMode: "select_cells",
+        cols: 6,
+        rows: 3,
+        maxSelect: 2,
+        legend: [
+          { type: "water", label: "Kênh nước", fill: "#DBEAFE", symbol: "~" },
+          { type: "hazard", label: "Cơ sở ven bờ", fill: "#FEF3C7", symbol: "!" },
+          { type: "probe", label: "Điểm lấy mẫu", fill: "#FFFFFF", symbol: "?" },
+        ],
+        cells: [
+          { x: 0, y: 1, type: "water", label: "Đầu", locked: true, meta: "Đầu nguồn sạch chảy từ trên đồi." },
+          { x: 1, y: 0, type: "hazard", label: "X.Mộc", locked: true, meta: "Xưởng mộc nhỏ ven kênh (có ít mùn cưa)." },
+          {
+            x: 1,
+            y: 1,
+            type: "probe",
+            id: "pt_1",
+            label: "M1",
+            unlocksBlockId: "sample_m1",
+            meta: "Ngay sau xưởng mộc.",
+          },
+          {
+            x: 2,
+            y: 1,
+            type: "probe",
+            id: "pt_2",
+            label: "M2",
+            unlocksBlockId: "sample_m2",
+            meta: "Điểm giữa xưởng mộc và trại chăn nuôi.",
+          },
+          { x: 3, y: 0, type: "hazard", label: "Trại", locked: true, meta: "Trại chăn nuôi gia súc có cống thoát." },
+          {
+            x: 3,
+            y: 1,
+            type: "probe",
+            id: "pt_3",
+            label: "M3",
+            unlocksBlockId: "sample_m3",
+            meta: "Ngay sau cống thoát trại chăn nuôi.",
+          },
+          {
+            x: 4,
+            y: 1,
+            type: "probe",
+            id: "pt_4",
+            label: "M4",
+            unlocksBlockId: "sample_m4",
+            meta: "Đoạn trước khu cá chết.",
+          },
+          { x: 5, y: 1, type: "water", label: "Cá!", locked: true, meta: "Cuối xóm — nơi phát hiện cá chết nổi." },
+        ],
+        linkedStepId: "s1_probe_points",
+      },
+    };
+  }
+
   return {};
 }

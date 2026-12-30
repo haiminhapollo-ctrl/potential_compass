@@ -1,5 +1,6 @@
 import { CONTRASTING_DOMAINS, type ExplorationTask } from "../work-samples/types";
 import { BATCH_2_EXPLORATION_TASKS } from "./exploration-tasks-batch2";
+import { V2_PILOT_TASKS } from "./exploration-tasks-v2";
 
 // ============================================================================
 // NOI DUNG WORK SAMPLES (Exploration Spec v2.0 — Pilot)
@@ -232,4 +233,5 @@ export const PILOT_RAIN_LOG_TASK: ExplorationTask = {
 export const EXPLORATION_TASKS: ExplorationTask[] = [
   PILOT_RAIN_LOG_TASK,
   ...BATCH_2_EXPLORATION_TASKS,
+  ...V2_PILOT_TASKS,
 ];

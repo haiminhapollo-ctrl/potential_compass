@@ -8,11 +8,18 @@ import type { DataBlock } from "@/lib/work-samples/types";
 export function WorkSampleFramingAndData({
   task,
   defaultExpanded = true,
+  unlockedBlockIds = [],
 }: {
   task: PublicExplorationTask;
   defaultExpanded?: boolean;
+  unlockedBlockIds?: string[];
 }) {
   const [expanded, setExpanded] = useState(defaultExpanded);
+  const unlockedSet = new Set(unlockedBlockIds);
+  const visibleBlocks = task.dataBlocks.filter(
+    (b) => !b.hiddenUntilUnlocked || (b.id && unlockedSet.has(b.id))
+  );
+  const lockedCount = task.dataBlocks.length - visibleBlocks.length;
 
   return (
     <div className="space-y-4">
@@ -60,7 +67,10 @@ export function WorkSampleFramingAndData({
               aria-expanded={expanded}
               className="focus-ring flex w-full items-center justify-between rounded bg-surface-sunken px-3.5 py-2.5 text-left text-sm font-semibold text-ink-800 hover:bg-brand-50"
             >
-              <span>📊 Bảng số liệu & Quy định ({task.dataBlocks.length} mục)</span>
+              <span>
+                📊 Dữ liệu & Kết quả đã mở ({visibleBlocks.length}
+                {lockedCount > 0 ? ` · còn ${lockedCount} ẩn` : ""})
+              </span>
               <span className="text-xs font-semibold text-brand-700">
                 {expanded ? "Thu gọn ▲" : "Mở xem ▼"}
               </span>
@@ -68,9 +78,15 @@ export function WorkSampleFramingAndData({
 
             {expanded && (
               <div className="mt-3 space-y-4">
-                {task.dataBlocks.map((block, idx) => (
-                  <DataBlockView key={`${block.type}_${idx}`} block={block} />
+                {visibleBlocks.map((block, idx) => (
+                  <DataBlockView key={`${block.id ?? block.type}_${idx}`} block={block} />
                 ))}
+                {lockedCount > 0 && (
+                  <p className="rounded border border-dashed border-border-interactive bg-surface-page px-3.5 py-2.5 text-xs text-ink-600">
+                    Còn {lockedCount} kết quả đo/kiểm tra đang khóa. Hãy chọn điểm kiểm tra ở bước
+                    Thu thập thông tin để mở dữ liệu tương ứng.
+                  </p>
+                )}
               </div>
             )}
           </div>
