@@ -22,7 +22,9 @@
     "data:retention": "tsx --conditions=react-server --env-file=.env.local scripts/data-retention.ts",
     "analyze:models": "tsx --conditions=react-server --env-file=.env.local scripts/analyze-models.ts",
     "simulate:pilot": "DATA_BACKEND=local LOCAL_DATA_DIR=sim-pilot/data tsx --conditions=react-server scripts/simulate-pilot.ts",
-    "analyze:sim": "npm run -s simulate:pilot && export DATA_BACKEND=local LOCAL_DATA_DIR=sim-pilot/data && npm run -s analyze:survey && npm run -s analyze:metrics && npm run -s analyze:models"
+    "analyze:sim": "npm run -s simulate:pilot && export DATA_BACKEND=local LOCAL_DATA_DIR=sim-pilot/data && npm run -s analyze:survey && npm run -s analyze:metrics && npm run -s analyze:models",
+    "ds:test": "pytest -q ds_pipeline/tests",
+    "ds:report": "npm run -s simulate:pilot && python3 -m ds_pipeline.build_report --data-dir sim-pilot/data --bootstraps 200"
   },
   "dependencies": {
     "@google/genai": "^1.0.0",

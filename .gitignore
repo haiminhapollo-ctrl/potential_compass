@@ -33,3 +33,10 @@ next-env.d.ts
 
 # du lieu pilot GIA LAP (npm run simulate:pilot) - sinh lai duoc, khong commit
 /sim-pilot/
+
+# Python offline DS pipeline caches & venv (giu docs/reports/ duoc track)
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+

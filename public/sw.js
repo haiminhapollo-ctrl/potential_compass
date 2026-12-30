@@ -8,7 +8,7 @@
 // (xem src/lib/offline/queue.ts), KHONG lien quan file nay.
 // ============================================================================
 
-const CACHE_NAME = "potential-compass-v6"; // v6: purge old HTML caches containing work-sample modelAnswer
+const CACHE_NAME = "potential-compass-v7"; // v7: DS v2.0 telemetry, 3-question reflection & two-axis bandit UI
 const OFFLINE_URL = "/offline";
 
 const PRECACHE_URLS = ["/", OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png"];

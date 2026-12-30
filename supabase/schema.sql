@@ -455,6 +455,18 @@ create table if not exists task_attempts (
   calibration_results jsonb not null default '{}',
   reflection jsonb,
   selected_micro_next_step boolean not null default false,
+  -- Data Science v2.0 implicit telemetry, QC flags & bandit metadata (2026-12-33)
+  step_durations_ms integer[] not null default '{}',
+  hint_clicks_per_step integer[] not null default '{}',
+  hint_time_to_click_ms integer[] not null default '{}',
+  revision_count integer not null default 0 check (revision_count >= 0),
+  dropoff_step smallint check (dropoff_step is null or dropoff_step >= 1),
+  return_latency_sec integer check (return_latency_sec is null or return_latency_sec >= 0),
+  low_confidence boolean not null default false,
+  hint_separation boolean not null default false,
+  soft_disconfirmation boolean not null default false,
+  rec_policy text,
+  rec_propensity real check (rec_propensity is null or (rec_propensity > 0 and rec_propensity <= 1)),
   synced_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -462,6 +474,8 @@ create table if not exists task_attempts (
 );
 create index if not exists idx_task_attempts_user on task_attempts(user_id, created_at desc);
 create index if not exists idx_task_attempts_task on task_attempts(task_id, task_version);
+create index if not exists idx_task_attempts_qc_flags
+  on task_attempts(task_id, status, low_confidence, hint_separation, soft_disconfirmation);
 
 insert into schema_migrations (version) values ('20261229_exploration_work_samples') on conflict (version) do nothing;
 
@@ -497,3 +511,4 @@ alter table exploration_tasks add column if not exists schema_version integer no
 alter table exploration_tasks add column if not exists cognitive_mode text;
 alter table exploration_tasks add column if not exists friction_config jsonb;
 insert into schema_migrations (version) values ('20261232_work_samples_v2_schema') on conflict (version) do nothing;
+insert into schema_migrations (version) values ('20261233_work_samples_ds_telemetry') on conflict (version) do nothing;

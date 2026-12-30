@@ -1,8 +1,8 @@
 # Từ điển dữ liệu — Potential Compass
 
-Phiên bản schema: xem bảng `schema_migrations` (mới nhất: `20261018b_quiz_riasec`).
-Phiên bản công thức chấm điểm: `SCORING_VERSION` trong `src/lib/recommendation/scoring.ts` (hiện `v4-2026-10`).
-Kiểu TypeScript tương ứng: `src/lib/types.ts`. Định nghĩa bảng: `supabase/schema.sql`.
+Phiên bản schema: xem bảng `schema_migrations` (mới nhất: `20261233_work_samples_ds_telemetry`).
+Phiên bản công thức chấm điểm: `SCORING_VERSION` trong `src/lib/recommendation/scoring.ts` (hiện `v5-2026-11`).
+Kiểu TypeScript tương ứng: `src/lib/types.ts` và `src/lib/work-samples/types.ts`. Định nghĩa bảng: `supabase/schema.sql`.
 
 **Vai trò biến:** `input` (người dùng nhập), `derived` (hệ thống tính ra, tính lại được), `label` (nhãn đánh giá dùng để kiểm chứng), `meta` (phiên bản, thời điểm, nguồn gốc).
 
@@ -122,3 +122,27 @@ Không có mô hình học máy nào trong pipeline. Điểm số đến từ qu
 - Tại lúc nhập (ingest): server kiểm tra đáp án thuộc đúng câu hỏi, số sao 1–5, thang 1–3, độ dài văn bản, ngày hợp lệ, hoạt động tồn tại, giới hạn số hoạt động/ngày, link http(s).
 - Trước mỗi lần phân tích: `npm run check:data` — báo thiếu, trùng (kể cả 2 đáp án cho 1 câu trong cùng lần làm), ngoài miền, tham chiếu hỏng, dữ liệu chưa có đồng ý, hồ sơ chưa tính lại, snapshot thiếu, bài khảo sát trống có dấu hiệu trả lời vội (dưới 5 giây/câu, hoặc từ 8 câu liền chọn cùng vị trí — ngưỡng trong `src/lib/survey.ts`, hiệu chỉnh bằng phân vị thời gian thật ở `analyze:survey`).
 - Kiểm thử tự động (CI): `npm run check:logic` — gồm các kiểm thử tính chất (bất biến, mô phỏng người chọn ngẫu nhiên, độ nhạy, tái lập).
+
+## Bảng Trải nghiệm nghề sâu — High-Friction Work Samples (DS v2.0, 12/2026)
+
+Tách biệt hoàn toàn với `activities` / `activity_logs` legacy (chỉ đọc).
+
+| Bảng.cột | Vai trò | Kiểu / miền | Ý nghĩa |
+|---|---|---|---|
+| `exploration_tasks.(id, version)` | meta | khóa chính kép | Phiên bản bất biến; chỉ 1 bản `active = true` cho mỗi `id` |
+| `exploration_tasks.schema_version` / `cognitive_mode` | meta | `1`·`2` / text | v2 hỗ trợ `info_probe`, `tradeoff`, `svg_grid_toggle` |
+| `exploration_tasks.friction_config` | input | jsonb hoặc `null` | Tùy chọn câu hỏi ma sát 3 mức có `fitWeight` (`+2 / 0 / -2`) |
+| `work_sample_debrief_gates.(class_id, task_id)` | meta | khóa chính kép | Cổng giáo viên mở/khóa đối chiếu `modelAnswer` theo lớp |
+| `task_attempts.status` | meta | `in_progress` · `abandoned` · `completed` | Trạng thái lượt trải nghiệm |
+| `task_attempts.reflection` | input | jsonb (3 câu trắc nghiệm 1 chạm) | `frictionTolerance` (1–5), `perceivedDifficulty` (1–5), `wouldTryAgain` (boolean) |
+| `task_attempts.step_durations_ms` | meta | `integer[]` | Thời gian dừng thực tế từng bước (ms, `performance.now()`, tạm dừng khi ẩn tab) |
+| `task_attempts.hint_clicks_per_step` | meta | `integer[]` | Số lần mở gợi ý theo từng bước |
+| `task_attempts.hint_time_to_click_ms` | meta | `integer[]` (có `NULL`) | Độ trễ trước lần bấm gợi ý đầu tiên (ms); `NULL` = chưa từng bấm gợi ý |
+| `task_attempts.revision_count` | meta | integer ≥ 0 | Số lần sửa đáp án (đã debounce cho text/số) |
+| `task_attempts.dropoff_step` | meta | smallint 1..4 hoặc `null` | Bước chính xác học sinh dừng bài (đầu vào Survival / MNAR) |
+| `task_attempts.return_latency_sec` | derived | integer ≥ 0 hoặc `null` | Giây kể từ lượt `TaskAttempt` liền trước đến khi bắt đầu lượt này |
+| `task_attempts.low_confidence` | derived | boolean | Cờ bấm lướt (`totalActiveSec < 60s` hoặc `>50%` bước `<10s`) — lọc bỏ hoàn toàn khi cập nhật Bayesian |
+| `task_attempts.hint_separation` | derived | boolean | Tố chất cao nhưng thiếu kiến thức nền — không trừ điểm, báo bổ trợ |
+| `task_attempts.soft_disconfirmation` | derived | boolean | Bỏ dở bước 2–4 do `lost_interest_or_too_hard` — tín hiệu mềm MNAR |
+| `task_attempts.rec_policy` / `rec_propensity` | meta | text / `(0, 1]` | Chính sách Bandit (`thompson`/`ucb`/`contrasting`) và xác suất chọn bài phục vụ OPE |
+

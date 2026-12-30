@@ -83,6 +83,17 @@ export function createInitialAttemptDraft(params: {
     calibrationResults: {},
     reflection: null,
     selectedMicroNextStep: false,
+    stepDurationsMs: [],
+    hintClicksPerStep: [],
+    hintTimeToClickMs: [],
+    revisionCount: 0,
+    dropoffStep: null,
+    returnLatencySec: null,
+    lowConfidence: false,
+    hintSeparation: false,
+    softDisconfirmation: false,
+    recPolicy: null,
+    recPropensity: null,
     syncedAt: null,
   };
 }

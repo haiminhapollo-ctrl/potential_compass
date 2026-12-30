@@ -15,6 +15,11 @@ import { InsightSourceNote } from "@/components/InsightSourceNote";
 import { Button } from "@/components/ui/Button";
 import { requireTeacher } from "@/lib/auth/session";
 import { MAX_SAME_POSITION_RUN, MIN_SECONDS_PER_QUESTION, surveyAttemptFlags } from "@/lib/survey";
+import {
+  attemptMeanPersistenceSec,
+  computeTwoAxisProfile,
+  DIAGNOSTIC_TAG_LABELS,
+} from "@/lib/work-samples/bayesian-profile";
 import { submitTeacherReviewAction } from "./actions";
 
 const STAR_TOTAL = 5;
@@ -66,7 +71,7 @@ export default async function TeacherStudentDetailPage({
   const classGroup = classes.find((c) => c.id === student.classId);
   if (!classGroup) notFound(); // khong thuoc truong nay -> coi nhu khong ton tai
 
-  const [profile, logs, activities, attempts, questions, saved, snapshots, labels, quizAttempts] = await Promise.all([
+  const [profile, logs, activities, attempts, questions, saved, snapshots, labels, quizAttempts, explorationTasks, taskAttempts] = await Promise.all([
     repo.getProfile(student.id),
     repo.listActivityLogsByStudent(student.id),
     repo.listActivities(),
@@ -76,8 +81,22 @@ export default async function TeacherStudentDetailPage({
     repo.listSnapshots(student.id),
     repo.listOutcomeLabels([student.id]),
     repo.listQuizAttempts([student.id]),
+    repo.listExplorationTasks(),
+    repo.listTaskAttemptsByUser(student.id),
   ]);
   const responses = attempts.at(-1)?.responses ?? [];
+  const twoAxis = computeTwoAxisProfile({
+    questions,
+    responses,
+    tasks: explorationTasks,
+    attempts: taskAttempts,
+  });
+  const testedDomainList = twoAxis.domainList.filter((d) => d.totalAttempts > 0);
+  const untestedTopList = [...twoAxis.domainList]
+    .filter((d) => d.totalAttempts === 0)
+    .sort((a, b) => b.interestScore - a.interestScore)
+    .slice(0, 2);
+  const matrixRows = [...testedDomainList, ...untestedTopList];
   const myReview = labels.find(
     (l) => l.rater === "teacher" && l.raterId === session.id && l.topDomains.join() === profile?.topDomains.join()
   );
@@ -280,14 +299,110 @@ export default async function TeacherStudentDetailPage({
 
       <ProfileHistory snapshots={snapshots} />
 
+      <Card className="space-y-4">
+        <div>
+          <CardTitle>Mô hình 2 trục: Sở thích × Độ hợp ma sát nghề (Trải nghiệm nghề sâu)</CardTitle>
+          <p className="mt-1 text-xs font-medium text-ink-500">
+            Trục <strong>Sở thích</strong> (0–100) lấy từ prior Thurstonian của khảo sát cộng tín hiệu tự nguyện quay lại. Trục{" "}
+            <strong>Độ hợp ma sát</strong> lấy độc lập từ các lượt Work Sample hợp lệ (lọc bỏ <code>low_confidence</code>, không trừ cứng
+            khi bỏ dở có chủ đích hay thiếu kiến thức nền). Hậu nghiệm Bayesian hiển thị kèm khoảng tin cậy 90%.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          {matrixRows.map((row) => {
+            const domain = getDomain(row.domainCode);
+            if (!domain) return null;
+            return (
+              <div key={row.domainCode} className="rounded border border-border-passive bg-surface-page p-3 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Badge colorHex={domain.colorHex}>{domain.name}</Badge>
+                  <span className="text-xs font-semibold text-ink-600">
+                    {DIAGNOSTIC_TAG_LABELS[row.diagnosticTag]}
+                  </span>
+                </div>
+                <p className="nums mt-2 text-xs font-medium text-ink-700">
+                  Sở thích: <strong>{row.interestScore.toFixed(1)}</strong> · Hậu nghiệm Bayesian:{" "}
+                  <strong>{row.posteriorScore.toFixed(1)}</strong> [{row.credibleInterval90[0].toFixed(0)}–{row.credibleInterval90[1].toFixed(0)}]
+                </p>
+                <p className="mt-1 text-xs font-semibold text-ink-800">
+                  Ma trận 2×2: {row.quadrantLabel}
+                </p>
+                {row.teacherAlert && (
+                  <p className="mt-2 rounded border border-status-warning bg-status-warning-wash px-2.5 py-1.5 text-xs font-semibold text-status-warning">
+                    💡 {row.teacherAlert}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {taskAttempts.length === 0 ? (
+          <p className="text-xs font-medium text-ink-400">Học sinh chưa thực hiện bài trải nghiệm nghề sâu nào.</p>
+        ) : (
+          <ul className="space-y-2">
+            {taskAttempts.map((ta) => {
+              const taskMeta = explorationTasks.find((t) => t.id === ta.taskId && t.version === ta.taskVersion)
+                ?? explorationTasks.find((t) => t.id === ta.taskId);
+              const persistSec = attemptMeanPersistenceSec(ta);
+              const totalHints = (ta.hintClicksPerStep ?? []).reduce((a, b) => a + b, 0);
+              return (
+                <li key={ta.attemptId} className="panel-sunken px-4 py-3 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-ink-800">
+                      {taskMeta?.title ?? ta.taskId} <span className="nums text-xs font-medium text-ink-500">(v{ta.taskVersion})</span>
+                    </span>
+                    <span className="rounded border border-border-passive bg-surface-card px-2 py-0.5 font-semibold text-ink-700">
+                      {ta.status === "completed" ? "Hoàn thành" : ta.status === "abandoned" ? `Dừng ở bước ${ta.dropoffStep ?? "?"}` : "Đang làm"}
+                    </span>
+                  </div>
+                  <p className="nums mt-1.5 text-ink-600">
+                    Thời gian: {formatDuration(ta.totalActiveSec)} · Gợi ý: {totalHints} lần
+                    {persistSec !== null ? ` (kiên trì TB ${persistSec}s trước khi bấm)` : ""}
+                    {` · Sửa đáp án: ${ta.revisionCount ?? 0} lần`}
+                    {ta.returnLatencySec !== null && ta.returnLatencySec !== undefined
+                      ? ` · Quay lại sau ${Math.round(ta.returnLatencySec / 3600)}h`
+                      : ""}
+                    {ta.recPolicy ? ` · Policy: ${ta.recPolicy}${ta.recPropensity ? ` (p=${ta.recPropensity.toFixed(2)})` : ""}` : ""}
+                  </p>
+                  {ta.reflection && (
+                    <p className="mt-1 text-ink-700">
+                      Chịu ma sát: <strong>{ta.reflection.frictionTolerance}/5</strong> · Độ khó cảm nhận:{" "}
+                      <strong>{ta.reflection.perceivedDifficulty}/5</strong> · Muốn thử thêm:{" "}
+                      <strong>{ta.reflection.wouldTryAgain ? "Có" : "Chưa"}</strong>
+                    </p>
+                  )}
+                  {ta.lowConfidence && (
+                    <p className="mt-1.5 font-semibold text-status-warning">
+                      ⚠ Làm rất nhanh (low_confidence — đã lọc khỏi cập nhật điểm, chỉ để thầy cô hỏi thăm).
+                    </p>
+                  )}
+                  {ta.hintSeparation && (
+                    <p className="mt-1.5 font-semibold text-brand-700">
+                      💡 Tố chất cao nhưng thiếu kiến thức nền (hint_separation) — nên bổ trợ kiến thức thay vì khuyên đổi ngành.
+                    </p>
+                  )}
+                  {ta.softDisconfirmation && (
+                    <p className="mt-1.5 font-semibold text-ink-600">
+                      ℹ️ Bỏ dở có chủ đích (soft_disconfirmation · MNAR): tín hiệu mềm không trừ điểm cứng.
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Card>
+
       <section>
         <h2 className="mb-1 text-sm font-semibold uppercase tracking-[0.06em] text-ink-500">
           Phản hồi sau từng hoạt động ({logs.length})
         </h2>
         <p className="mb-2.5 text-xs font-medium text-ink-400">
-          Chỉ <strong className="font-semibold">số sao</strong> được tính vào hồ sơ. Cảm nhận, mức tự tin, độ khó
-          (bấm chọn) và phần tự viết đều <strong className="font-semibold">không bắt buộc</strong>. Các phần này dùng để hệ
-          thống phản hồi học sinh ngay sau hoạt động và để thầy cô biết em nào cần hỗ trợ.
+          Lưu trữ chỉ đọc (legacy 3–5 phút), <strong>tách biệt hoàn toàn</strong> khỏi trục Độ hợp ma sát nghề của Work Samples. Chỉ{" "}
+          <strong className="font-semibold">số sao</strong> được tính vào hồ sơ khảo sát cũ. Cảm nhận, mức tự tin, độ khó (bấm chọn) và phần tự viết đều{" "}
+          <strong className="font-semibold">không bắt buộc</strong>.
         </p>
 
         {sortedLogs.length === 0 ? (

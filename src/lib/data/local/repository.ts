@@ -580,6 +580,7 @@ export class LocalJsonRepository implements Repository {
     const attempts = await readCollection<TaskAttempt>("task_attempts", []);
     return attempts
       .filter((a) => a.userId === userId)
+      .map(withTaskAttemptDefaults)
       .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
   }
 
@@ -588,12 +589,14 @@ export class LocalJsonRepository implements Repository {
     const attempts = await readCollection<TaskAttempt>("task_attempts", []);
     return attempts
       .filter((a) => ids.has(a.userId))
+      .map(withTaskAttemptDefaults)
       .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
   }
 
   async getTaskAttemptById(attemptId: string): Promise<TaskAttempt | null> {
     const attempts = await readCollection<TaskAttempt>("task_attempts", []);
-    return attempts.find((a) => a.attemptId === attemptId) ?? null;
+    const found = attempts.find((a) => a.attemptId === attemptId);
+    return found ? withTaskAttemptDefaults(found) : null;
   }
 
   async saveTaskAttempt(attempt: NewTaskAttempt): Promise<TaskAttempt> {
@@ -606,15 +609,15 @@ export class LocalJsonRepository implements Repository {
         throw new AttemptOwnerConflictError(attempt.attemptId);
       }
       if (existing.status === "completed") {
-        return existing;
+        return withTaskAttemptDefaults(existing);
       }
     }
-    const saved: TaskAttempt = {
+    const saved: TaskAttempt = withTaskAttemptDefaults({
       ...attempt,
       syncedAt: attempt.syncedAt ?? now,
       createdAt: idx >= 0 ? attempts[idx]!.createdAt ?? now : now,
       updatedAt: now,
-    };
+    });
     if (idx >= 0) attempts[idx] = saved;
     else attempts.push(saved);
     await writeCollection("task_attempts", attempts);
@@ -762,5 +765,21 @@ function withSnapshotDefaults(s: ProfileSnapshot): ProfileSnapshot {
     dataCutoffAt: s.dataCutoffAt ?? null,
     nResponses: s.nResponses ?? null,
     nActivityLogs: s.nActivityLogs ?? null,
+  };
+}
+function withTaskAttemptDefaults(a: TaskAttempt): TaskAttempt {
+  return {
+    ...a,
+    stepDurationsMs: Array.isArray(a.stepDurationsMs) ? a.stepDurationsMs : [],
+    hintClicksPerStep: Array.isArray(a.hintClicksPerStep) ? a.hintClicksPerStep : [],
+    hintTimeToClickMs: Array.isArray(a.hintTimeToClickMs) ? a.hintTimeToClickMs : [],
+    revisionCount: typeof a.revisionCount === "number" ? a.revisionCount : 0,
+    dropoffStep: typeof a.dropoffStep === "number" ? a.dropoffStep : null,
+    returnLatencySec: typeof a.returnLatencySec === "number" ? a.returnLatencySec : null,
+    lowConfidence: Boolean(a.lowConfidence),
+    hintSeparation: Boolean(a.hintSeparation),
+    softDisconfirmation: Boolean(a.softDisconfirmation),
+    recPolicy: a.recPolicy ?? null,
+    recPropensity: typeof a.recPropensity === "number" ? a.recPropensity : null,
   };
 }

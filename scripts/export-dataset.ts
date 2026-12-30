@@ -216,6 +216,70 @@ async function main() {
     active_next_week: r.active_next_week ?? "", // nhan du doan ngung tuong tac (chi co khi tuan sau DA ket thuc)
   }));
   write("features_student_week.csv", features);
+
+  // ---- Work Samples v2 (an danh; KHONG xuat optionalNote hay van ban short_text tho) ----
+  const classOfStudent = new Map(d.students.map((s) => [s.id, s.classId] as const));
+  const taskMetaByKey = new Map(d.explorationTasks.map((t) => [`${t.id}@v${t.version}`, t] as const));
+  write(
+    "exploration_tasks.csv",
+    d.explorationTasks.map((t) => ({
+      task_id: t.id,
+      version: t.version,
+      schema_version: t.schemaVersion ?? 1,
+      domain: t.domainCode,
+      track: t.track,
+      estimated_minutes: t.estimatedMinutes,
+      n_steps: t.steps.length,
+    }))
+  );
+  write(
+    "task_attempts.csv",
+    d.taskAttempts
+      .filter((a) => consented.has(a.userId))
+      .map((a) => {
+        const meta = taskMetaByKey.get(`${a.taskId}@v${a.taskVersion}`);
+        const calVals = Object.values(a.calibrationResults ?? {});
+        const shortTextChars = meta
+          ? meta.steps
+              .filter((s) => s.inputType === "short_text")
+              .reduce((sum, s) => {
+                const v = a.stepResponses[s.id];
+                return sum + (typeof v === "string" ? v.trim().length : 0);
+              }, 0)
+          : 0;
+        const cid = classOfStudent.get(a.userId);
+        return {
+          attempt: pid(a.attemptId),
+          student: pid(a.userId),
+          class: cid ? pid(cid) : "",
+          task_id: a.taskId,
+          task_version: a.taskVersion,
+          domain: meta?.domainCode ?? "",
+          status: a.status,
+          abandon_reason: a.abandonReason ?? "",
+          total_active_sec: a.totalActiveSec,
+          step_durations_ms: JSON.stringify(a.stepDurationsMs ?? []),
+          hint_clicks_per_step: JSON.stringify(a.hintClicksPerStep ?? []),
+          hint_time_to_click_ms: JSON.stringify(a.hintTimeToClickMs ?? []),
+          revision_count: a.revisionCount ?? 0,
+          dropoff_step: a.dropoffStep ?? "",
+          return_latency_sec: a.returnLatencySec ?? "",
+          friction_tolerance: a.reflection?.frictionTolerance ?? "",
+          perceived_difficulty: a.reflection?.perceivedDifficulty ?? "",
+          would_try_again: a.reflection ? (a.reflection.wouldTryAgain ? 1 : 0) : "",
+          low_confidence: a.lowConfidence ? 1 : 0,
+          hint_separation: a.hintSeparation ? 1 : 0,
+          soft_disconfirmation: a.softDisconfirmation ? 1 : 0,
+          rec_policy: a.recPolicy ?? "",
+          rec_propensity: a.recPropensity ?? "",
+          n_matched: calVals.filter((v) => v === "matched").length,
+          n_partial: calVals.filter((v) => v === "partial").length,
+          n_missed: calVals.filter((v) => v === "missed").length,
+          short_text_chars: shortTextChars,
+          created_at: a.createdAt ?? "",
+        };
+      })
+  );
   console.log(`\nDa xuat vao ${out} (loai ${d.students.length - consented.size} hoc sinh chua co xac nhan phu huynh).`);
 }
 

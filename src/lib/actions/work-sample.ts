@@ -72,6 +72,13 @@ export async function submitTaskAttemptAction(
     rubricCheckResults: rawAttempt.rubricCheckResults,
     reflection: rawAttempt.reflection,
     selectedMicroNextStep: rawAttempt.selectedMicroNextStep,
+    stepDurationsMs: rawAttempt.stepDurationsMs,
+    hintClicksPerStep: rawAttempt.hintClicksPerStep,
+    hintTimeToClickMs: rawAttempt.hintTimeToClickMs,
+    revisionCount: rawAttempt.revisionCount,
+    dropoffStep: rawAttempt.dropoffStep,
+    recPolicy: rawAttempt.recPolicy,
+    recPropensity: rawAttempt.recPropensity,
   });
 
   if (!parsed.success) {
@@ -94,7 +101,8 @@ export async function submitTaskAttemptAction(
     if (existing && existing.status === "completed") {
       alreadySubmitted = true;
     } else {
-      const graded = gradeAttemptOnServer(task, parsed.data, student.id);
+      const priorAttempts = await repo.listTaskAttemptsByUser(student.id);
+      const graded = gradeAttemptOnServer(task, parsed.data, student.id, priorAttempts);
       if (!graded.ok) {
         return { ok: false, error: "anti_spam_rejected", retryable: false };
       }

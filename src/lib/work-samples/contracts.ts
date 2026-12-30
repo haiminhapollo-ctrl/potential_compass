@@ -328,6 +328,14 @@ export const workSampleAttemptPayloadSchema = z.object({
   rubricCheckResults: z.record(z.string(), z.record(z.string(), z.boolean())).optional(),
   reflection: taskAttemptReflectionSchema.nullable(),
   selectedMicroNextStep: z.boolean(),
+  // Optional DS v2.0 telemetry & bandit metadata (legacy offline payloads without these still pass)
+  stepDurationsMs: z.array(z.number().int().min(0)).optional(),
+  hintClicksPerStep: z.array(z.number().int().min(0)).optional(),
+  hintTimeToClickMs: z.array(z.number().int().min(0).nullable()).optional(),
+  revisionCount: z.number().int().min(0).optional(),
+  dropoffStep: z.number().int().min(1).nullable().optional(),
+  recPolicy: z.string().max(40).nullable().optional(),
+  recPropensity: z.number().gt(0).lte(1).nullable().optional(),
 });
 
 export type WorkSampleSubmitRequest = z.infer<typeof workSampleAttemptPayloadSchema>;

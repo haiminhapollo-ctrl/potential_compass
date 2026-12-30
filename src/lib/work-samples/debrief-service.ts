@@ -94,7 +94,8 @@ function formatExactValueLabel(step: TaskStep): string | undefined {
 export function gradeAttemptOnServer(
   task: ExplorationTask,
   payload: WorkSampleSubmitRequest,
-  userId: string
+  userId: string,
+  priorUserAttempts: TaskAttempt[] = []
 ): { ok: true; attempt: TaskAttempt } | { ok: false; reason: string } {
   const calibrationResults: Record<string, CalibrationOutcome> = {};
   const rubricCheckResults: Record<string, Record<string, boolean>> = {};
@@ -123,25 +124,96 @@ export function gradeAttemptOnServer(
     }
   }
 
+  // --- Authoritative normalization of DS v2.0 implicit telemetry ---
+  const stepCount = task.steps.length;
+  const usedHintSet = new Set(payload.usedHintStepIds);
+
+  const stepDurationsMs =
+    payload.stepDurationsMs && payload.stepDurationsMs.length === stepCount
+      ? payload.stepDurationsMs.map((v) => Math.max(0, Math.round(Number.isFinite(v) ? v : 0)))
+      : task.steps.map((s) =>
+          Math.max(0, Math.round((payload.timeSpentPerStepSec[s.id] ?? 0) * 1000))
+        );
+
+  const hintClicksPerStep = task.steps.map((s, i) => {
+    const raw =
+      payload.hintClicksPerStep && payload.hintClicksPerStep.length === stepCount
+        ? Math.max(0, Math.round(Number.isFinite(payload.hintClicksPerStep[i]!) ? payload.hintClicksPerStep[i]! : 0))
+        : 0;
+    return usedHintSet.has(s.id) ? Math.max(1, raw) : raw;
+  });
+
+  // Never store 0 for unclicked steps — NULL strictly distinguishes "never clicked hint"
+  const hintTimeToClickMs: (number | null)[] = task.steps.map((_, i) => {
+    if (hintClicksPerStep[i]! <= 0) return null;
+    const raw =
+      payload.hintTimeToClickMs && payload.hintTimeToClickMs.length === stepCount
+        ? payload.hintTimeToClickMs[i]
+        : null;
+    if (typeof raw === "number" && Number.isFinite(raw) && raw >= 0) {
+      return Math.round(raw);
+    }
+    return null;
+  });
+
+  const revisionCount = Math.max(0, Math.round(payload.revisionCount ?? 0));
+
+  const dropoffStep =
+    payload.status === "abandoned"
+      ? task.steps.find((s) => s.id === payload.abandonedAtStepId)?.order ??
+        payload.dropoffStep ??
+        1
+      : null;
+
+  const nowMs = Date.now();
+  let latestPriorMs: number | null = null;
+  for (const prev of priorUserAttempts) {
+    if (prev.attemptId === payload.attemptId || prev.status === "in_progress") continue;
+    const ts = Date.parse(prev.updatedAt ?? prev.syncedAt ?? prev.createdAt ?? "");
+    if (Number.isFinite(ts) && ts <= nowMs) {
+      if (latestPriorMs === null || ts > latestPriorMs) latestPriorMs = ts;
+    }
+  }
+  const estimatedStartMs = nowMs - Math.max(0, payload.totalActiveSec) * 1000;
+  const returnLatencySec =
+    latestPriorMs !== null ? Math.max(0, Math.round((estimatedStartMs - latestPriorMs) / 1000)) : null;
+
+  const draftAttempt: TaskAttempt = {
+    attemptId: payload.attemptId,
+    userId,
+    taskId: task.id,
+    taskVersion: task.version,
+    status: payload.status,
+    abandonedAtStepId: payload.abandonedAtStepId,
+    abandonReason: payload.abandonReason,
+    stepResponses: payload.stepResponses,
+    usedHintStepIds: payload.usedHintStepIds,
+    timeSpentPerStepSec: payload.timeSpentPerStepSec,
+    totalActiveSec: payload.totalActiveSec,
+    rubricCheckResults,
+    calibrationResults,
+    reflection: payload.reflection,
+    selectedMicroNextStep: payload.selectedMicroNextStep,
+    stepDurationsMs,
+    hintClicksPerStep,
+    hintTimeToClickMs,
+    revisionCount,
+    dropoffStep,
+    returnLatencySec,
+    recPolicy: payload.recPolicy ?? null,
+    recPropensity: payload.recPropensity ?? null,
+    syncedAt: new Date(nowMs).toISOString(),
+  };
+
+  const signals = evaluateScoringSignals(task, draftAttempt);
+
   return {
     ok: true,
     attempt: {
-      attemptId: payload.attemptId,
-      userId,
-      taskId: task.id,
-      taskVersion: task.version,
-      status: payload.status,
-      abandonedAtStepId: payload.abandonedAtStepId,
-      abandonReason: payload.abandonReason,
-      stepResponses: payload.stepResponses,
-      usedHintStepIds: payload.usedHintStepIds,
-      timeSpentPerStepSec: payload.timeSpentPerStepSec,
-      totalActiveSec: payload.totalActiveSec,
-      rubricCheckResults,
-      calibrationResults,
-      reflection: payload.reflection,
-      selectedMicroNextStep: payload.selectedMicroNextStep,
-      syncedAt: new Date().toISOString(),
+      ...draftAttempt,
+      lowConfidence: signals.confidence === "low_confidence",
+      hintSeparation: signals.hintSignal === "potential_needs_foundation",
+      softDisconfirmation: signals.abandonmentSignal === "soft_disconfirmation",
     },
   };
 }

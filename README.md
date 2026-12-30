@@ -155,3 +155,40 @@ docs/                      Tài liệu bàn giao (.docx) và tài liệu dữ li
 - Đăng nhập giáo viên: tài khoản riêng từng người (email + mật khẩu scrypt,
   bắt đổi mật khẩu tạm, khóa 15 phút sau 5 lần sai, đổi mật khẩu đăng xuất mọi
   phiên cũ). Quản trị viên tạo/đặt lại mật khẩu ở trang "Giáo viên".
+
+## Kiến trúc Data Science & Kiểm định Thống kê (v2.0)
+
+Phân hệ trải nghiệm nghề sâu (**High-Friction Work Samples**, `/hoc-sinh/trai-nghiem`)
+vận hành theo mô hình **2 trục trực giao (`Sở thích × Độ hợp ma sát nghề`)**,
+tách biệt hoàn toàn khỏi `activity_logs` legacy (3–5 phút):
+
+- **Telemetry & QC:** 6 trường hành vi độ phân giải cao (`step_durations_ms`,
+  `hint_clicks_per_step`, `hint_time_to_click_ms`, `revision_count`,
+  `dropoff_step`, `return_latency_sec`) + cờ `low_confidence`,
+  `hint_separation`, `soft_disconfirmation`. Form phản hồi tối giản **3 câu trắc
+  nghiệm 1 chạm**.
+- **Online Engine:** Prior Thurstonian/Luce MAP → Cập nhật **Bayesian liên hợp**
+  `(μ_post, σ²_post)` kèm khoảng tin cậy 90% → Gợi ý **Multi-Armed Bandit**
+  (`thompson` | `ucb` | `contrasting`) tối ưu Information Gain và ghi
+  `rec_propensity`.
+- **Offline Python Validation Suite (`ds_pipeline/`):** Monte Carlo Simulation,
+  MNAR Step-Level Survival Analysis (Kaplan–Meier & Cox PH), Hierarchical
+  Mixed-Effects Calibration (`ICC`), và Domain-Agnostic GMM + BIC + LCA +
+  Bootstrap ARI. Báo cáo & biểu đồ SVG:
+  [`docs/reports/nus_data_science_validation.md`](./docs/reports/nus_data_science_validation.md).
+
+| Lệnh | Việc |
+|---|---|
+| `npm run ds:test` | Chạy `pytest` cho `ds_pipeline/tests/` |
+| `npm run ds:report` | Chạy mô phỏng + sinh báo cáo kiểm định và 4 biểu đồ SVG vào `docs/reports/` |
+
+### Quy trình triển khai & Rollback (Zero-Downtime)
+
+1. **Supabase migrations (theo thứ tự):** đảm bảo `20261229` → `20261232` đã
+   chạy, sau đó chạy `supabase/migrations/20261233_work_samples_ds_telemetry.sql`
+   (chỉ `ADD COLUMN IF NOT EXISTS` có default/nullable — an toàn với code cũ).
+2. **Vercel env vars:**
+   - `NEXT_PUBLIC_ENABLE_WORK_SAMPLES=true` (tắt tức thì bằng `false`)
+   - `NEXT_PUBLIC_WS_REC_POLICY=thompson` (đổi về `contrasting` để rollback thuật toán gợi ý)
+3. **CI Gate (`.github/workflows/ci.yml`):** gồm 2 job song song `check`
+   (typecheck, lint, `check:logic`, build) và `python-ds` (`pytest`).
