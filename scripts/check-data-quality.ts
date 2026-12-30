@@ -72,8 +72,36 @@ async function main() {
     d.logs.length
   );
 
+  // --- Work Samples v2 (DS telemetry integrity) ---
+  const taskKeys = new Set(d.explorationTasks.map((t) => `${t.id}@v${t.version}`));
+  report(
+    "LOI",
+    "Work Sample attempt tro toi (task_id, version) khong ton tai",
+    d.taskAttempts.filter((a) => !taskKeys.has(`${a.taskId}@v${a.taskVersion}`)).map((a) => a.attemptId),
+    d.taskAttempts.length
+  );
+  report(
+    "LOI",
+    "Work Sample attempt da hoan thanh nhung van co dropoff_step != null",
+    d.taskAttempts.filter((a) => a.status === "completed" && a.dropoffStep !== null && a.dropoffStep !== undefined).map((a) => a.attemptId),
+    d.taskAttempts.length
+  );
+  report(
+    "LOI",
+    "Work Sample telemetry co gia tri am (stepDurationsMs / hintClicksPerStep)",
+    d.taskAttempts.filter((a) =>
+      (a.stepDurationsMs ?? []).some((v) => v < 0) ||
+      (a.hintClicksPerStep ?? []).some((v) => v < 0) ||
+      (a.revisionCount ?? 0) < 0
+    ).map((a) => a.attemptId),
+    d.taskAttempts.length
+  );
+  report("THONG TIN", "Work Sample co co low_confidence (da loc khoi cap nhat Bayesian)", d.taskAttempts.filter((a) => a.lowConfidence).map((a) => a.attemptId), d.taskAttempts.length);
+  report("THONG TIN", "Work Sample co co hint_separation (to chat cao, thieu nen)", d.taskAttempts.filter((a) => a.hintSeparation).map((a) => a.attemptId), d.taskAttempts.length);
+  report("THONG TIN", "Work Sample co co soft_disconfirmation (bo do co chu dich MNAR)", d.taskAttempts.filter((a) => a.softDisconfirmation).map((a) => a.attemptId), d.taskAttempts.length);
+
   // --- Quyen rieng tu / dong y ---
-  const withData = new Set([...d.responses.map((r) => r.studentId), ...d.logs.map((l) => l.studentId)]);
+  const withData = new Set([...d.responses.map((r) => r.studentId), ...d.logs.map((l) => l.studentId), ...d.taskAttempts.map((a) => a.userId)]);
   report(
     "CANH BAO",
     "Hoc sinh CO du lieu nhung CHUA co xac nhan phu huynh (bi loai khoi xuat du lieu)",
@@ -92,7 +120,7 @@ async function main() {
   report("THONG TIN", "Nhan xet chua ghi nguon goc (du lieu cu)", surveyed.filter((p) => p.lastInsight && !p.insightProvenance).map((p) => p.studentId), surveyed.length);
 
   console.log(`\nBAO CAO CHAT LUONG DU LIEU - ${new Date().toISOString()}`);
-  console.log(`Hoc sinh ${d.students.length} | lan lam khao sat ${d.attempts.length} | cau tra loi hien tai ${d.responses.length} | hoat dong ${d.logs.length} | su kien goi y ${d.events.length} | nhan danh gia ${d.labels.length}\n`);
+  console.log(`Hoc sinh ${d.students.length} | lan lam khao sat ${d.attempts.length} | cau tra loi hien tai ${d.responses.length} | hoat dong ${d.logs.length} | work samples ${d.taskAttempts.length} | su kien goi y ${d.events.length} | nhan danh gia ${d.labels.length}\n`);
   for (const f of findings) {
     const mark = f.count === 0 ? "✅" : f.level === "LOI" ? "❌" : f.level === "CANH BAO" ? "⚠️ " : "ℹ️ ";
     const rate = f.total ? ` (${((f.count / f.total) * 100).toFixed(1)}% / ${f.total})` : "";

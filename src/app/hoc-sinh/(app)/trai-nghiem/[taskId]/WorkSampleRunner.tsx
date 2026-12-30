@@ -85,6 +85,8 @@ export function WorkSampleRunner({
   allTasks,
   latestServerCompleted,
   initialDebriefStatus,
+  recPolicy = null,
+  recPropensity = null,
 }: {
   studentId: string;
   studentCode: string;
@@ -95,6 +97,8 @@ export function WorkSampleRunner({
   allTasks: PublicExplorationTask[];
   latestServerCompleted: TaskAttempt | null;
   initialDebriefStatus: DebriefStatusResponse | null;
+  recPolicy?: string | null;
+  recPropensity?: number | null;
 }) {
   const router = useRouter();
   const normalizedCode = normalizeWorkSampleStudentCode(studentCode);
@@ -121,14 +125,12 @@ export function WorkSampleRunner({
   const [showAbandonSheet, setShowAbandonSheet] = useState(false);
   const [restoredBanner, setRestoredBanner] = useState(false);
 
-  // Reflection form states
+  // Reflection form states (3 one-tap questions per explicit UI minimization spec)
   const [frictionTolerance, setFrictionTolerance] = useState<1 | 2 | 3 | 4 | 5 | null>(null);
   const [fitOptionId, setFitOptionId] = useState<"energized" | "neutral" | "drained" | undefined>(undefined);
   const [fitWeight, setFitWeight] = useState<number | undefined>(undefined);
   const [perceivedDifficulty, setPerceivedDifficulty] = useState<1 | 2 | 3 | 4 | 5 | null>(null);
   const [wouldTryAgain, setWouldTryAgain] = useState<boolean | null>(null);
-  const [selectedMicroNextStep, setSelectedMicroNextStep] = useState(true);
-  const [optionalNote, setOptionalNote] = useState("");
   const [reflectionError, setReflectionError] = useState<string | null>(null);
 
   // Khoi phuc bai da nop (server hoac hang doi offline cua dung studentCode) / ban nhap dang do
@@ -184,6 +186,12 @@ export function WorkSampleRunner({
       taskId: task.id,
       taskVersion: task.version,
     });
+    fresh.stepDurationsMs = task.steps.map(() => 0);
+    fresh.hintClicksPerStep = task.steps.map(() => 0);
+    fresh.hintTimeToClickMs = task.steps.map(() => null);
+    fresh.revisionCount = 0;
+    fresh.recPolicy = recPolicy;
+    fresh.recPropensity = recPropensity;
     for (const s of task.steps) {
       if (s.inputType === "ordered_list" && s.options) {
         fresh.stepResponses[s.id] = s.options.map((o) => o.id);
@@ -191,7 +199,7 @@ export function WorkSampleRunner({
     }
     setAttempt(fresh);
     setHydrated(true);
-  }, [latestServerCompleted, normalizedCode, studentId, task]);
+  }, [latestServerCompleted, normalizedCode, recPolicy, recPropensity, studentId, task]);
 
   // Tu dong chuyen tu trang thai offline -> da nop (va tai kem debrief neu lop da mo) khi sync nen xong
   useEffect(() => {
@@ -227,17 +235,76 @@ export function WorkSampleRunner({
   const currentStep = task.steps[currentStepIdx]!;
   const attemptRef = useRef(attempt);
   attemptRef.current = attempt;
-  const timingRef = useRef<{ totalActiveSec: number; timeSpentPerStepSec: Record<string, number> }>({
+  const stepCount = task.steps.length;
+
+  const initStepDurations = (a: TaskAttempt): number[] =>
+    a.stepDurationsMs && a.stepDurationsMs.length === stepCount
+      ? a.stepDurationsMs.map((v) => Math.max(0, Math.round(v)))
+      : task.steps.map((s) => Math.max(0, Math.round((a.timeSpentPerStepSec[s.id] ?? 0) * 1000)));
+  const initHintClicks = (a: TaskAttempt): number[] =>
+    a.hintClicksPerStep && a.hintClicksPerStep.length === stepCount
+      ? a.hintClicksPerStep.map((v) => Math.max(0, Math.round(v)))
+      : task.steps.map((s) => (a.usedHintStepIds.includes(s.id) ? 1 : 0));
+  const initHintLatency = (a: TaskAttempt): (number | null)[] =>
+    a.hintTimeToClickMs && a.hintTimeToClickMs.length === stepCount
+      ? [...a.hintTimeToClickMs]
+      : task.steps.map(() => null);
+
+  const timingRef = useRef<{
+    totalActiveSec: number;
+    timeSpentPerStepSec: Record<string, number>;
+    stepDurationsMs: number[];
+    hintClicksPerStep: number[];
+    hintTimeToClickMs: (number | null)[];
+    revisionCount: number;
+    stepTouched: Record<string, boolean>;
+    lastTextEditMs: Record<string, number>;
+    lastTickNowMs: number | null;
+  }>({
     totalActiveSec: attempt.totalActiveSec,
     timeSpentPerStepSec: { ...attempt.timeSpentPerStepSec },
+    stepDurationsMs: initStepDurations(attempt),
+    hintClicksPerStep: initHintClicks(attempt),
+    hintTimeToClickMs: initHintLatency(attempt),
+    revisionCount: attempt.revisionCount ?? 0,
+    stepTouched: {},
+    lastTextEditMs: {},
+    lastTickNowMs: null,
   });
 
   useEffect(() => {
     timingRef.current = {
       totalActiveSec: attempt.totalActiveSec,
       timeSpentPerStepSec: { ...attempt.timeSpentPerStepSec },
+      stepDurationsMs: initStepDurations(attempt),
+      hintClicksPerStep: initHintClicks(attempt),
+      hintTimeToClickMs: initHintLatency(attempt),
+      revisionCount: attempt.revisionCount ?? 0,
+      stepTouched: {},
+      lastTextEditMs: {},
+      lastTickNowMs: null,
     };
   }, [attempt.attemptId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const snapshotTelemetry = () => {
+    const tr = timingRef.current;
+    const totalMs = tr.stepDurationsMs.reduce((s, v) => s + v, 0);
+    const totalActiveSec = Math.max(tr.totalActiveSec, Math.round(totalMs / 1000));
+    const timeSpentPerStepSec: Record<string, number> = { ...tr.timeSpentPerStepSec };
+    task.steps.forEach((s, i) => {
+      timeSpentPerStepSec[s.id] = Math.floor((tr.stepDurationsMs[i] ?? 0) / 1000);
+    });
+    return {
+      totalActiveSec,
+      timeSpentPerStepSec,
+      stepDurationsMs: tr.stepDurationsMs.map((v) => Math.max(0, Math.round(v))),
+      hintClicksPerStep: tr.hintClicksPerStep.map((v) => Math.max(0, Math.round(v))),
+      hintTimeToClickMs: tr.hintTimeToClickMs.map((v) =>
+        typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.round(v) : null
+      ),
+      revisionCount: Math.max(0, Math.round(tr.revisionCount)),
+    };
+  };
 
   // Luu nhap debounce 500ms theo dung `studentCode`
   useEffect(() => {
@@ -246,60 +313,89 @@ export function WorkSampleRunner({
       saveAttemptDraft(
         {
           ...attemptRef.current,
-          totalActiveSec: timingRef.current.totalActiveSec,
-          timeSpentPerStepSec: { ...timingRef.current.timeSpentPerStepSec },
+          ...snapshotTelemetry(),
+          recPolicy: attemptRef.current.recPolicy ?? recPolicy,
+          recPropensity: attemptRef.current.recPropensity ?? recPropensity,
         },
         normalizedCode
       );
     }, 500);
     return () => window.clearTimeout(t);
-  }, [attempt, hydrated, normalizedCode, phase]);
+  }, [attempt, hydrated, normalizedCode, phase, recPolicy, recPropensity]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Do thoi gian thuc te tung buoc (tam dung khi tab bi an)
+  // Do thoi gian thuc te tung buoc bang performance.now() (tam dung khi tab bi an)
   const [currentStepElapsed, setCurrentStepElapsed] = useState(0);
   useEffect(() => {
     if (!hydrated || phase !== "steps") return;
+    const stepIdx = currentStepIdx;
     const stepId = currentStep.id;
-    setCurrentStepElapsed(timingRef.current.timeSpentPerStepSec[stepId] ?? 0);
+    const getNow = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+    timingRef.current.lastTickNowMs =
+      typeof document !== "undefined" && document.visibilityState === "hidden" ? null : getNow();
+    setCurrentStepElapsed(Math.floor((timingRef.current.stepDurationsMs[stepIdx] ?? 0) / 1000));
     let ticksSinceSave = 0;
 
+    const accumulateDelta = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        timingRef.current.lastTickNowMs = null;
+        return;
+      }
+      const now = getNow();
+      const last = timingRef.current.lastTickNowMs;
+      if (last !== null) {
+        const delta = Math.max(0, Math.min(5000, now - last));
+        timingRef.current.stepDurationsMs[stepIdx] =
+          (timingRef.current.stepDurationsMs[stepIdx] ?? 0) + delta;
+        const sec = Math.floor((timingRef.current.stepDurationsMs[stepIdx] ?? 0) / 1000);
+        timingRef.current.timeSpentPerStepSec[stepId] = sec;
+        const totalMs = timingRef.current.stepDurationsMs.reduce((a, b) => a + b, 0);
+        timingRef.current.totalActiveSec = Math.round(totalMs / 1000);
+        if (currentStep.inputType === "offline_paper_confirm") {
+          setCurrentStepElapsed(sec);
+        }
+      }
+      timingRef.current.lastTickNowMs = now;
+    };
+
     const flushDraft = () => {
+      accumulateDelta();
       if (attemptRef.current.status !== "in_progress") return;
       saveAttemptDraft(
         {
           ...attemptRef.current,
-          totalActiveSec: timingRef.current.totalActiveSec,
-          timeSpentPerStepSec: { ...timingRef.current.timeSpentPerStepSec },
+          ...snapshotTelemetry(),
+          recPolicy: attemptRef.current.recPolicy ?? recPolicy,
+          recPropensity: attemptRef.current.recPropensity ?? recPropensity,
         },
         normalizedCode
       );
     };
 
     const timer = window.setInterval(() => {
-      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
-      timingRef.current.totalActiveSec += 1;
-      const nextStepSec = (timingRef.current.timeSpentPerStepSec[stepId] ?? 0) + 1;
-      timingRef.current.timeSpentPerStepSec[stepId] = nextStepSec;
-      if (currentStep.inputType === "offline_paper_confirm") {
-        setCurrentStepElapsed(nextStepSec);
-      }
+      accumulateDelta();
       ticksSinceSave += 1;
-      if (ticksSinceSave >= 15) {
+      if (ticksSinceSave >= 30) {
         ticksSinceSave = 0;
         flushDraft();
       }
-    }, 1000);
+    }, 500);
 
     const onVisibility = () => {
-      if (document.visibilityState === "hidden") flushDraft();
+      if (document.visibilityState === "hidden") {
+        flushDraft();
+        timingRef.current.lastTickNowMs = null;
+      } else {
+        timingRef.current.lastTickNowMs = getNow();
+      }
     };
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      accumulateDelta();
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisibility);
       flushDraft();
     };
-  }, [currentStep.id, currentStep.inputType, hydrated, normalizedCode, phase]);
+  }, [currentStep.id, currentStep.inputType, currentStepIdx, hydrated, normalizedCode, phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const stepResponse = attempt.stepResponses[currentStep.id] ?? null;
   const antiSpam = useMemo(
@@ -317,23 +413,68 @@ export function WorkSampleRunner({
   const hintVisible = showHintStepIds.includes(currentStep.id);
 
   function setStepResponse(next: StepResponseValue) {
+    const stepId = currentStep.id;
+    const prevVal = attemptRef.current.stepResponses[stepId];
+    const isTextOrNum =
+      currentStep.inputType === "short_text" || currentStep.inputType === "number_calc";
+    const wasLocked = lockedStepIds.includes(stepId);
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+
+    if (isTextOrNum) {
+      const prevStr = prevVal === undefined || prevVal === null ? "" : String(prevVal);
+      const nextStr = next === null ? "" : String(next);
+      if (prevStr.trim().length > 0 && prevStr !== nextStr) {
+        const lastEdit = timingRef.current.lastTextEditMs[stepId] ?? 0;
+        if (wasLocked || now - lastEdit >= 2000) {
+          timingRef.current.revisionCount += 1;
+        }
+      }
+      timingRef.current.lastTextEditMs[stepId] = now;
+    } else {
+      const alreadyTouched = Boolean(timingRef.current.stepTouched[stepId]) || wasLocked;
+      if (alreadyTouched && JSON.stringify(prevVal ?? null) !== JSON.stringify(next ?? null)) {
+        timingRef.current.revisionCount += 1;
+      }
+      timingRef.current.stepTouched[stepId] = true;
+    }
+
     setAttempt((prev) => ({
       ...prev,
-      stepResponses: { ...prev.stepResponses, [currentStep.id]: next },
+      stepResponses: { ...prev.stepResponses, [stepId]: next },
+      revisionCount: timingRef.current.revisionCount,
     }));
   }
 
   function handleRevealHint() {
+    const stepIdx = currentStepIdx;
+    const tr = timingRef.current;
+    // Flush fresh duration right before recording hint latency
+    if (tr.lastTickNowMs !== null && typeof document !== "undefined" && document.visibilityState !== "hidden") {
+      const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+      const delta = Math.max(0, Math.min(5000, now - tr.lastTickNowMs));
+      tr.stepDurationsMs[stepIdx] = (tr.stepDurationsMs[stepIdx] ?? 0) + delta;
+      tr.lastTickNowMs = now;
+    }
+    if ((tr.hintClicksPerStep[stepIdx] ?? 0) === 0 && tr.hintTimeToClickMs[stepIdx] === null) {
+      tr.hintTimeToClickMs[stepIdx] = Math.round(tr.stepDurationsMs[stepIdx] ?? 0);
+    }
+    tr.hintClicksPerStep[stepIdx] = (tr.hintClicksPerStep[stepIdx] ?? 0) + 1;
+
     setShowHintStepIds((prev) =>
       prev.includes(currentStep.id) ? prev : [...prev, currentStep.id]
     );
-    setAttempt((prev) => {
-      if (prev.usedHintStepIds.includes(currentStep.id)) return prev;
-      return {
-        ...prev,
-        usedHintStepIds: [...prev.usedHintStepIds, currentStep.id],
-      };
-    });
+    setAttempt((prev) => ({
+      ...prev,
+      usedHintStepIds: prev.usedHintStepIds.includes(currentStep.id)
+        ? prev.usedHintStepIds
+        : [...prev.usedHintStepIds, currentStep.id],
+      hintClicksPerStep: [...tr.hintClicksPerStep],
+      hintTimeToClickMs: [...tr.hintTimeToClickMs],
+    }));
+  }
+
+  function handleHideHint() {
+    setShowHintStepIds((prev) => prev.filter((id) => id !== currentStep.id));
   }
 
   function handleConfirmAndAdvance() {
@@ -372,6 +513,13 @@ export function WorkSampleRunner({
             rubricCheckResults: finalAttempt.rubricCheckResults,
             reflection: finalAttempt.reflection,
             selectedMicroNextStep: finalAttempt.selectedMicroNextStep,
+            stepDurationsMs: finalAttempt.stepDurationsMs,
+            hintClicksPerStep: finalAttempt.hintClicksPerStep,
+            hintTimeToClickMs: finalAttempt.hintTimeToClickMs,
+            revisionCount: finalAttempt.revisionCount,
+            dropoffStep: finalAttempt.dropoffStep,
+            recPolicy: finalAttempt.recPolicy,
+            recPropensity: finalAttempt.recPropensity,
           }),
         });
         const data = (await res.json().catch(() => null)) as WorkSampleSubmitResponse | null;
@@ -414,25 +562,29 @@ export function WorkSampleRunner({
     setReflectionError(null);
     if (!frictionTolerance || !perceivedDifficulty || wouldTryAgain === null) {
       setReflectionError(
-        "Em chọn đủ cảm nhận ma sát nghề, độ khó và ý muốn thử lại trước khi nộp bài nhé."
+        "Em chọn đủ 3 câu cảm nhận trước khi nộp bài nhé."
       );
       return;
     }
 
+    const telemetry = snapshotTelemetry();
     const finalAttempt: TaskAttempt = {
       ...attempt,
-      totalActiveSec: timingRef.current.totalActiveSec,
-      timeSpentPerStepSec: { ...timingRef.current.timeSpentPerStepSec },
+      ...telemetry,
       status: "completed",
+      dropoffStep: null,
       calibrationResults: {},
       rubricCheckResults: {},
       reflection: {
         frictionTolerance,
         perceivedDifficulty,
         wouldTryAgain,
-        ...(optionalNote.trim() ? { optionalNote: optionalNote.trim() } : {}),
+        ...(fitOptionId ? { fitOptionId } : {}),
+        ...(fitWeight !== undefined ? { fitWeight } : {}),
       },
-      selectedMicroNextStep,
+      selectedMicroNextStep: false,
+      recPolicy: attempt.recPolicy ?? recPolicy,
+      recPropensity: attempt.recPropensity ?? recPropensity,
       syncedAt: null,
     };
 
@@ -447,14 +599,17 @@ export function WorkSampleRunner({
   }
 
   function handleAbandon(reason: AbandonReason) {
+    const telemetry = snapshotTelemetry();
     const abandonedAttempt: TaskAttempt = {
       ...attempt,
-      totalActiveSec: timingRef.current.totalActiveSec,
-      timeSpentPerStepSec: { ...timingRef.current.timeSpentPerStepSec },
+      ...telemetry,
       status: "abandoned",
       abandonedAtStepId: currentStep.id,
+      dropoffStep: currentStep.order,
       abandonReason: reason,
       calibrationResults: {},
+      recPolicy: attempt.recPolicy ?? recPolicy,
+      recPropensity: attempt.recPropensity ?? recPropensity,
       syncedAt: null,
     };
 
@@ -588,7 +743,7 @@ export function WorkSampleRunner({
                 />
               )}
 
-              {/* Nut goi y (co ghi nhan usedHintStepIds) */}
+              {/* Nut goi y (ghi nhan so lan bam + do tre lan dau; khong tru diem) */}
               {currentStep.hint && (
                 <div>
                   {!hintVisible ? (
@@ -597,13 +752,24 @@ export function WorkSampleRunner({
                       onClick={handleRevealHint}
                       className="focus-ring text-xs font-semibold text-brand-700 underline"
                     >
-                      Cần gợi ý cách suy nghĩ? (hệ thống ghi nhận nhẹ, không trừ điểm)
+                      {attempt.usedHintStepIds.includes(currentStep.id)
+                        ? "Xem lại gợi ý cách suy nghĩ"
+                        : "Cần gợi ý cách suy nghĩ? (hệ thống ghi nhận nhẹ, không trừ điểm)"}
                     </button>
                   ) : (
                     <div className="rounded border border-brand-600 bg-brand-50 px-3.5 py-2.5 text-sm text-ink-800">
-                      <p className="text-xs font-semibold uppercase tracking-[0.06em] text-brand-800">
-                        Gợi ý cách làm
-                      </p>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-semibold uppercase tracking-[0.06em] text-brand-800">
+                          Gợi ý cách làm
+                        </p>
+                        <button
+                          type="button"
+                          onClick={handleHideHint}
+                          className="focus-ring text-xs font-semibold text-brand-700 underline"
+                        >
+                          Ẩn gợi ý
+                        </button>
+                      </div>
                       <p className="mt-0.5 leading-relaxed">{currentStep.hint}</p>
                     </div>
                   )}
@@ -766,38 +932,6 @@ export function WorkSampleRunner({
                     Chưa, muốn đổi nghề khác
                   </button>
                 </div>
-              </div>
-
-              <label className="flex cursor-pointer items-start gap-3 rounded border border-border-passive bg-surface-page p-3.5">
-                <input
-                  type="checkbox"
-                  checked={selectedMicroNextStep}
-                  onChange={(e) => setSelectedMicroNextStep(e.target.checked)}
-                  className="mt-1 h-5 w-5 accent-brand-600"
-                />
-                <span className="space-y-1">
-                  <span className="block text-xs font-semibold uppercase tracking-[0.06em] text-brand-700">
-                    Đánh dấu thử bước nhỏ trong tuần
-                  </span>
-                  <span className="block text-sm leading-relaxed text-ink-800">
-                    {task.postTaskLoop.microNextStep}
-                  </span>
-                </span>
-              </label>
-
-              <div>
-                <label htmlFor="ws-optional-note" className="block text-sm font-semibold text-ink-900">
-                  Ghi chú thêm cho riêng em (không bắt buộc)
-                </label>
-                <textarea
-                  id="ws-optional-note"
-                  rows={2}
-                  maxLength={500}
-                  value={optionalNote}
-                  onChange={(e) => setOptionalNote(e.target.value)}
-                  placeholder="Điều làm em thích nhất hoặc mệt nhất ở bài này..."
-                  className="field-input mt-1.5"
-                />
               </div>
 
               {reflectionError && (

@@ -74,6 +74,13 @@ export function WorkSampleOfflineSync({
             rubricCheckResults: item.attempt.rubricCheckResults,
             reflection: item.attempt.reflection,
             selectedMicroNextStep: item.attempt.selectedMicroNextStep,
+            stepDurationsMs: item.attempt.stepDurationsMs,
+            hintClicksPerStep: item.attempt.hintClicksPerStep,
+            hintTimeToClickMs: item.attempt.hintTimeToClickMs,
+            revisionCount: item.attempt.revisionCount,
+            dropoffStep: item.attempt.dropoffStep,
+            recPolicy: item.attempt.recPolicy,
+            recPropensity: item.attempt.recPropensity,
           }),
         });
         const data = (await res.json().catch(() => null)) as WorkSampleSubmitResponse | null;

@@ -1,157 +1,241 @@
 # Potential Compass
 
-Ứng dụng giúp học sinh lớp 9 vùng cao tìm hiểu sở thích của mình để chọn hướng
-học và nghề. Các em làm một bài khảo sát tình huống, sau đó mỗi ngày thử một
-hoạt động ngắn 3–5 phút. Hồ sơ sở thích theo 8 nhóm lĩnh vực được cập nhật sau
-mỗi hoạt động.
+**An evidence-informed career exploration platform for Grade 8–9 students, with a focus on underserved and mountainous communities in Vietnam.**
 
-Tài liệu mô tả tính năng, hướng dẫn học sinh, hướng dẫn giáo viên/quản trị và
-triển khai, vận hành nằm trong thư mục [`docs/`](./docs).
+Potential Compass helps students explore what they enjoy and test those interests through short, realistic work simulations. It is designed to support informed conversations about the pathways available after Grade 9 in Vietnam, including vocational education (the 9+ pathway) and upper-secondary school.
 
-## Công nghệ
+The project addresses a limitation of conventional career surveys: what a student says they like does not always show how they respond to the practical demands of a task. Potential Compass therefore keeps two kinds of evidence separate: **stated interests** and **observed responses to work samples**. It combines these signals to help teachers decide what a student might explore next—not to assign a career or make an irreversible decision on the student's behalf.
 
-Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, Supabase
-(Postgres), Google Gemini API, PWA (hoạt động hằng ngày làm được khi mất mạng).
-Triển khai trên Vercel.
+- **Live application:** [potential-compass.vercel.app](https://potential-compass.vercel.app)
+- **Data Science validation report (v2.0):** [`docs/reports/nus_data_science_validation.md`](./docs/reports/nus_data_science_validation.md)
+- **Data dictionary:** [`docs/data-dictionary.md`](./docs/data-dictionary.md)
+- **Data governance and methodology:** [`docs/data-governance.md`](./docs/data-governance.md)
+- **Post-Grade-9 pathways and semester content:** [`docs/phan-luong-hoc-ky.md`](./docs/phan-luong-hoc-ky.md)
+- **Additional user and operating guides:** [`docs/`](./docs/)
 
-## Chạy trên máy (không cần Supabase)
+## Why this project exists
+
+Career guidance based only on self-reported questionnaires can be affected by limited exposure to different occupations, unfamiliar vocabulary, social expectations, and a student's confidence in describing their own abilities. These constraints can be especially relevant for students who have had fewer opportunities to encounter different kinds of work.
+
+Potential Compass adds short, structured work samples to the process. A student might report an interest in a field, then try a task that reflects some of its practical demands. The platform records how the student approaches the task—such as time spent, revisions, and use of hints—and uses that evidence to guide further exploration.
+
+The intended outcome is not an automated career verdict. It is a more informed discussion between a student and a teacher about interests, current task fit, uncertainty, and possible next steps.
+
+## How the platform works
+
+The application contains two deliberately separate components. They represent different kinds of measurement and are not treated as interchangeable sources of evidence.
+
+### 1. Interest surveys and short activities — legacy component
+
+With respect to the **DS v2.0 work-sample modeling pipeline**, `activity_logs` are treated as a **read-only archive** and are never merged into `task_attempts` (the existing `/hoc-sinh/hoat-dong` routes remain available separately).
+
+- Semester-based situational surveys cover `G8_HK1` through `G9_HK2` (`SCORING_VERSION = v5-2026-11`).
+- Question and answer orders are shuffled for each student to reduce order effects.
+- `scoring.ts` calculates percentile-based scores from a randomized reference distribution. The notable-result threshold is calibrated with `NOTABLE_ALPHA = 0.2`.
+- The system produces eight interest-related scores and a suggested post-Grade-9 pathway. The pathway suggestion is visible to teachers only. Healthcare and teacher-training pathways are constrained to the upper-secondary route in the current rules.
+- The Gemini API is used only to turn existing scores into written explanations. It does not calculate scores and does not receive student names, student codes, or other direct identifiers.
+
+### 2. High-friction work samples — Data Science v2.0
+
+The work-sample component asks students to complete **seven short simulations of practical work**. Each activity takes approximately 10–12 minutes and is designed to expose students to task demands they may not have encountered before.
+
+The activities include interactive elements such as `info_probe`, `tradeoff`, and `svg_grid_toggle`. The student experience is offline-first and can run on shared mobile devices. Local storage is isolated by `studentCode` so that one student's work is not presented as another student's work on the same device.
+
+Key design features:
+
+- **Teacher-gated debrief:** after submitting an activity, a student sees their own practice record. The reference answer (`modelAnswer`) remains hidden until a teacher opens the debrief for the class.
+- **Low-burden feedback:** students answer three one-tap questions about friction tolerance, perceived difficulty, and willingness to try again. These are stored as `frictionTolerance`, `perceivedDifficulty`, and `wouldTryAgain`.
+- **Behavioral telemetry:** the platform records six fields: `step_durations_ms`, `hint_clicks_per_step`, `hint_time_to_click_ms`, `revision_count`, `dropoff_step`, and `return_latency_sec`. `hint_time_to_click_ms` is `NULL` when a student does not request a hint at that step.
+- **Server-side quality checks:** automated flags identify low-confidence attempts, possible separation between task aptitude and prior knowledge, and potentially informative drop-off patterns. These flags are intended to help teachers decide when to follow up; they are not diagnoses or negative labels for students.
+
+## Data and recommendation architecture
+
+Potential Compass uses a **two-axis framework** to keep interest and practical task experience distinct:
+
+1. **Interest:** what a student tends to choose or express a preference for.
+2. **Work-sample fit:** how the student responds to the demands and friction of selected tasks.
+
+These are conceptually different dimensions. A strong score on one does not automatically imply a strong score on the other.
+
+```mermaid
+flowchart TD
+    S["Ipsative survey responses (T1 / T2)"] --> P["Thurstonian / Luce MAP prior (mu_0, sigma_0^2) - Interest axis: 0-100"]
+    W["Work-sample attempts (task_attempts) - 6 telemetry fields + 3-item feedback"] --> QC["Telemetry and quality checks - filter low_confidence, protect hint_separation, model MNAR drop-off"]
+    P --> B["Conjugate Bayesian posterior update (mu_post, sigma_post^2, 90% CI)"]
+    QC --> B
+    B --> M["Teacher-facing 2x2 Reality Check view - Interest x Work-sample fit"]
+    B --> MAB["Multi-Armed Bandit (next-task recommendation) - thompson / ucb / contrasting + rec_propensity"]
+```
+
+### Bayesian updating and uncertainty
+
+Survey responses provide an initial estimate of interest. Work-sample evidence is then used to update the estimate of task fit through a conjugate Bayesian model. The system retains posterior uncertainty and displays a 90% credible interval rather than treating every estimate as equally reliable.
+
+Before an attempt contributes to an update, the pipeline applies quality checks. For example, `low_confidence` attempts are excluded from score updates. `hint_separation` is used to flag cases where performance may reflect missing prerequisite knowledge rather than low underlying aptitude. The `soft_disconfirmation` mechanism treats some early, intentional drop-off patterns (steps 2–4) as potentially informative missing data under a Missing Not At Random (MNAR) assumption, rather than automatically interpreting every incomplete attempt as a low score.
+
+These flags are safeguards and modelling assumptions, not definitive conclusions about an individual student. Their interpretation requires teacher context and further validation with real-world data.
+
+### Adaptive task recommendation
+
+A Multi-Armed Bandit selects a possible next activity using one of three configurable policies: `thompson`, `ucb`, or `contrasting`. The objective is to select tasks that are expected to provide useful additional information (Information Gain), while recording recommendation propensities in `rec_propensity` for subsequent evaluation.
+
+The bandit recommends what to explore next; it does **not** assign a student to an educational or occupational track.
+
+The teacher-facing 2×2 view supports four broad discussion paths: explore an apparent strength further, revisit a task where prerequisite knowledge may be missing, investigate a possible under-recognized strength, or temporarily deprioritize an option pending more evidence. These are prompts for guidance, not fixed student categories.
+
+## What this project explores in Data Science
+
+Potential Compass is an end-to-end applied Data Science project, not just a prediction model. It brings together several stages of a real data workflow:
+
+- **Measurement:** designing tasks and signals that represent interests and responses to practical work, while keeping the two constructs distinct.
+- **Data engineering and quality:** collecting structured event data, supporting offline use, checking incomplete or inconsistent records, and deciding when an observation is reliable enough to use.
+- **Statistical inference:** updating estimates as new evidence arrives and representing uncertainty instead of returning a score without context.
+- **Missing-data analysis:** testing how task abandonment may differ from ordinary random missingness, and how that assumption changes estimates.
+- **Adaptive experimentation:** choosing a next task that may reduce uncertainty, while logging recommendation probabilities so the policy can be evaluated later.
+- **Responsible AI:** limiting personal data, using consent controls, and keeping consequential educational decisions under teacher and student oversight.
+
+For students considering Data Science, the project illustrates how statistics, machine learning, software engineering, and domain knowledge interact when a model is used in a real setting. A technically sophisticated model is only one part of the work; the quality of the measurements, assumptions, evaluation design, and safeguards matters just as much.
+
+## Data Science validation
+
+The Python validation suite in [`ds_pipeline/`](./ds_pipeline/) benchmarks the modelling pipeline using **synthetic data** generated in `sim-pilot/data/`. The synthetic records pass through the application's intended data and scoring logic. This allows the team to test algorithm behavior under controlled scenarios before relying on results from a larger real-world pilot.
+
+**Important limitation:** the figures below are simulation results, not outcomes observed from real students. They show how the implementation performs under the assumptions built into the simulator. They do not establish real-world predictive validity, fairness across student groups, or improved educational outcomes.
+
+| Module | Method and test setup | Result on simulated data |
+|---|---|---|
+| Monte Carlo and Bandit (`monte_carlo.py`) | Compared five policies across 600 simulated students and four scenarios: `low_confidence`, `hint_separation`, `ultra_sparse`, and `mnar_dropoff`. | `bayesian_thompson` achieved an RMSE of **0.761**, compared with 0.914 for `survey_only` and 0.907 for `naive_heuristic`. Top-1 accuracy increased from **38.7% to 50.8%**; Top-3 accuracy increased from **72.5% to 81.0%**. |
+| Survival and MNAR (`survival_mnar.py`) | Kaplan–Meier and Cox proportional-hazards analysis (`ties='efron'`) of drop-off at steps 1–4; compared approaches to missing MNAR data. | `informative_mnar_bayes` reduced mean absolute bias from 0.506 under `complete_case_deletion` to **0.019** in the simulation. |
+| Psychometrics / IRT (`psychometrics_irt.py`) | Hierarchical linear mixed-effects model (`MixedLM`) to separate task-level difficulty from individual scoring variation. | Estimated **ICC = 0.162**; correlation between simulated task-friction scores and the simulated ground truth was **r = 0.678**. |
+| Behavioral clustering (`behavioral_clustering.py`) | Gaussian Mixture Models selected by BIC on a dense four-dimensional feature vector; compared with Bernoulli EM latent-class analysis and assessed stability with 200 bootstrap samples using ARI. | Selected **K = 5** (`BIC = 538.86`); GMM–LCA agreement was **ARI = 0.403**; median bootstrap ARI was **0.448**. |
+
+The clustering results are exploratory. In particular, selecting five components in a synthetic benchmark does not demonstrate that five stable or naturally distinct student types exist in a real population.
+
+The full report includes methodology, interpretation, and four SVG figures: [`docs/reports/nus_data_science_validation.md`](./docs/reports/nus_data_science_validation.md).
+
+## Technology stack
+
+| Layer | Technologies |
+|---|---|
+| Web application | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, Zod |
+| Offline experience | PWA service worker, IndexedDB, and isolated `localStorage` storage |
+| Database and access control | Supabase, PostgreSQL, Row Level Security (RLS) |
+| Language-model integration | Google Gemini API (`@google/genai`), used only to explain existing scores |
+| Data Science pipeline | Python 3.12, NumPy, SciPy, pandas, scikit-learn, statsmodels, Matplotlib, pytest |
+| CI/CD and hosting | GitHub Actions, Vercel (deployment region: `syd1`) |
+
+## Run locally
+
+### 1. Start the web application
+
+The local JSON backend allows the application to run without configuring Supabase.
 
 ```bash
 npm install
-cp .env.example .env.local        # mặc định DATA_BACKEND=local
-npm run seed:local                # tạo 1 trường, 1 lớp, 1 quản trị viên, 3 học sinh mẫu
-npm run dev                       # mở http://localhost:3000
+cp .env.example .env.local   # DATA_BACKEND defaults to local
+npm run seed:local
+npm run dev
 ```
 
-Học sinh đăng nhập bằng mã `hs001`, `hs002` hoặc `hs003`. Quản trị viên đăng
-nhập bằng `quantri@truong.local` và mật khẩu tạm in ra khi chạy `seed:local`
-(lần đầu đăng nhập phải đặt mật khẩu mới). Quên mật khẩu:
-`npm run teacher:account -- reset quantri@truong.local`.
+Open [http://localhost:3000](http://localhost:3000).
 
-Dữ liệu ở chế độ này là file JSON trong `data/` (không commit). Chỉ dùng khi
-phát triển, không dùng cho trường thật.
+The local seed creates one school, one class, one administrator, and three sample students. Sample student accounts use `hs001`, `hs002`, and `hs003`. The administrator account is `quantri@truong.local`; the temporary password is printed by the seed command and must be changed on first login.
 
-## Dữ liệu & phương pháp
+To reset the local administrator account:
 
-Pipeline: dữ liệu (khảo sát + đánh giá hoạt động) → **bộ chấm điểm theo quy tắc**
-có phiên bản (`src/lib/recommendation/scoring.ts`) → Gemini/mẫu **chỉ diễn giải**
-điểm thành lời. Không có mô hình học máy. Chi tiết công thức, quyền riêng tư,
-quy trình thay đổi nội dung và giới hạn: [`docs/data-governance.md`](./docs/data-governance.md).
-Từ điển dữ liệu: [`docs/data-dictionary.md`](./docs/data-dictionary.md).
-Tổng hợp chức năng bổ sung theo đề xuất Data Science 10/2026: [`docs/tong-hop-de-xuat-data-science.md`](./docs/tong-hop-de-xuat-data-science.md).
+```bash
+npm run teacher:account -- reset quantri@truong.local
+```
 
-| Lệnh | Việc |
+Local JSON data is stored in `data/`, which is excluded from Git. **Do not use the local JSON backend for a Vercel deployment.**
+
+### 2. Run tests and Data Science analyses
+
+| Command | Purpose |
 |---|---|
-| `npm run check:data` | Báo cáo chất lượng dữ liệu (thiếu, trùng, ngoài miền, chưa có đồng ý) |
-| `npm run analyze:metrics` | Chỉ số đánh giá gợi ý, retention + Kaplan–Meier theo lớp, đánh giá luật "Nên hỏi thăm", đồng thuận với nhãn (trước/sau khi xem kết quả, kiểm định hoán vị), cỡ mẫu A/B |
-| `npm run analyze:survey` | Cấu trúc & EDA bộ khảo sát, thiên lệch vị trí đáp án, test-retest T1→T2, ảnh hưởng từng câu, thời gian làm bài |
-| `npm run analyze:scoring` | Phân tích độ nhạy tham số chấm điểm + hiệu chuẩn ngưỡng nhãn "Nổi bật" (mô phỏng có ground truth) |
-| `npm run export:dataset` | Xuất CSV ẩn danh + bảng đặc trưng (cần `EXPORT_SALT`) |
-| `npm run recompute:profiles` | Tính lại mọi hồ sơ sau khi đổi công thức/nội dung |
+| `npm run check:logic` | Unit and property checks for scoring, work samples, Bayesian updates, bandit logic, and authentication. |
+| `npm run typecheck && npm run lint` | TypeScript type checking and ESLint. |
+| `npm run check:data` | Checks missing or duplicate records, invalid telemetry, and missing parent-consent confirmation. |
+| `npm run export:dataset` | Exports a pseudonymized CSV dataset; requires `EXPORT_SALT` and excludes raw free-text responses. |
+| `npm run analyze:survey` | Survey EDA, position bias, test–retest analysis, CLR/PCA, and response-time analysis. |
+| `npm run analyze:metrics` | Retention, Kaplan–Meier analysis, follow-up rules, quiz metrics, and A/B sample-size analysis. |
+| `npm run analyze:models` | Cox PH, dropout prediction, GroupKFold and time-based splits, IPS/SNIPS, and an approximate Thurstonian model. |
+| `npm run analyze:scoring` | Sensitivity analysis for scoring parameters and calibration of the “notable” threshold. |
+| `npm run recompute:profiles` | Recomputes survey profiles after changes to scoring or survey content. |
+| `npm run simulate:pilot` | Generates a synthetic pilot dataset (140 simulated students over 10 weeks, including work samples). |
+| `npm run analyze:sim` | Runs the simulation and TypeScript analysis scripts. |
+| `npm run ds:test` | Runs `pytest -q ds_pipeline/tests`. |
+| `npm run ds:report` | Regenerates the Markdown validation report and four SVG figures. |
 
-Cron Vercel `/api/cron/snapshot` (23:17 giờ VN hằng ngày, cần `CRON_SECRET`) tính lại
-hồ sơ và ghi snapshot tuần cho mọi học sinh.
+## Privacy and responsible use with minors
 
-## Kiểm tra logic trước khi chạy UI
+Because the platform is designed for children, data minimization and teacher oversight are core design requirements.
 
-Nội dung 8 nhóm lĩnh vực, bộ câu hỏi khảo sát, cách chấm điểm, chọn hoạt động
-hằng ngày và gom điểm toàn lớp đều là TypeScript thuần, không phụ thuộc
-Next.js/React. Sau khi sửa nội dung, chạy bộ kiểm thử này là biết ngay có hỏng
-gì không, chưa cần mở ứng dụng:
+- **Data minimization:** the platform does not collect students' email addresses, phone numbers, gender, or ethnicity for the described workflow.
+- **Parental consent:** dataset export includes only records with `parent_consent_confirmed = true`.
+- **Pseudonymized exports:** student identifiers are replaced with HMAC-SHA256-derived IDs using `EXPORT_SALT`. Raw `activity_logs.note`, `optionalNote`, and `short_text` values are excluded; only the character count (`short_text_chars`) may be exported. Hashing is pseudonymization, not a guarantee of irreversible anonymization.
+- **No deficit labels for students:** flags such as `low_confidence`, `hint_separation`, `soft_disconfirmation`, “follow-up recommended,” and “not yet differentiated” are teacher-facing support signals. They are not displayed as negative judgments to students.
+- **Retention controls:** `npm run data:retention -- --class <id>` or `--inactive-before <YYYY-MM-DD>` previews records that meet the retention criteria. Deletion requires the additional `--apply` flag.
+- **Human oversight:** the platform is intended to support teacher–student conversations. It should not be used as the sole basis for determining a student's educational pathway.
 
-```bash
-npm run check:logic
-```
+See [`docs/data-governance.md`](./docs/data-governance.md) for the fuller governance and methodology documentation.
 
-## Chạy thử phân tích sau pilot bằng dữ liệu giả lập
+## Production deployment overview
 
-Chưa có dữ liệu pilot thì có thể sinh một bộ giả lập (140 học sinh, 4 lớp, 10 tuần) đi qua đúng logic của app, rồi chạy mọi phân tích trên đó:
+A production deployment uses Supabase for persistent storage and Vercel for hosting. The local JSON backend is for development only.
 
-```bash
-npm run analyze:sim   # = simulate:pilot + analyze:survey + analyze:metrics + analyze:models
-```
-
-Dữ liệu nằm ở `sim-pilot/data/` (không commit), tách khỏi `data/` và không bao giờ ghi vào Supabase. Vì biết trước "sự thật" (`sim_truth.json`), `analyze:models` in kèm để kiểm tra mô hình có tìm lại đúng không. Muốn chạy một phân tích riêng trên dữ liệu này: `DATA_BACKEND=local LOCAL_DATA_DIR=sim-pilot/data npm run analyze:models`. Khi có dữ liệu pilot thật, chạy `npm run analyze:models` như các lệnh phân tích khác.
-
-## Bài đối chiếu RIASEC (O*NET Mini-IP) — tạm dừng
-
-Tạm dừng từ 18/10/2026 (chưa có bản dịch; tính năng khóa, học sinh không thấy). Khi làm tiếp: lớp nào được giáo viên bật (trang "Lớp học") thì học sinh làm thêm 30 câu O*NET Interest Profiler bản rút gọn (Mini-IP) để kiểm định bộ khảo sát (`npm run analyze:survey`, mục F). Bản dịch 30 câu **chưa có trong code**: nhóm dự án lấy câu hỏi và khóa chấm từ O*NET, dịch, rồi điền vào `src/lib/content/riasec-items.ts`. Bảng ánh xạ 8 nhóm → RIASEC phải được duyệt trước khi xem dữ liệu (`src/lib/riasec.ts`). Chi tiết: `docs/data-governance.md`.
-
-This product includes content from the O*NET Interest Profiler (Mini-IP) by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA), used under the [O*NET Tools Developer License](https://www.onetcenter.org/license_toolsdev.html). Potential Compass has modified all or some of this information. USDOL/ETA has not approved, endorsed, or tested these modifications.
-
-## Chuyển sang dữ liệu thật (Supabase)
-
-1. Tạo project miễn phí tại [supabase.com](https://supabase.com).
-2. Chạy `supabase/schema.sql` rồi `supabase/policies.sql` trong SQL Editor.
-3. Điền `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
-   `SUPABASE_SERVICE_ROLE_KEY` vào `.env.local`.
-4. Đổi `DATA_BACKEND=supabase`.
-5. Chạy `npm run seed:supabase` để nạp nội dung (8 nhóm lĩnh vực, câu hỏi
-   khảo sát, hoạt động, tài nguyên). Script không tạo trường hay tài khoản nào.
-6. Tạo trường và quản trị viên đầu tiên:
+1. **Prepare Supabase (run outside school hours).**
+   - **New project:** apply `supabase/schema.sql`, then `supabase/policies.sql`, and seed content with `npm run seed:supabase`.
+   - **Existing project:** check `schema_migrations` and apply any missing work-sample migrations in chronological order:
+     1. `20261229_exploration_work_samples.sql`
+     2. `20261230_work_sample_debrief_gates.sql`
+     3. `20261231_seed_5_exploration_tasks.sql` & `20261231b_fix_friction_prompts.sql`
+     4. `20261232_work_samples_v2_schema.sql`
+     5. `20261233_work_samples_ds_telemetry.sql` *(zero-downtime: `ADD COLUMN IF NOT EXISTS` only)*
+   - Run `npm run recompute:profiles` if upgrading from a scoring version earlier than `v5-2026-11`.
+2. **Create the first school administrator.** The account-management script supports school and administrator creation:
 
    ```bash
-   npm run teacher:account -- school "<Tên trường>" "<Tỉnh>"           # in ra schoolId
-   npm run teacher:account -- create <email> "<Họ tên>" <schoolId> --admin  # in ra mật khẩu tạm
+   npm run teacher:account -- school "<School name>" "<Province>"
+   npm run teacher:account -- create <email> "<Full name>" <schoolId> --admin
    ```
 
-   Từ đó quản trị viên tự tạo lớp, học sinh và tài khoản giáo viên khác trong ứng dụng.
+3. **Configure Vercel environment variables.** Required variables are `DATA_BACKEND=supabase`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SESSION_SECRET`, and `CRON_SECRET`.
+4. **Configure the work-sample rollout if needed.** `NEXT_PUBLIC_ENABLE_WORK_SAMPLES=true` enables the component. `NEXT_PUBLIC_WS_REC_POLICY` accepts `thompson`, `ucb`, or `contrasting`. Setting the feature flag to `false` disables work samples; `contrasting` is the available alternative recommendation policy for rollback.
+5. **Verify CI and the deployment.** Both jobs in `.github/workflows/ci.yml` should pass: `check` (typecheck, lint, logic checks, and build) and `python-ds` (pytest). Then test a student account online and offline, confirm that all six telemetry fields and quality-control flags are handled as expected, inspect the teacher-facing two-axis view, and run `npm run check:data`.
 
-Bước 5 bắt buộc: `schema.sql` chỉ tạo bảng, còn `SupabaseRepository` đọc nội
-dung thẳng từ DB (chế độ local thì lấy từ `src/lib/content`). Bỏ qua bước này
-thì khảo sát sẽ có 0 câu.
+Variables prefixed with `NEXT_PUBLIC_` are exposed to the browser and should contain only values intended to be public. On Vercel, do not mark these public variables as Sensitive (`vercel env add <NAME> production --no-sensitive`). Keep service-role keys and other secrets server-side.
 
-Project Supabase đã tạo từ trước: chạy lần lượt các file trong `supabase/migrations/` (theo ngày, đọc ghi chú đầu file) **trước** khi deploy code mới, rồi `npm run recompute:profiles`.
+The daily snapshot endpoint is `/api/cron/snapshot`. It is scheduled for 23:17 Vietnam time and requires `CRON_SECRET`.
 
-## Triển khai trên Vercel
+## Repository structure
 
-Đã triển khai: <https://potential-compass.vercel.app>
-
-Biến môi trường cần đặt trong Vercel Project Settings (Production + Preview):
-`DATA_BACKEND=supabase`, `NEXT_PUBLIC_SUPABASE_URL`,
-`NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
-`SESSION_SECRET`, `CRON_SECRET` (cron snapshot hằng ngày).
-
-Lưu ý: biến có tiền tố `NEXT_PUBLIC_` **không** dùng được chế độ "Sensitive"
-của Vercel (chúng vốn hiển thị công khai trong bundle client) — thêm bằng
-`vercel env add <TEN> production --no-sensitive`.
-
-`DATA_BACKEND=local` **không chạy được** trên Vercel: kho JSON ghi file vào
-`process.cwd()/data`, còn filesystem của serverless là chỉ-đọc — xem ghi chú
-đầu `src/lib/data/local/store.ts`.
-
-Chi tiết đầy đủ (kể cả checklist bảo mật cần nâng cấp trước khi dùng dữ liệu
-học sinh thật): xem `docs/Potential_Compass_Trien_Khai_Van_Hanh.docx`.
-
-## Cấu trúc thư mục
-
-```
-src/app/                  Next.js App Router — trang & Server Actions
-  hoc-sinh/                 Phân hệ Học sinh (đăng nhập công khai, còn lại yêu cầu đăng nhập)
-  giao-vien/                Phân hệ Giáo viên/Quản trị
-src/components/            Component UI dùng chung + theo phân hệ
-src/lib/
-  types.ts                  Kiểu dữ liệu dùng chung (nguồn sự thật, đối chiếu supabase/schema.sql)
-  domains.ts                Nội dung 8 nhóm lĩnh vực
-  content/                   Bộ câu hỏi khảo sát, hoạt động, tài nguyên ban đầu
-  recommendation/            Chấm điểm, chọn hoạt động hằng ngày, tích hợp Gemini
-  data/                      Repository: local (JSON) hoặc supabase, chọn qua DATA_BACKEND
-  auth/                      Phiên đăng nhập (cookie ký HMAC), mật khẩu giáo viên
-  offline/queue.ts           Hàng đợi IndexedDB cho phản hồi hoạt động khi mất mạng
-supabase/                  schema.sql, policies.sql (RLS), migrations/
-scripts/                   seed, kiểm thử logic, phân tích dữ liệu, quản lý tài khoản
-docs/                      Tài liệu bàn giao (.docx) và tài liệu dữ liệu (.md)
+```text
+src/
+  app/
+    hoc-sinh/             Student experience: surveys, activities, and work samples
+    giao-vien/            Teacher and admin experience: classes, two-axis view, debrief gate
+    api/                  API routes for work samples, teachers, and scheduled snapshots
+  components/             UI components and offline-sync indicators
+  lib/
+    content/              Question banks, activities, resources, and exploration tasks
+    recommendation/       Scoring, daily task selection, and score explanations
+    work-samples/         Work-sample engine, contracts, offline storage, Bayesian profile, bandit
+    data/                 Repository layer for local JSON and Supabase backends
+    auth/                 Signed sessions and teacher password handling
+ds_pipeline/              Python validation: Monte Carlo, survival/MNAR, mixed models, clustering
+supabase/                 Database schema, RLS policies, and migrations
+scripts/                  Seeding, checks, exports, analysis, and simulation scripts
+docs/                     Data documentation, governance, validation report, and figures
 ```
 
-## Trạng thái & giới hạn đã biết
+## Current status and known limitations
 
-- Logic chấm điểm, gợi ý, đăng nhập được kiểm thử tự động (`npm run
-  check:logic`, gồm kiểm thử tính chất và mô phỏng) và chạy trong CI
-  (`.github/workflows/ci.yml`); ứng dụng đã build và triển khai trên Vercel.
-- Kho tài nguyên: 54/56 mục và 42/48 hoạt động đã có link thật (kiểm tra còn
-  hoạt động 10/2026, ưu tiên tiếng Việt). Mục còn trống tự mở trang tìm kiếm.
-  Giáo viên nên xem lại trước khi dùng với học sinh, xem
-  `docs/Potential_Compass_Huong_Dan_Giao_Vien_Quan_Tri.docx`.
-- Đăng nhập giáo viên: tài khoản riêng từng người (email + mật khẩu scrypt,
-  bắt đổi mật khẩu tạm, khóa 15 phút sau 5 lần sai, đổi mật khẩu đăng xuất mọi
-  phiên cũ). Quản trị viên tạo/đặt lại mật khẩu ở trang "Giáo viên".
+- **Work Samples v2.0:** seven activities, six micro-widgets, six telemetry fields, the two-axis model, and bandit-based recommendations are implemented. Before a production release, verify that the required Supabase migrations have been applied to the target project.
+- **O*NET Interest Profiler comparison:** the O*NET Mini-IP comparison has been paused since 18 October 2026 because the 30-item Vietnamese translation is not complete. The mapping from the platform's eight groups to RIASEC has been reviewed by a subject-matter expert, but the feature remains disabled. This product includes content from the O*NET Interest Profiler (Mini-IP) by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA), used under the [O*NET Tools Developer License](https://www.onetcenter.org/license_toolsdev.html).
+- **Learning resources:** some recorded-video links and local admissions information still require teacher or project-team review before wider use with students.
+- **Evidence boundary:** the reported model benchmarks are based on synthetic data. Real-world pilot evaluation is still needed to assess measurement quality, subgroup performance, recommendation effects, and educational usefulness.
+
+---
+
+Potential Compass is an ongoing applied Data Science and software engineering project. Its central design principle is to use data to broaden students' opportunities for exploration—not to reduce a student to a score or predicted career.

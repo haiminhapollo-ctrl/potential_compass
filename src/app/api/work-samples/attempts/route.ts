@@ -85,7 +85,8 @@ export async function POST(request: Request) {
       // Idempotent replay: KHONG sua bai da nop, KHONG bao loi khoa gia
       alreadySubmitted = true;
     } else {
-      const graded = gradeAttemptOnServer(task, parsed.data, student.id);
+      const priorAttempts = await repo.listTaskAttemptsByUser(student.id);
+      const graded = gradeAttemptOnServer(task, parsed.data, student.id, priorAttempts);
       if (!graded.ok) {
         return NextResponse.json<WorkSampleSubmitResponse>(
           { ok: false, error: "anti_spam_rejected", retryable: false },

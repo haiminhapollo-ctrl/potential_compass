@@ -250,6 +250,18 @@ export interface TaskAttempt {
   calibrationResults: Record<string, CalibrationOutcome>;
   reflection: TaskAttemptReflection | null;
   selectedMicroNextStep: boolean;
+  // Data Science v2.0: 6 implicit telemetry fields + QC flags + bandit metadata (optional for legacy compat)
+  stepDurationsMs?: number[];
+  hintClicksPerStep?: number[];
+  hintTimeToClickMs?: (number | null)[];
+  revisionCount?: number;
+  dropoffStep?: number | null;
+  returnLatencySec?: number | null;
+  lowConfidence?: boolean;
+  hintSeparation?: boolean;
+  softDisconfirmation?: boolean;
+  recPolicy?: "thompson" | "ucb" | "contrasting" | string | null;
+  recPropensity?: number | null;
   /** null khi dang luu nhap cuc bo o localStorage chua dong bo len server. */
   syncedAt: string | null;
   createdAt?: string;
@@ -323,5 +335,16 @@ export const taskAttemptSchema = z.object({
   calibrationResults: z.record(z.string(), z.enum(CALIBRATION_OUTCOMES)),
   reflection: taskAttemptReflectionSchema.nullable(),
   selectedMicroNextStep: z.boolean(),
+  stepDurationsMs: z.array(z.number().int().min(0)).optional(),
+  hintClicksPerStep: z.array(z.number().int().min(0)).optional(),
+  hintTimeToClickMs: z.array(z.number().int().min(0).nullable()).optional(),
+  revisionCount: z.number().int().min(0).optional(),
+  dropoffStep: z.number().int().min(1).nullable().optional(),
+  returnLatencySec: z.number().int().min(0).nullable().optional(),
+  lowConfidence: z.boolean().optional(),
+  hintSeparation: z.boolean().optional(),
+  softDisconfirmation: z.boolean().optional(),
+  recPolicy: z.string().max(40).nullable().optional(),
+  recPropensity: z.number().gt(0).lte(1).nullable().optional(),
   syncedAt: z.string().nullable(),
 });

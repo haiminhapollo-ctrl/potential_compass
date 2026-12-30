@@ -17,14 +17,16 @@ export const dynamic = "force-dynamic";
 
 export default async function WorkSampleTaskPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ taskId: string }>;
+  searchParams: Promise<{ policy?: string; propensity?: string }>;
 }) {
   if (!isWorkSamplesEnabled()) {
     redirect("/hoc-sinh/hoat-dong");
   }
 
-  const { taskId } = await params;
+  const [{ taskId }, sp] = await Promise.all([params, searchParams]);
   const session = await getSession();
   if (!session || session.role !== "student") {
     redirect("/hoc-sinh/dang-nhap");
@@ -60,6 +62,12 @@ export default async function WorkSampleTaskPage({
       ? redactAttemptForLockedClient(rawCompleted)
       : rawCompleted;
 
+  const parsedProp = sp.propensity ? Number(sp.propensity) : NaN;
+  const recPolicy =
+    sp.policy && ["thompson", "ucb", "contrasting"].includes(sp.policy) ? sp.policy : null;
+  const recPropensity =
+    Number.isFinite(parsedProp) && parsedProp > 0 && parsedProp <= 1 ? parsedProp : null;
+
   return (
     <WorkSampleRunner
       studentId={student.id}
@@ -71,6 +79,8 @@ export default async function WorkSampleTaskPage({
       allTasks={allPublicTasks}
       latestServerCompleted={safeCompleted}
       initialDebriefStatus={initialDebriefStatus}
+      recPolicy={recPolicy}
+      recPropensity={recPropensity}
     />
   );
 }

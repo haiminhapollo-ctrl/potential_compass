@@ -45,6 +45,11 @@ import type {
   SurveyOpen,
   SurveyResponse,
 } from "../src/lib/types";
+import { EXPLORATION_TASKS } from "../src/lib/content/exploration-tasks";
+import { computeTwoAxisProfile } from "../src/lib/work-samples/bayesian-profile";
+import { evaluateScoringSignals } from "../src/lib/work-samples/engine";
+import { rankNextExplorationTasks } from "../src/lib/work-samples/task-bandit";
+import type { CalibrationOutcome, TaskAttempt } from "../src/lib/work-samples/types";
 import { highestRatedCandidate } from "./lib/models";
 import { seededRandom } from "./lib/stats";
 
@@ -95,9 +100,27 @@ const codes = DOMAINS.map((d) => d.code);
 const contentHash = computeContentHash({ questions: SURVEY_QUESTIONS, activities: ACTIVITIES });
 const quality = new Map(ACTIVITIES.map((a) => [a.id, 0.5 * normal()] as const));
 
+type WorkSampleArchetype =
+  | "speed_clicker"
+  | "high_potential_low_foundation"
+  | "sparse_explorer"
+  | "mnar_dropoff"
+  | "steady_explorer";
+
+function sampleArchetype(): WorkSampleArchetype {
+  const u = rnd();
+  if (u < 0.1) return "speed_clicker";
+  if (u < 0.3) return "high_potential_low_foundation";
+  if (u < 0.55) return "sparse_explorer";
+  if (u < 0.75) return "mnar_dropoff";
+  return "steady_explorer";
+}
+
 interface Sim {
   student: Student;
   pref: Record<DomainCode, number>;
+  trueFrictionFit: Record<DomainCode, number>;
+  archetype: WorkSampleArchetype;
   drift: Record<DomainCode, number>; // so thich doi chut giua T1 va T2
   reading: number; // 0-1
   handsOn: number; // thien huong an: > 0 thich bat tay lam (vocational), < 0 thich tim hieu ly thuyet (academic)
@@ -113,6 +136,7 @@ interface Sim {
   waves: Set<string>;
   pendingOpen: Set<string>; // dot da mo ma chua nop (bo do lan dau)
   neverSubmits: boolean;
+  lastTaskAtMs: number | null;
 }
 
 const school: School = { id: generateId("school"), name: "Trường mô phỏng pilot", province: "Mô phỏng", createdAt: at(START, -10000) };
@@ -129,9 +153,16 @@ const classes: ClassGroup[] = Array.from({ length: N_CLASSES }, (_, i) => ({
 const sims: Sim[] = classes.flatMap((c, ci) =>
   Array.from({ length: Math.min(PER_CLASS, N_STUDENTS - ci * PER_CLASS) }, (_, i) => {
     const n = ci * PER_CLASS + i + 1;
+    const pref = Object.fromEntries(codes.map((d) => [d, normal()])) as Record<DomainCode, number>;
+    // trueFrictionFit tuong quan ~0.55 voi survey pref (co chenh lech ky vong thuc te!)
+    const trueFrictionFit = Object.fromEntries(
+      codes.map((d) => [d, 0.55 * pref[d] + 0.835 * normal()])
+    ) as Record<DomainCode, number>;
     return {
       student: { id: generateId("st"), classId: c.id, studentCode: `sim${String(n).padStart(3, "0")}`, displayName: `Học sinh ${n}`, parentConsentConfirmed: true, createdAt: school.createdAt },
-      pref: Object.fromEntries(codes.map((d) => [d, normal()])) as Record<DomainCode, number>,
+      pref,
+      trueFrictionFit,
+      archetype: sampleArchetype(),
       drift: Object.fromEntries(codes.map((d) => [d, 0.3 * normal()])) as Record<DomainCode, number>,
       reading: rnd(),
       handsOn: normal(),
@@ -147,6 +178,7 @@ const sims: Sim[] = classes.flatMap((c, ci) =>
       waves: new Set<string>(),
       pendingOpen: new Set<string>(),
       neverSubmits: rnd() < 0.02,
+      lastTaskAtMs: null,
     };
   })
 );
@@ -158,6 +190,7 @@ const logs: ActivityLog[] = [];
 const events: RecommendationEvent[] = [];
 const labels: OutcomeLabel[] = [];
 const quizAttempts: QuizAttempt[] = [];
+const taskAttempts: TaskAttempt[] = [];
 const riasecAttempts: RiasecAttempt[] = [];
 /** Do de tung cau quiz (an) - cau "kho" la cau analyze:metrics phai chi ra de giao vien ra lai. */
 const quizEase = new Map(ACTIVITIES.flatMap((a) => a.quiz.map((q) => [q.id, 0.7 * normal()] as const)));
@@ -346,6 +379,211 @@ function maybeDrop(s: Sim, week: number) {
   }
 }
 
+// Do kho/ma sat an cua tung bai Work Sample de module Mixed-Effects (psychometrics_irt.py) co the khoi phuc
+const taskFrictionOffset = new Map(
+  EXPLORATION_TASKS.map((t, i) => [t.id, (i - 3) * 0.18 + 0.1 * normal()] as const)
+);
+
+function clampInt(v: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, Math.round(v)));
+}
+
+function simulateWorkSample(s: Sim, date: string, week: number) {
+  const mine = taskAttempts.filter((a) => a.userId === s.student.id);
+  const completedIds = new Set(mine.filter((a) => a.status === "completed").map((a) => a.taskId));
+  if (s.archetype === "sparse_explorer" && mine.length >= 2) return;
+  if (mine.length >= 5) return;
+
+  const latestResp = attempts
+    .filter((a) => a.studentId === s.student.id)
+    .sort((a, b) => b.completedAt.localeCompare(a.completedAt))[0];
+  const myResponses = latestResp ? responses.filter((r) => r.attemptId === latestResp.id) : [];
+
+  const twoAxis = computeTwoAxisProfile({
+    questions: SIM_QUESTIONS,
+    responses: myResponses,
+    tasks: EXPLORATION_TASKS,
+    attempts: mine,
+  });
+
+  const ranked = rankNextExplorationTasks({
+    policy: "thompson",
+    twoAxisProfile: twoAxis,
+    availableTasks: EXPLORATION_TASKS,
+    completedTaskIds: completedIds,
+    seedKey: `${s.student.id}:${date}:${mine.length}`,
+  });
+  const chosen = ranked[0];
+  if (!chosen) return;
+  const task = chosen.task;
+  const fit = s.trueFrictionFit[task.domainCode] ?? 0;
+  const tDiff = taskFrictionOffset.get(task.id) ?? 0;
+  const nSteps = task.steps.length;
+
+  const tsIso = at(date, 90 + Math.floor(rnd() * 300));
+  const tsMs = Date.parse(tsIso);
+  const returnLatencySec =
+    s.lastTaskAtMs !== null ? Math.max(60, Math.round((tsMs - s.lastTaskAtMs) / 1000)) : null;
+
+  const stepDurationsMs: number[] = [];
+  const hintClicksPerStep: number[] = [];
+  const hintTimeToClickMs: (number | null)[] = [];
+  const usedHintStepIds: string[] = [];
+  const timeSpentPerStepSec: Record<string, number> = {};
+  const calibrationResults: Record<string, CalibrationOutcome> = {};
+
+  let status: TaskAttempt["status"] = "completed";
+  let abandonedAtStepId: string | null = null;
+  let dropoffStep: number | null = null;
+  let abandonReason: TaskAttempt["abandonReason"] = null;
+  let revisionCount = 0;
+
+  // MNAR drop-off probability increases with task difficulty and negative latent fit
+  const dropProb =
+    s.archetype === "mnar_dropoff"
+      ? sigmoid(0.5 - 1.2 * fit + 0.9 * tDiff)
+      : sigmoid(-2.0 - 0.8 * fit + 0.5 * tDiff);
+
+  if (s.archetype !== "speed_clicker" && rnd() < dropProb) {
+    status = "abandoned";
+    const objDrop = rnd() < (s.offline > 0.3 ? 0.35 : 0.15);
+    const stepOrder = Math.min(nSteps, Math.max(1, objDrop ? (rnd() < 0.5 ? 1 : 2) : 2 + Math.floor(rnd() * Math.max(1, nSteps - 1))));
+    const droppedStep = task.steps[stepOrder - 1]!;
+    abandonedAtStepId = droppedStep.id;
+    dropoffStep = stepOrder;
+    abandonReason = objDrop
+      ? rnd() < 0.5
+        ? "technical_or_network_issue"
+        : "interrupted_or_no_time"
+      : "lost_interest_or_too_hard";
+
+    for (let i = 0; i < nSteps; i++) {
+      if (i < stepOrder) {
+        const ms = clampInt(35_000 + 18_000 * Math.max(0, tDiff + 1) + rnd() * 25_000, 12_000, 180_000);
+        stepDurationsMs.push(ms);
+        timeSpentPerStepSec[task.steps[i]!.id] = Math.floor(ms / 1000);
+        const clicked = rnd() < 0.45 ? 1 + (rnd() < 0.25 ? 1 : 0) : 0;
+        hintClicksPerStep.push(clicked);
+        if (clicked > 0) {
+          usedHintStepIds.push(task.steps[i]!.id);
+          hintTimeToClickMs.push(clampInt(12_000 + rnd() * 16_000, 3_000, ms));
+        } else {
+          hintTimeToClickMs.push(null);
+        }
+      } else {
+        stepDurationsMs.push(0);
+        hintClicksPerStep.push(0);
+        hintTimeToClickMs.push(null);
+      }
+    }
+    revisionCount = clampInt(rnd() * 2, 0, 4);
+  } else {
+    for (let i = 0; i < nSteps; i++) {
+      const step = task.steps[i]!;
+      let ms: number;
+      let clicked = 0;
+      let waitMs: number | null = null;
+      if (s.archetype === "speed_clicker") {
+        ms = clampInt(3_500 + rnd() * 4_500, 2_000, 8_500);
+        clicked = rnd() < 0.2 ? 1 : 0;
+        waitMs = clicked > 0 ? clampInt(1_000 + rnd() * 2_000, 500, ms) : null;
+      } else if (s.archetype === "high_potential_low_foundation") {
+        ms = clampInt(75_000 + rnd() * 45_000 + 15_000 * Math.max(0, tDiff), 35_000, 220_000);
+        clicked = rnd() < 0.72 ? 1 + (rnd() < 0.4 ? 1 : 0) : 0;
+        waitMs = clicked > 0 ? clampInt(26_000 + rnd() * 26_000, 15_000, ms - 2_000) : null;
+      } else if (s.archetype === "sparse_explorer") {
+        ms = clampInt(45_000 + rnd() * 35_000, 18_000, 160_000);
+        clicked = rnd() < 0.35 ? 1 : 0;
+        waitMs = clicked > 0 ? clampInt(10_000 + rnd() * 14_000, 4_000, ms) : null;
+      } else {
+        ms = clampInt(50_000 + rnd() * 35_000 + 10_000 * Math.max(0, tDiff), 20_000, 180_000);
+        clicked = rnd() < 0.2 ? 1 : 0;
+        waitMs = clicked > 0 ? clampInt(14_000 + rnd() * 18_000, 5_000, ms) : null;
+      }
+      stepDurationsMs.push(ms);
+      timeSpentPerStepSec[step.id] = Math.floor(ms / 1000);
+      hintClicksPerStep.push(clicked);
+      if (clicked > 0) usedHintStepIds.push(step.id);
+      hintTimeToClickMs.push(waitMs);
+
+      if (step.scoringMode !== "tradeoff") {
+        const pMatch =
+          s.archetype === "speed_clicker"
+            ? 0.25
+            : s.archetype === "high_potential_low_foundation"
+              ? 0.68
+              : clampInt((0.55 + 0.2 * fit - 0.15 * tDiff) * 100, 20, 95) / 100;
+        calibrationResults[step.id] = rnd() < pMatch ? "matched" : rnd() < 0.55 ? "partial" : "missed";
+      }
+    }
+    revisionCount =
+      s.archetype === "speed_clicker"
+        ? 0
+        : s.archetype === "high_potential_low_foundation"
+          ? clampInt(2 + rnd() * 4, 1, 8)
+          : clampInt(rnd() * 3, 0, 5);
+  }
+
+  const totalActiveSec = Math.max(
+    s.archetype === "speed_clicker" ? 16 : 65,
+    Math.round(stepDurationsMs.reduce((a, b) => a + b, 0) / 1000)
+  );
+
+  // Explicit 3-question reflection (only for completed attempts)
+  const rawTol =
+    s.archetype === "high_potential_low_foundation"
+      ? 4.1 + 0.6 * fit + 0.5 * normal()
+      : s.archetype === "speed_clicker"
+        ? 1 + rnd() * 4
+        : 3.0 + 1.05 * fit - 0.45 * tDiff + 0.55 * s.style + 0.55 * normal();
+  const frictionTolerance = clampInt(rawTol, 1, 5) as 1 | 2 | 3 | 4 | 5;
+  const perceivedDifficulty = clampInt(
+    (s.archetype === "high_potential_low_foundation" ? 3.8 : 2.8) + 0.9 * tDiff - 0.5 * s.reading + 0.6 * normal(),
+    1,
+    5
+  ) as 1 | 2 | 3 | 4 | 5;
+  const wouldTryAgain = frictionTolerance >= 4 ? rnd() < 0.88 : frictionTolerance <= 2 ? rnd() < 0.15 : rnd() < 0.5;
+
+  const baseAttempt: TaskAttempt = {
+    attemptId: generateId("ws"),
+    userId: s.student.id,
+    taskId: task.id,
+    taskVersion: task.version,
+    status,
+    abandonedAtStepId,
+    abandonReason,
+    stepResponses: {},
+    usedHintStepIds,
+    timeSpentPerStepSec,
+    totalActiveSec,
+    rubricCheckResults: {},
+    calibrationResults,
+    reflection: status === "completed" ? { frictionTolerance, perceivedDifficulty, wouldTryAgain } : null,
+    selectedMicroNextStep: false,
+    stepDurationsMs,
+    hintClicksPerStep,
+    hintTimeToClickMs,
+    revisionCount,
+    dropoffStep,
+    returnLatencySec,
+    recPolicy: chosen.policy,
+    recPropensity: chosen.propensity,
+    syncedAt: tsIso,
+    createdAt: tsIso,
+    updatedAt: tsIso,
+  };
+
+  const signals = evaluateScoringSignals(task, baseAttempt);
+  taskAttempts.push({
+    ...baseAttempt,
+    lowConfidence: signals.confidence === "low_confidence",
+    hintSeparation: signals.hintSignal === "potential_needs_foundation",
+    softDisconfirmation: signals.abandonmentSignal === "soft_disconfirmation",
+  });
+  s.lastTaskAtMs = tsMs + totalActiveSec * 1000;
+  void week;
+}
+
 async function main() {
   rmSync(process.env.LOCAL_DATA_DIR!, { recursive: true, force: true });
   for (let week = 0; week < WEEKS; week++) {
@@ -366,6 +604,10 @@ async function main() {
         const cls = classes.find((c) => c.id === s.student.classId)!;
         if (cls.riasecEnabled && !riasecAttempts.some((r) => r.studentId === s.student.id) && rnd() < 0.6) takeRiasec(s, date);
         doActivities(s, date, ratings);
+        // Simulate ~1 Work Sample per active student every ~2 weeks (more likely in early weeks)
+        if (day === 2 && rnd() < (s.archetype === "sparse_explorer" ? 0.25 : 0.45)) {
+          simulateWorkSample(s, date, week);
+        }
       }
     }
     for (const s of sims) if (!s.dropped && s.waves.has("T1")) maybeDrop(s, week);
@@ -393,16 +635,27 @@ async function main() {
   await writeCollection("outcome_labels", labels);
   await writeCollection("quiz_attempts", quizAttempts);
   await writeCollection("riasec_attempts", riasecAttempts);
+  await writeCollection("exploration_tasks", EXPLORATION_TASKS);
+  await writeCollection("task_attempts", taskAttempts);
   await writeCollection("sim_truth", [
     {
-      note: "SU THAT cua du lieu gia lap (scripts/simulate-pilot.ts) - analyze:models doi chieu khi co file nay",
+      note: "SU THAT cua du lieu gia lap (scripts/simulate-pilot.ts) - analyze:models & ds_pipeline doi chieu khi co file nay",
       hazard: TRUE_HAZARD,
       ips: { decisions: ipsTruth.decisions, logging: ipsTruth.logging / ipsTruth.decisions, target: ipsTruth.target / ipsTruth.decisions },
       term: TERM,
       herdShare: HERD_SHARE,
       herdDomain: HERD_DOMAIN,
+      taskFrictionOffset: Object.fromEntries(taskFrictionOffset.entries()),
       students: sims.map((s) => ({
-        id: s.student.id, pref: s.pref, reading: s.reading, handsOn: s.handsOn, herd: s.herd, careless: s.careless, droppedAfterWeek: s.droppedAfterWeek,
+        id: s.student.id,
+        pref: s.pref,
+        trueFrictionFit: s.trueFrictionFit,
+        archetype: s.archetype,
+        reading: s.reading,
+        handsOn: s.handsOn,
+        herd: s.herd,
+        careless: s.careless,
+        droppedAfterWeek: s.droppedAfterWeek,
       })),
     },
   ]);
@@ -413,6 +666,7 @@ async function main() {
   console.log(`   Hoc ky ${TERM} (${SIM_QUESTIONS.length} cau, ${SIM_ACTIVITIES.filter((a) => a.active).length} hoat dong) | hieu ung dam dong: ${Math.round(HERD_SHARE * 100)}% em o T1`);
   console.log(`   ${sims.length} em, ${classes.length} lop, ${WEEKS} tuan tu ${START} | ${attempts.length} lan lam khao sat (T2: ${attempts.filter((a) => a.measurementWave === "T2").length})`);
   console.log(`   ${logs.length} hoat dong, ${events.length} su kien goi y, ${labels.length} nhan | ${dropped} em bo cuoc trong ${WEEKS} tuan`);
+  console.log(`   ${taskAttempts.length} luot Work Sample (low_conf: ${taskAttempts.filter((a) => a.lowConfidence).length}, hint_sep: ${taskAttempts.filter((a) => a.hintSeparation).length}, soft_disconf: ${taskAttempts.filter((a) => a.softDisconfirmation).length})`);
   console.log(`   ${quizAttempts.length} bai quiz | ${riasecAttempts.length} bai RIASEC (lop ${classes.filter((c) => c.riasecEnabled).map((c) => c.name).join(", ")})`);
   console.log(`   Ho so tinh lai: ${total}${failed.length ? ` (loi ${failed.length})` : ""}`);
 }

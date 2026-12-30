@@ -270,7 +270,7 @@ export function WorkSamplePostTask({
                 </Badge>
                 {nextTask ? (
                   <Link
-                    href={`/hoc-sinh/trai-nghiem/${nextTask.id}`}
+                    href={`/hoc-sinh/trai-nghiem/${nextTask.id}?policy=contrasting`}
                     className="text-sm font-semibold text-brand-700 underline"
                   >
                     Thử ngay →

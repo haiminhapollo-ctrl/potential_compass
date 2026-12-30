@@ -15,14 +15,24 @@ import {
 
 type LocalTaskState = "none" | "draft" | "pending_sync" | "debrief_cached";
 
+export interface WorkSampleHubRecommendation {
+  taskId: string;
+  policy: string;
+  propensity: number;
+  expectedInfoGainBits: number;
+  reasonLabel: string;
+}
+
 export function WorkSampleHubClient({
   studentCode,
   tasks,
   completedTaskKeys,
+  topRecommendation = null,
 }: {
   studentCode: string;
   tasks: PublicExplorationTask[];
   completedTaskKeys: string[];
+  topRecommendation?: WorkSampleHubRecommendation | null;
 }) {
   const normalizedCode = normalizeWorkSampleStudentCode(studentCode);
   const [localStateByTask, setLocalStateByTask] = useState<Record<string, LocalTaskState>>({});
@@ -54,13 +64,30 @@ export function WorkSampleHubClient({
 
   const completedSet = new Set(completedTaskKeys);
   const activeByDomain = new Map(tasks.map((t) => [t.domainCode, t]));
+  const orderedTasks = topRecommendation
+    ? [
+        ...tasks.filter((t) => t.id === topRecommendation.taskId),
+        ...tasks.filter((t) => t.id !== topRecommendation.taskId),
+      ]
+    : tasks;
 
   return (
     <div className="space-y-5">
-      {tasks.map((task) => {
+      {orderedTasks.map((task) => {
         const domain = DOMAINS.find((d) => d.code === task.domainCode);
         const serverDone = completedSet.has(`${task.id}@v${task.version}`);
         const localState = localStateByTask[task.id] ?? "none";
+        const isRecommended =
+          Boolean(topRecommendation) &&
+          topRecommendation?.taskId === task.id &&
+          !serverDone &&
+          localState !== "pending_sync" &&
+          localState !== "debrief_cached";
+        const ctaHref = isRecommended && topRecommendation
+          ? `/hoc-sinh/trai-nghiem/${task.id}?policy=${encodeURIComponent(
+              topRecommendation.policy
+            )}&propensity=${topRecommendation.propensity.toFixed(4)}`
+          : `/hoc-sinh/trai-nghiem/${task.id}`;
 
         let statusLabel = "Chưa thử";
         let statusClass = "bg-surface-sunken text-ink-600 border-border-passive";
@@ -82,7 +109,15 @@ export function WorkSampleHubClient({
         }
 
         return (
-          <Card key={`${task.id}_v${task.version}`} className="space-y-4 p-5">
+          <Card
+            key={`${task.id}_v${task.version}`}
+            className={`space-y-4 p-5 ${isRecommended ? "border-brand-700" : ""}`}
+          >
+            {isRecommended && topRecommendation && (
+              <div className="rounded border border-brand-600 bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-800">
+                {topRecommendation.reasonLabel}
+              </div>
+            )}
             <div className="flex flex-wrap items-start justify-between gap-2">
               {domain && (
                 <Badge colorHex={domain.colorHex}>
@@ -123,7 +158,7 @@ export function WorkSampleHubClient({
             </ol>
 
             <LinkButton
-              href={`/hoc-sinh/trai-nghiem/${task.id}`}
+              href={ctaHref}
               variant="primary"
               className="w-full"
             >

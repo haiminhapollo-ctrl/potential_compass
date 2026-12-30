@@ -84,10 +84,19 @@ import {
   saveDebriefCache,
   type StorageLike,
 } from "../src/lib/work-samples/offline-storage";
-import { toPublicExplorationTask } from "../src/lib/work-samples/contracts";
+import { toPublicExplorationTask, workSampleAttemptPayloadSchema } from "../src/lib/work-samples/contracts";
 import { buildWidgetsForTask } from "../src/lib/work-samples/widgets";
 import { buildDeliverableCard } from "../src/lib/work-samples/deliverables";
 import { isWorkSamplesEnabled } from "../src/lib/work-samples/feature-flag";
+import {
+  computeTwoAxisProfile,
+  fitSingleStudentForcedChoicePrior,
+  normalCdf,
+} from "../src/lib/work-samples/bayesian-profile";
+import {
+  expectedInfoGainBits,
+  rankNextExplorationTasks,
+} from "../src/lib/work-samples/task-bandit";
 import { taskAttemptSchema, type ExplorationTask, type TaskAttempt, type TaskStep } from "../src/lib/work-samples/types";
 
 /** Bo cau mot em lop 9 HK1 thay (cau neo + goi G9_HK1, bo cau da thay) - cac kiem thu cham diem dung bo nay. */
@@ -1586,6 +1595,244 @@ async function workSampleChecks() {
     !isWorkSamplesEnabled("false") && !isWorkSamplesEnabled("0") && !isWorkSamplesEnabled("OFF"),
     "feature flag NEXT_PUBLIC_ENABLE_WORK_SAMPLES tat khi dat false/0/off"
   );
+
+  // ---- DS v2.0: Telemetry Schema, Thurstonian Prior, Bayesian Updating & Bandit ----
+  console.log("\n=== 9) Data Science v2.0 (Telemetry, Two-Axis Bayesian, Bandit) ===");
+
+  // 1) Schema backward compatibility (legacy offline payload without new telemetry fields)
+  const legacyPayload = {
+    attemptId: "33333333-3333-4333-8333-333333333333",
+    studentCode: "HS9A01",
+    taskId: PILOT_RAIN_LOG_TASK.id,
+    taskVersion: PILOT_RAIN_LOG_TASK.version,
+    status: "completed",
+    abandonedAtStepId: null,
+    abandonReason: null,
+    stepResponses: { step_1_faulty_day: "d4" },
+    usedHintStepIds: [],
+    timeSpentPerStepSec: { step_1_faulty_day: 45 },
+    totalActiveSec: 180,
+    reflection: { frictionTolerance: 4, perceivedDifficulty: 3, wouldTryAgain: true },
+    selectedMicroNextStep: false,
+  };
+  assert(
+    workSampleAttemptPayloadSchema.safeParse(legacyPayload).success,
+    "workSampleAttemptPayloadSchema chap nhan payload offline legacy (khong co truong telemetry moi)"
+  );
+  const fullV2Payload = {
+    ...legacyPayload,
+    stepDurationsMs: [45000, 62000, 41000, 32000],
+    hintClicksPerStep: [0, 2, 0, 1],
+    hintTimeToClickMs: [null, 28500, null, 19000],
+    revisionCount: 3,
+    dropoffStep: null,
+    recPolicy: "thompson",
+    recPropensity: 0.25,
+  };
+  assert(
+    workSampleAttemptPayloadSchema.safeParse(fullV2Payload).success,
+    "workSampleAttemptPayloadSchema chap nhan day du telemetry v2.0 (co null cho buoc khong bam goi y)"
+  );
+
+  // 2) normalCdf & Thurstonian/Luce single-student prior
+  assert(Math.abs(normalCdf(0) - 0.5) < 1e-6, "normalCdf(0) == 0.5");
+  const neutralPrior = fitSingleStudentForcedChoicePrior(SURVEY_QUESTIONS, []);
+  assert(
+    neutralPrior.KHOA_HOC_KHAM_PHA.priorMean === 0 &&
+      neutralPrior.KHOA_HOC_KHAM_PHA.priorVariance === 1 &&
+      neutralPrior.KHOA_HOC_KHAM_PHA.interestScore === 50,
+    "chua tra loi khao sat => prior trung tinh (mu=0, var=1, score=50)"
+  );
+  const scienceResponses = SURVEY_QUESTIONS.map((q) => {
+    const bestOpt = [...q.options].sort(
+      (a, b) => (b.domainWeights.KHOA_HOC_KHAM_PHA ?? 0) - (a.domainWeights.KHOA_HOC_KHAM_PHA ?? 0)
+    )[0]!;
+    return { questionId: q.id, optionId: bestOpt.id };
+  });
+  const sciencePrior = fitSingleStudentForcedChoicePrior(SURVEY_QUESTIONS, scienceResponses);
+  const highestPriorDomain = Object.values(sciencePrior).sort((a, b) => b.priorMean - a.priorMean)[0]!;
+  assert(
+    highestPriorDomain.domainCode === "KHOA_HOC_KHAM_PHA" && highestPriorDomain.priorVariance < 1,
+    "chon thien ve KHOA_HOC => priorMean cao nhat va var < 1"
+  );
+
+  // 3) Bayesian Updating invariants & 2x2 Reality Check Matrix
+  const baselineProfile = computeTwoAxisProfile({
+    questions: SURVEY_QUESTIONS,
+    responses: scienceResponses,
+    tasks: EXPLORATION_TASKS,
+    attempts: [],
+  });
+  assert(
+    baselineProfile.domains.KHOA_HOC_KHAM_PHA.quadrant === "untested",
+    "chua co TaskAttempt => quadrant = untested"
+  );
+
+  const validScienceAttempt: TaskAttempt = {
+    attemptId: "44444444-4444-4444-8444-444444444444",
+    userId: "student-ds",
+    taskId: PILOT_RAIN_LOG_TASK.id,
+    taskVersion: PILOT_RAIN_LOG_TASK.version,
+    status: "completed",
+    abandonedAtStepId: null,
+    abandonReason: null,
+    stepResponses: {},
+    usedHintStepIds: ["step_2_cumulative_threshold"],
+    timeSpentPerStepSec: {
+      step_1_faulty_day: 40,
+      step_2_cumulative_threshold: 95,
+      step_3_tradeoff_sjt: 50,
+      step_4_alert_msg: 80,
+    },
+    totalActiveSec: 265,
+    rubricCheckResults: {},
+    calibrationResults: {
+      step_1_faulty_day: "matched",
+      step_2_cumulative_threshold: "matched",
+      step_3_tradeoff_sjt: "matched",
+      step_4_alert_msg: "partial",
+    },
+    reflection: { frictionTolerance: 4, perceivedDifficulty: 3, wouldTryAgain: true },
+    selectedMicroNextStep: false,
+    stepDurationsMs: [40000, 95000, 50000, 80000],
+    hintClicksPerStep: [0, 1, 0, 0],
+    hintTimeToClickMs: [null, 32000, null, null],
+    revisionCount: 2,
+    dropoffStep: null,
+    lowConfidence: false,
+    hintSeparation: true,
+    softDisconfirmation: false,
+    syncedAt: "2026-12-29T10:00:00Z",
+  };
+
+  const withValidProfile = computeTwoAxisProfile({
+    questions: SURVEY_QUESTIONS,
+    responses: scienceResponses,
+    tasks: EXPLORATION_TASKS,
+    attempts: [validScienceAttempt],
+  });
+  const sciAfterValid = withValidProfile.domains.KHOA_HOC_KHAM_PHA;
+  assert(
+    sciAfterValid.posteriorVariance < sciAfterValid.priorVariance,
+    "TaskAttempt hop le lam giam chat posteriorVariance"
+  );
+  assert(
+    sciAfterValid.diagnosticTag === "high_fit_needs_foundation" &&
+      Boolean(sciAfterValid.teacherAlert?.includes("thiếu kiến thức nền")),
+    "hintSeparation=true + frictionTolerance=4 => nhan high_fit_needs_foundation & canh bao bo tro kien thuc nen"
+  );
+  assert(
+    sciAfterValid.interestLevel === "high" && sciAfterValid.quadrant === "deep_explore",
+    "Interest cao + Friction Fit cao => deep_explore"
+  );
+
+  // low_confidence MUST produce zero shift in posteriorMean and posteriorVariance
+  const speedClickAttempt: TaskAttempt = {
+    ...validScienceAttempt,
+    attemptId: "55555555-5555-4555-8555-555555555555",
+    totalActiveSec: 20,
+    reflection: { frictionTolerance: 1, perceivedDifficulty: 5, wouldTryAgain: false },
+    lowConfidence: true,
+    hintSeparation: false,
+  };
+  const withSpeedClick = computeTwoAxisProfile({
+    questions: SURVEY_QUESTIONS,
+    responses: scienceResponses,
+    tasks: EXPLORATION_TASKS,
+    attempts: [validScienceAttempt, speedClickAttempt],
+  });
+  const sciAfterNoise = withSpeedClick.domains.KHOA_HOC_KHAM_PHA;
+  assert(
+    Math.abs(sciAfterNoise.posteriorMean - sciAfterValid.posteriorMean) < 1e-12 &&
+      Math.abs(sciAfterNoise.posteriorVariance - sciAfterValid.posteriorVariance) < 1e-12,
+    "low_confidence=true bi loc hoan toan (khong doi posteriorMean & posteriorVariance)"
+  );
+
+  // Verify remaining 3 quadrants: recheck_expectation, hidden_potential, temporary_exclude
+  const lowFitScienceAttempt: TaskAttempt = {
+    ...validScienceAttempt,
+    attemptId: "66666666-6666-4666-8666-666666666666",
+    hintSeparation: false,
+    usedHintStepIds: [],
+    reflection: { frictionTolerance: 1, perceivedDifficulty: 5, wouldTryAgain: false },
+  };
+  const recheckProfile = computeTwoAxisProfile({
+    questions: SURVEY_QUESTIONS,
+    responses: scienceResponses,
+    tasks: EXPLORATION_TASKS,
+    attempts: [lowFitScienceAttempt],
+  });
+  assert(
+    recheckProfile.domains.KHOA_HOC_KHAM_PHA.quadrant === "recheck_expectation",
+    "Interest cao + Friction Fit thap => recheck_expectation"
+  );
+
+  const nonSciTask = EXPLORATION_TASKS.find((t) => t.domainCode !== "KHOA_HOC_KHAM_PHA")!;
+  const hiddenPotAttempt: TaskAttempt = {
+    ...validScienceAttempt,
+    attemptId: "77777777-7777-4777-8777-777777777777",
+    taskId: nonSciTask.id,
+    taskVersion: nonSciTask.version,
+    hintSeparation: false,
+    reflection: { frictionTolerance: 5, perceivedDifficulty: 2, wouldTryAgain: true },
+  };
+  const tempExclAttempt: TaskAttempt = {
+    ...hiddenPotAttempt,
+    attemptId: "88888888-8888-4888-8888-888888888888",
+    reflection: { frictionTolerance: 1, perceivedDifficulty: 5, wouldTryAgain: false },
+  };
+  const hiddenProfile = computeTwoAxisProfile({
+    questions: SURVEY_QUESTIONS,
+    responses: scienceResponses,
+    tasks: EXPLORATION_TASKS,
+    attempts: [hiddenPotAttempt],
+  });
+  assert(
+    hiddenProfile.domains[nonSciTask.domainCode].quadrant === "hidden_potential",
+    "Interest thap + Friction Fit cao => hidden_potential"
+  );
+  const exclProfile = computeTwoAxisProfile({
+    questions: SURVEY_QUESTIONS,
+    responses: scienceResponses,
+    tasks: EXPLORATION_TASKS,
+    attempts: [tempExclAttempt],
+  });
+  assert(
+    exclProfile.domains[nonSciTask.domainCode].quadrant === "temporary_exclude",
+    "Interest thap + Friction Fit thap => temporary_exclude"
+  );
+
+  // 4) Information-Gain Bandit properties
+  assert(expectedInfoGainBits(0.9) > expectedInfoGainBits(0.2), "expectedInfoGainBits tang theo posteriorVariance");
+  for (const policy of ["thompson", "ucb", "contrasting"] as const) {
+    const r1 = rankNextExplorationTasks({
+      policy,
+      twoAxisProfile: withValidProfile,
+      availableTasks: EXPLORATION_TASKS,
+      completedTaskIds: new Set([PILOT_RAIN_LOG_TASK.id]),
+      currentDomainCode: "KHOA_HOC_KHAM_PHA",
+      seedKey: "student-ds:2026-12-29:1",
+    });
+    const r2 = rankNextExplorationTasks({
+      policy,
+      twoAxisProfile: withValidProfile,
+      availableTasks: EXPLORATION_TASKS,
+      completedTaskIds: new Set([PILOT_RAIN_LOG_TASK.id]),
+      currentDomainCode: "KHOA_HOC_KHAM_PHA",
+      seedKey: "student-ds:2026-12-29:1",
+    });
+    const propSum = r1.reduce((s, item) => s + item.propensity, 0);
+    assert(
+      r1.length > 0 && r1.every((item) => item.propensity > 0 && item.propensity <= 1),
+      `bandit(${policy}): moi propensity nam trong (0, 1]`
+    );
+    assert(Math.abs(propSum - 1) < 1e-6, `bandit(${policy}): tong propensity = 1.0 (thuc te: ${propSum})`);
+    assert(
+      r1.map((x) => x.task.id).join(",") === r2.map((x) => x.task.id).join(",") &&
+        r1.every((x, i) => Math.abs(x.propensity - r2[i]!.propensity) < 1e-12),
+      `bandit(${policy}): ket qua tat dinh theo cung seedKey`
+    );
+  }
 }
 
 // tsx chay file nay dang CommonJS (khong co top-level await) -> chay phan async roi moi tong ket.

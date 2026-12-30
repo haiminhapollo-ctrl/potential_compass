@@ -94,4 +94,26 @@ Mọi thay đổi nội dung được ghi vào `content_audit_log` (ai, gì, khi
 | `npm run recompute:profiles` | Sau khi đổi công thức/nội dung |
 | `npm run teacher:account -- reset <email>` | Cấp mật khẩu tạm khi quản trị viên không tự làm được |
 | `npm run data:retention -- …` | Thực thi chính sách lưu giữ/xóa dữ liệu (xem trước, rồi `--apply`) |
+| `npm run ds:test` | Chạy bộ kiểm thử `pytest` cho `ds_pipeline/` |
+| `npm run ds:report` | Sinh báo cáo kiểm định SVG + Markdown (`docs/reports/nus_data_science_validation.md`) |
 | Cron `/api/cron/snapshot` | Tự động 23:17 hằng ngày (giờ VN) trên Vercel, cần biến `CRON_SECRET` |
+
+## 7. Kiến trúc Data Science v2.0 — Mô hình 2 trục & Work Samples (12/2026)
+
+1. **Tách biệt Lưu trữ khỏi Tính điểm & Đóng băng dữ liệu legacy:**
+   - Bảng `activity_logs` cũ (3–5 phút, chấm 1–5 sao) được giữ ở chế độ **chỉ đọc (legacy archive)**. Tuyệt đối **không** chuyển đổi hay trộn lẫn vào `task_attempts` vì khác bản chất đo lường.
+   - Không sửa công thức `SCORING_VERSION = "v5-2026-11"` của khảo sát trong `scoring.ts`.
+2. **Mô hình đo lường 2 trục trực giao (`src/lib/work-samples/bayesian-profile.ts`):**
+   - **Trục Sở thích (`Interest Axis`, 0–100):** ước lượng **Thurstonian / Luce MAP prior** `(μ₀, σ₀²)` cho từng học sinh từ khảo sát lựa chọn bắt buộc, cộng tín hiệu nhẹ khi em tự nguyện quay lại làm bài tiếp (`return_latency_sec ≤ 48h` và `wouldTryAgain = true`).
+   - **Trục Độ hợp ma sát (`Friction Fit / Reality Check Axis`):** nhãn trạng thái chẩn đoán từ `task_attempts` (3 câu trắc nghiệm 1 chạm: `frictionTolerance`, `perceivedDifficulty`, `wouldTryAgain` + 6 trường telemetry hành vi). **Lọc bỏ hoàn toàn** lượt `low_confidence` (`τ = 0`); **bảo vệ** trường hợp `hint_separation` (*"Tố chất cao nhưng thiếu kiến thức nền — cần bổ trợ thay vì khuyên đổi ngành"*); xử lý bỏ dở bước 2–4 là tín hiệu **MNAR mềm (`soft_disconfirmation`)** thay vì trừ điểm cứng hay gán 0.
+   - **Ma trận 2×2 Reality Check (chỉ giáo viên xem):** *Ưu tiên khám phá sâu* · *Kiểm tra lại (thiếu nền vs ảo tưởng nghề)* · *Tiềm năng ẩn* · *Loại trừ tạm thời*.
+3. **Cập nhật Bayesian liên hợp & Bandit tối ưu Information Gain (`src/lib/work-samples/task-bandit.ts`):**
+   - Gaussian Posterior `(μ_post, σ²_post)` kèm khoảng tin cậy 90% hiển thị cho giáo viên.
+   - Chọn bài Work Sample tiếp theo bằng **Thompson Sampling** (mặc định), **UCB**, hoặc **Contrasting** qua biến môi trường `NEXT_PUBLIC_WS_REC_POLICY`, tối đa hóa lượng thông tin kỳ vọng `0.5·log2(1 + τ·σ²_post)` và ghi kèm `rec_policy`, `rec_propensity` phục vụ OPE.
+4. **Pipeline kiểm định ngoại tuyến Python (`ds_pipeline/`):**
+   - **Monte Carlo Simulation & Sensitivity Analysis** (`monte_carlo.py`): so sánh Survey-only, Naive Heuristic, Bayesian + Random, Thompson Sampling và UCB trên 4 archetype (`low_confidence`, `hint_separation`, `ultra_sparse`, `mnar_dropoff`).
+   - **Step-level Survival Analysis & MNAR** (`survival_mnar.py`): Kaplan–Meier + Cox PH (`ties='efron'`) theo bước 1–4, kiểm chứng bias của complete-case deletion và zero-imputation.
+   - **Hierarchical Linear Mixed-Effects** (`psychometrics_irt.py`): hiệu chỉnh độ khó/ma sát nội tại từng `ExplorationTask` và độ lệch chấm điểm cá nhân (`ICC`, 95% CI).
+   - **Domain-Agnostic Behavioral Clustering** (`behavioral_clustering.py`): GMM chọn `K*` bằng **BIC** trên vector 4 chiều dày (`mean_expectation_gap`, `persistence_index`, `hint_dependency_rate`, `intentional_abandonment_rate`) — không điền 0 vào ma trận `em × 8 ngành` thưa — kèm đối chiếu **Bernoulli EM LCA** và kiểm định bắt buộc **Bootstrap Resampling ARI (`B = 200–500`)**.
+5. **Quyền riêng tư:** `scripts/export-dataset.ts` chỉ xuất học sinh đã có `parent_consent_confirmed`, băm HMAC-SHA256 (`EXPORT_SALT`), và **tuyệt đối không xuất** `optionalNote` hay văn bản `short_text` thô (chỉ xuất `short_text_chars`).
+

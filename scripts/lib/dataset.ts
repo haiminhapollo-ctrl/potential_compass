@@ -23,6 +23,8 @@ import type {
   SurveyResponse,
 } from "../../src/lib/types";
 
+import type { ExplorationTask, TaskAttempt } from "../../src/lib/work-samples/types";
+
 export interface Dataset {
   questions: SurveyQuestion[];
   activities: Activity[];
@@ -40,6 +42,9 @@ export interface Dataset {
   labels: OutcomeLabel[];
   quizAttempts: QuizAttempt[];
   riasecAttempts: RiasecAttempt[];
+  /** Work Samples v2 (tach biet voi activity_logs legacy). */
+  explorationTasks: ExplorationTask[];
+  taskAttempts: TaskAttempt[];
 }
 
 export async function loadDataset(): Promise<Dataset> {
@@ -51,7 +56,7 @@ export async function loadDataset(): Promise<Dataset> {
     classes.push(...(await repo.listClasses(school.id)));
   }
   const ids = students.map((s) => s.id);
-  const [questions, activities, responses, attempts, surveyOpens, logs, profiles, snapshots, events, labels, quizAttempts, riasecAttempts] = await Promise.all([
+  const [questions, activities, responses, attempts, surveyOpens, logs, profiles, snapshots, events, labels, quizAttempts, riasecAttempts, explorationTasks, taskAttempts] = await Promise.all([
     repo.listSurveyQuestions(),
     repo.listActivities(),
     repo.listResponsesByStudents(ids),
@@ -64,8 +69,10 @@ export async function loadDataset(): Promise<Dataset> {
     repo.listOutcomeLabels(ids),
     repo.listQuizAttempts(ids),
     repo.listRiasecAttempts(ids),
+    repo.listExplorationTasks(),
+    repo.listTaskAttemptsByUsers(ids),
   ]);
-  return { questions, activities, classes, students, responses, attempts, surveyOpens, logs, profiles, snapshots, events, labels, quizAttempts, riasecAttempts };
+  return { questions, activities, classes, students, responses, attempts, surveyOpens, logs, profiles, snapshots, events, labels, quizAttempts, riasecAttempts, explorationTasks, taskAttempts };
 }
 
 export function pct(num: number, den: number): string {
