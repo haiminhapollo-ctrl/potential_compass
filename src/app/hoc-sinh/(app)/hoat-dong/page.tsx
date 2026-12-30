@@ -134,7 +134,7 @@ export default async function TodayActivityPage({
       </div>
 
       {/* Simple hub navigation links (mobile-first, zero fixed overlays) */}
-      <nav aria-label="Điều hướng nhanh" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <nav aria-label="Điều hướng nhanh" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Link
           href="/hoc-sinh/trai-nghiem"
           className="focus-ring flex min-h-[44px] items-center justify-between rounded border border-border-interactive bg-surface-card px-3.5 py-2 text-sm font-semibold text-ink-900 hover:bg-surface-sunken"
@@ -154,6 +154,13 @@ export default async function TodayActivityPage({
           className="focus-ring flex min-h-[44px] items-center justify-between rounded border border-border-interactive bg-surface-card px-3.5 py-2 text-sm font-semibold text-ink-900 hover:bg-surface-sunken"
         >
           <span>Tổng kết tuần</span>
+          <span className="text-brand-600" aria-hidden="true">→</span>
+        </Link>
+        <Link
+          href="/hoc-sinh/bang-xep-hang"
+          className="focus-ring flex min-h-[44px] items-center justify-between rounded border border-border-interactive bg-surface-card px-3.5 py-2 text-sm font-semibold text-ink-900 hover:bg-surface-sunken"
+        >
+          <span>Bảng xếp hạng</span>
           <span className="text-brand-600" aria-hidden="true">→</span>
         </Link>
       </nav>

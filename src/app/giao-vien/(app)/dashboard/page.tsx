@@ -7,6 +7,10 @@ import { daysSinceLastActivity } from "@/lib/profile-service";
 import { MIN_N_FOR_STATS, summarizeDomainScores, weeklyDomainMedians } from "@/lib/recommendation/aggregate";
 import { notableDomains, SCORING_VERSION } from "@/lib/recommendation/scoring";
 import { DomainDistributionChart } from "@/components/teacher/DomainDistributionChart";
+import { ActivityLeaderboard } from "@/components/ActivityLeaderboard";
+import { buildLeaderboardBundle } from "@/lib/leaderboard";
+import { isWorkSamplesEnabled } from "@/lib/work-samples/feature-flag";
+import { loadClassTaskAttempts } from "@/lib/work-samples/loader";
 import { StatTile } from "@/components/ui/StatTile";
 import { Card, CardTitle } from "@/components/ui/Card";
 
@@ -35,17 +39,31 @@ export default async function TeacherDashboardPage({
   const students = activeClass ? allStudents.filter((s) => s.classId === activeClass.id) : allStudents;
   const ids = students.map((s) => s.id);
 
-  const [profiles, logs, snapshots] = await Promise.all([
+  const showWorkSamples = isWorkSamplesEnabled();
+  const [profiles, logs, snapshots, taskAttempts] = await Promise.all([
     repo.listProfilesByStudents(ids),
     repo.listActivityLogsByStudents(ids),
     repo.listSnapshotsByStudents(ids),
+    showWorkSamples ? loadClassTaskAttempts(ids) : Promise.resolve([]),
   ]);
 
   const today = todayISOVN();
   const weekAgo = daysAgoISOVN(INACTIVE_DAYS - 1);
   const profileOf = new Map(profiles.map((p) => [p.studentId, p]));
+  const classNameOf = new Map(classes.map((c) => [c.id, c.name]));
   const logsOf = new Map<string, typeof logs>();
   for (const l of logs) logsOf.set(l.studentId, [...(logsOf.get(l.studentId) ?? []), l]);
+
+  const leaderboardBundle = buildLeaderboardBundle({
+    students: students.map((s) => ({
+      id: s.id,
+      displayName: s.displayName,
+      className: classNameOf.get(s.classId),
+    })),
+    logs,
+    taskAttempts,
+    includeHref: true,
+  });
 
   const surveyDone = students.filter((s) => profileOf.get(s.id)?.surveyCompleted);
   const notSurveyed = students.filter((s) => !profileOf.get(s.id)?.surveyCompleted);
@@ -91,6 +109,15 @@ export default async function TeacherDashboardPage({
         <StatTile label={`Có hoạt động ${INACTIVE_DAYS} ngày qua`} value={`${activeLast7.size}/${students.length}`} />
         <StatTile label="Hoạt động hôm nay" value={logs.filter((l) => l.date === today).length} hint={`Tổng ${logs.length}`} />
       </div>
+
+      <ActivityLeaderboard
+        bundle={leaderboardBundle}
+        title="Bảng xếp hạng hoàn thành hoạt động"
+        description={`Các em hoàn thành nhiều hoạt động nhất (${scopeLabel}), cộng cả hoạt động hằng ngày và bài trải nghiệm nghề sâu đã nộp.`}
+        showClassName={!activeClass && classes.length > 1}
+        emptyAllText={`Chưa có học sinh nào (${scopeLabel}) hoàn thành hoạt động.`}
+        emptyWeekText={`Tuần này chưa có học sinh nào (${scopeLabel}) hoàn thành hoạt động.`}
+      />
 
       <Card>
         <CardTitle>Điểm sở thích hiện tại theo nhóm</CardTitle>

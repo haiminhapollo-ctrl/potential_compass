@@ -60,6 +60,7 @@ import {
 } from "../src/lib/auth/password";
 import { bootstrapMedianCI, MIN_N_FOR_CI, MIN_N_FOR_STATS, summarizeDomainScores, weeklyDomainMedians } from "../src/lib/recommendation/aggregate";
 import { isInRange, weekRangeVN } from "../src/lib/date";
+import { buildLeaderboardBundle, computeActivityLeaderboard, taskAttemptDateISOVN } from "../src/lib/leaderboard";
 import type { ActivityLog, DomainCode, PotentialProfile, ProfileSnapshot, SurveyAttemptWithResponses } from "../src/lib/types";
 import { EXPLORATION_TASKS, PILOT_RAIN_LOG_TASK } from "../src/lib/content/exploration-tasks";
 import {
@@ -1834,6 +1835,143 @@ async function workSampleChecks() {
     );
   }
 }
+
+function leaderboardChecks() {
+  console.log("\n=== KIEM TRA BANG XEP HANG HOAT DONG ===");
+  // 2026-12-30 (Thu Tu) theo gio VN -> tuan bat dau Thu Hai 2026-12-28
+  const now = new Date("2026-12-30T08:00:00Z");
+  const students = [
+    { id: "s1", displayName: "Bình", className: "9A1" },
+    { id: "s2", displayName: "An", className: "9A1" },
+    { id: "s3", displayName: "Chi", className: "9A1" },
+    { id: "s4", displayName: "Dũng", className: "9A1" },
+    { id: "s5", displayName: "Em Chưa Làm", className: "9A1" },
+  ];
+  const logs = [
+    // Tuan truoc
+    { studentId: "s1", date: "2026-12-27" },
+    // Tuan nay (2026-12-28 .. 2027-01-03)
+    { studentId: "s1", date: "2026-12-28" },
+    { studentId: "s2", date: "2026-12-29" },
+    { studentId: "s2", date: "2026-12-30" },
+    { studentId: "s3", date: "2026-12-30" },
+    { studentId: "s4", date: "2026-12-29" },
+    // Ngoai pham vi lop
+    { studentId: "other-class", date: "2026-12-30" },
+    // Tuong lai (tuan sau)
+    { studentId: "s4", date: "2027-01-04" },
+  ];
+  const taskAttempts = [
+    // s1: 1 bai completed tuan truoc, nhung updatedAt o tuan nay -> van tinh tuan truoc!
+    {
+      attemptId: "a1",
+      userId: "s1",
+      status: "completed" as const,
+      createdAt: "2026-12-27T10:00:00Z", // 17:00 VN ngay 27/12
+      syncedAt: "2026-12-27T10:00:05Z",
+      updatedAt: "2026-12-29T03:00:00Z",
+    },
+    // s1: 1 bai completed luc 18:00 UTC 27/12 = 01:00 VN ngay 28/12 (sang dau tuan nay!)
+    {
+      attemptId: "a2",
+      userId: "s1",
+      status: "completed" as const,
+      createdAt: "2026-12-27T18:00:00Z",
+      syncedAt: null,
+      updatedAt: "2026-12-27T18:00:00Z",
+    },
+    // Trung attemptId -> chi dem 1 lan
+    {
+      attemptId: "a2",
+      userId: "s1",
+      status: "completed" as const,
+      createdAt: "2026-12-27T18:00:00Z",
+      syncedAt: null,
+      updatedAt: "2026-12-27T18:00:00Z",
+    },
+    // in_progress va abandoned -> KHONG tinh
+    {
+      attemptId: "a3",
+      userId: "s3",
+      status: "in_progress" as const,
+      createdAt: "2026-12-29T02:00:00Z",
+      syncedAt: null,
+      updatedAt: "2026-12-29T02:00:00Z",
+    },
+    {
+      attemptId: "a4",
+      userId: "s3",
+      status: "abandoned" as const,
+      createdAt: "2026-12-29T03:00:00Z",
+      syncedAt: null,
+      updatedAt: "2026-12-29T03:00:00Z",
+    },
+    // s3: 1 bai completed tuan nay
+    {
+      attemptId: "a5",
+      userId: "s3",
+      status: "completed" as const,
+      createdAt: "2026-12-29T04:00:00Z",
+      syncedAt: null,
+      updatedAt: "2026-12-29T04:00:00Z",
+    },
+    // ngoai pham vi lop
+    {
+      attemptId: "a6",
+      userId: "other-class",
+      status: "completed" as const,
+      createdAt: "2026-12-29T04:00:00Z",
+      syncedAt: null,
+      updatedAt: "2026-12-29T04:00:00Z",
+    },
+  ];
+
+  assert(
+    taskAttemptDateISOVN({ createdAt: "2026-12-27T18:00:00Z", syncedAt: null, updatedAt: undefined }) === "2026-12-28",
+    "taskAttemptDateISOVN doi UTC 18:00 sang ngay VN hom sau"
+  );
+
+  // Student view (includeHref=false)
+  const bundle = buildLeaderboardBundle({
+    students,
+    logs,
+    taskAttempts,
+    now,
+    limit: 2,
+    currentStudentId: "s4",
+    includeHref: false,
+  });
+  assert(bundle.weekStartDate === "2026-12-28", `weekStartDate dung (thuc te: ${bundle.weekStartDate})`);
+  // All time: s1 = 2 daily + 2 ws = 4 (#1); s2 = 2+0 = 2 (#2), s3 = 1+1 = 2 (#2), s4 = 2+0 = 2 (#2)
+  assert(bundle.all.totalActive === 4, `all.totalActive = 4 (bo s5=0 va other-class)`);
+  assert(bundle.all.entries.length === 2, "all.entries gioi han dung limit=2");
+  assert(bundle.all.entries[0]?.displayName === "Bình" && bundle.all.entries[0]?.totalCount === 4 && bundle.all.entries[0]?.rank === 1, "Hang #1 all time la Binh (4)");
+  assert(bundle.all.entries[1]?.displayName === "An" && bundle.all.entries[1]?.rank === 2, "Dong hang #2 sap theo ten tieng Viet (An truoc Chi)");
+  assert(bundle.all.entries.every((e) => e.href === undefined), "Che do hoc sinh khong gan href");
+  assert(bundle.all.currentStudentRow?.rank === 2 && bundle.all.currentStudentRow?.totalCount === 2, "currentStudentRow ngoai top 2 van co dung hang #2");
+
+  // This week: s1 = 1 daily + 1 ws (a2) = 2 (#1), s2 = 2 (#1), s3 = 2 (#1), s4 = 1 (#4)
+  assert(bundle.week.totalActive === 4, "week.totalActive = 4");
+  const weekFull = computeActivityLeaderboard({
+    students,
+    logs,
+    taskAttempts,
+    period: "week",
+    weekRange: { start: "2026-12-28", end: "2027-01-04" },
+    limit: 10,
+    includeHref: true,
+    currentStudentId: "s5",
+  });
+  assert(
+    weekFull.entries.map((e) => `${e.displayName}:${e.rank}:${e.totalCount}`).join(",") ===
+      "An:1:2,Bình:1:2,Chi:1:2,Dũng:4:1",
+    `Xep hang canh tranh tuan nay 1,1,1,4 (thuc te: ${weekFull.entries.map((e) => `${e.displayName}:${e.rank}:${e.totalCount}`).join(",")})`
+  );
+  assert(weekFull.entries[0]?.href === "/giao-vien/lop-hoc/hoc-sinh/s2", "Che do giao vien gan dung href chi tiet");
+  assert(weekFull.currentStudentRow?.rank === 0 && weekFull.currentStudentRow?.totalCount === 0, "Hoc sinh chua lam co rank=0 va totalCount=0");
+}
+
+leaderboardChecks();
 
 // tsx chay file nay dang CommonJS (khong co top-level await) -> chay phan async roi moi tong ket.
 Promise.all([authChecks(), workSampleChecks()])
