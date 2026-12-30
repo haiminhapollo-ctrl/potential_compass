@@ -52,7 +52,7 @@ const FRICTION_LABELS: { value: 1 | 2 | 3 | 4 | 5; label: string }[] = [
   { value: 1, label: "1 · Rất ngột ngạt, nhanh nản" },
   { value: 2, label: "2 · Hơi mệt, ít hứng thú" },
   { value: 3, label: "3 · Bình thường, làm được" },
-  { value: 4, label: "4 · Khá cuốn, thích sự tỉ mỉ này" },
+  { value: 4, label: "4 · Khá cuốn, thích kiểu việc này" },
   { value: 5, label: "5 · Rất hợp, càng làm càng có năng lượng" },
 ];
 
