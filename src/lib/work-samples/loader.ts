@@ -3,18 +3,7 @@ import { EXPLORATION_TASKS } from "@/lib/content/exploration-tasks";
 import { getRepository } from "@/lib/data";
 import { toPublicExplorationTask, type PublicExplorationTask, type WorkSampleDebriefGate } from "./contracts";
 import { buildWidgetsForTask } from "./widgets";
-import type { ExplorationTask, TaskAttempt } from "./types";
-
-// ============================================================================
-// SAFE SERVER LOADER CHO WORK SAMPLES
-// ----------------------------------------------------------------------------
-// - `loadActiveExplorationTasks()` & `loadActiveExplorationTaskById()`:
-//   CHI DUNG O SERVER (cham diem, debrief, trang giao vien). KHONG truyen truc
-//   tiep xuong Client Components.
-// - `loadPublicActiveExplorationTasks()` & `loadPublicActiveExplorationTaskById()`:
-//   BO `modelAnswer` hoan toan qua `toPublicExplorationTask()` + gan widgetType
-//   cong khai. An toan 100% de gui qua RSC / JSON / offline cache.
-// ============================================================================
+import type { ExplorationTask, PairwiseComparison, TaskAttempt } from "./types";
 
 export async function loadActiveExplorationTasks(): Promise<ExplorationTask[]> {
   try {
@@ -60,6 +49,25 @@ export async function loadClassTaskAttempts(userIds: string[]): Promise<TaskAtte
     return await getRepository().listTaskAttemptsByUsers(userIds);
   } catch (err) {
     console.warn("[work-samples] Could not read class task_attempts (returning empty list):", err);
+    return [];
+  }
+}
+
+export async function loadUserPairwiseComparisons(userId: string): Promise<PairwiseComparison[]> {
+  try {
+    return await getRepository().listPairwiseComparisonsByUser(userId);
+  } catch (err) {
+    console.warn("[work-samples] Could not read pairwise_comparisons (returning empty list):", err);
+    return [];
+  }
+}
+
+export async function loadClassPairwiseComparisons(userIds: string[]): Promise<PairwiseComparison[]> {
+  if (userIds.length === 0) return [];
+  try {
+    return await getRepository().listPairwiseComparisonsByUsers(userIds);
+  } catch (err) {
+    console.warn("[work-samples] Could not read class pairwise_comparisons (returning empty list):", err);
     return [];
   }
 }

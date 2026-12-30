@@ -15,7 +15,15 @@ import {
   normalizeStudentCodeServer,
 } from "@/lib/work-samples/debrief-service";
 import { loadActiveExplorationTaskById } from "@/lib/work-samples/loader";
-import type { TaskAttempt } from "@/lib/work-samples/types";
+import { after } from "next/server";
+import { recomputeAndSaveProfile } from "@/lib/profile-service";
+import {
+  pairwiseComparisonPayloadSchema,
+  type PairwiseComparison,
+  type TaskAttempt,
+  type TaskInteractionEvent,
+} from "@/lib/work-samples/types";
+import { getDomain } from "@/lib/domains";
 
 export interface SubmitTaskAttemptResult {
   ok: boolean;
@@ -28,15 +36,11 @@ export interface SubmitTaskAttemptResult {
   retryable?: boolean;
 }
 
-/**
- * Luu 1 TaskAttempt (`completed` hoac `abandoned`) qua Server Action (dong bo
- * logic 100% voi POST /api/work-samples/attempts):
- * - Luon kiem tra `studentCode` khop phien dang nhap va `attemptId` khong xung dot.
- * - Tu cham diem buoc cau truc o server (khong tin `calibrationResults` tu client).
- * - Chi dinh kem `debrief` neu cong cua lop dang mo (`is_unlocked = true`).
- */
 export async function submitTaskAttemptAction(
-  rawAttempt: TaskAttempt & { studentCode?: string }
+  rawAttempt: TaskAttempt & {
+    studentCode?: string;
+    interactionEvents?: Omit<TaskInteractionEvent, "userId" | "syncedAt">[];
+  }
 ): Promise<SubmitTaskAttemptResult> {
   const session = await getSession();
   if (!session || session.role !== "student") {
@@ -82,6 +86,12 @@ export async function submitTaskAttemptAction(
     abandonLocalHour: rawAttempt.abandonLocalHour,
     recPolicy: rawAttempt.recPolicy,
     recPropensity: rawAttempt.recPropensity,
+    nextStepChoice: rawAttempt.nextStepChoice ?? null,
+    exitReason: rawAttempt.exitReason ?? null,
+    frictionPolarChoice: rawAttempt.frictionPolarChoice ?? null,
+    openedExtraExample: Boolean(rawAttempt.openedExtraExample),
+    consequenceDwellSec: Math.max(0, Math.round(rawAttempt.consequenceDwellSec ?? 0)),
+    interactionEvents: rawAttempt.interactionEvents,
   });
 
   if (!parsed.success) {
@@ -112,15 +122,47 @@ export async function submitTaskAttemptAction(
       saved = await repo.saveTaskAttempt(graded.attempt);
     }
 
-    const gate = await repo.getDebriefGate(student.classId, task.id).catch(() => null);
+    // Luu nhat ky su kien chi tiet (gan userId tu phien server, idempotent theo eventId)
+    if (parsed.data.interactionEvents && parsed.data.interactionEvents.length > 0 && saved) {
+      const stamped: TaskInteractionEvent[] = parsed.data.interactionEvents
+        .filter((e) => e.attemptId === saved!.attemptId)
+        .map((e) => ({ ...e, userId: student.id }));
+      if (stamped.length > 0) {
+        await repo.saveTaskInteractionEvents(stamped).catch((err) => {
+          console.warn("[work-samples] saveTaskInteractionEvents failed (non-fatal):", err);
+        });
+      }
+    }
+
+    if (!alreadySubmitted) {
+      after(async () => {
+        try {
+          await recomputeAndSaveProfile(student.id, "event", undefined, undefined, {
+            deferInsight: true,
+          });
+        } catch (err) {
+          console.warn("[work-samples] recomputeAndSaveProfile failed:", err);
+        }
+      });
+    }
+
+    const gate =
+      task.format === "deep"
+        ? await repo.getDebriefGate(student.classId, task.id).catch(() => null)
+        : null;
     const debriefGateUnlocked = Boolean(gate?.isUnlocked && gate.unlockedAt);
     const debrief =
-      debriefGateUnlocked && saved && saved.status === "completed" && gate?.unlockedAt
+      task.format === "deep" &&
+      debriefGateUnlocked &&
+      saved &&
+      saved.status === "completed" &&
+      gate?.unlockedAt
         ? buildDebriefComparisonPayload(task, saved, student.studentCode, gate.unlockedAt)
         : null;
 
     revalidatePath("/hoc-sinh/trai-nghiem");
     revalidatePath(`/hoc-sinh/trai-nghiem/${encodeURIComponent(task.id)}`);
+    revalidatePath("/hoc-sinh/ho-so");
 
     return {
       ok: true,
@@ -136,5 +178,65 @@ export async function submitTaskAttemptAction(
     }
     console.error("[work-samples] submitTaskAttemptAction failed:", err);
     return { ok: false, error: "server_error", retryable: true };
+  }
+}
+
+export async function submitPairwiseComparisonAction(raw: {
+  comparisonId: string;
+  studentCode: string;
+  domainA: string;
+  domainB: string;
+  taskAId: string | null;
+  taskBId: string | null;
+  choice: "a" | "b" | "unclear";
+  decisionMs: number | null;
+}): Promise<{ ok: boolean; error?: string }> {
+  const session = await getSession();
+  if (!session || session.role !== "student") return { ok: false, error: "unauthorized" };
+
+  const parsed = pairwiseComparisonPayloadSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: "invalid_input" };
+
+  const domA = getDomain(parsed.data.domainA);
+  const domB = getDomain(parsed.data.domainB);
+  if (!domA || !domB || domA.code === domB.code) return { ok: false, error: "invalid_input" };
+
+  const repo = getRepository();
+  const student = await repo.getStudent(session.id);
+  if (!student) return { ok: false, error: "unauthorized" };
+  if (normalizeStudentCodeServer(parsed.data.studentCode) !== normalizeStudentCodeServer(student.studentCode)) {
+    return { ok: false, error: "student_code_mismatch" };
+  }
+
+  try {
+    const record: PairwiseComparison = {
+      comparisonId: parsed.data.comparisonId,
+      userId: student.id,
+      domainA: domA.code,
+      domainB: domB.code,
+      taskAId: parsed.data.taskAId,
+      taskBId: parsed.data.taskBId,
+      choice: parsed.data.choice,
+      decisionMs: parsed.data.decisionMs,
+      createdAt: new Date().toISOString(),
+    };
+    await repo.savePairwiseComparison(record);
+
+    after(async () => {
+      try {
+        await recomputeAndSaveProfile(student.id, "event", undefined, undefined, {
+          deferInsight: true,
+        });
+      } catch (err) {
+        console.warn("[work-samples] pairwise recomputeAndSaveProfile failed:", err);
+      }
+    });
+
+    revalidatePath("/hoc-sinh/trai-nghiem");
+    revalidatePath("/hoc-sinh/ho-so");
+    return { ok: true };
+  } catch (err) {
+    console.error("[work-samples] submitPairwiseComparisonAction failed:", err);
+    return { ok: false, error: "server_error" };
   }
 }

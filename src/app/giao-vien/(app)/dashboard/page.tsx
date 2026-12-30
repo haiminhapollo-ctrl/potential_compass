@@ -10,9 +10,10 @@ import { DomainDistributionChart } from "@/components/teacher/DomainDistribution
 import { ActivityLeaderboard } from "@/components/ActivityLeaderboard";
 import { buildLeaderboardBundle } from "@/lib/leaderboard";
 import { isWorkSamplesEnabled } from "@/lib/work-samples/feature-flag";
-import { loadClassTaskAttempts } from "@/lib/work-samples/loader";
 import { StatTile } from "@/components/ui/StatTile";
 import { Card, CardTitle } from "@/components/ui/Card";
+import { buildTaskQualityAlerts } from "@/lib/work-samples/attitude-engine";
+import { loadActiveExplorationTasks, loadClassTaskAttempts } from "@/lib/work-samples/loader";
 
 /** Khong co hoat dong nao trong chung nay ngay => goi y giao vien hoi tham (KHONG phai nhan "bo cuoc"). */
 const INACTIVE_DAYS = 7;
@@ -40,12 +41,14 @@ export default async function TeacherDashboardPage({
   const ids = students.map((s) => s.id);
 
   const showWorkSamples = isWorkSamplesEnabled();
-  const [profiles, logs, snapshots, taskAttempts] = await Promise.all([
+  const [profiles, logs, snapshots, explorationTasks, taskAttempts] = await Promise.all([
     repo.listProfilesByStudents(ids),
     repo.listActivityLogsByStudents(ids),
     repo.listSnapshotsByStudents(ids),
+    showWorkSamples ? loadActiveExplorationTasks() : Promise.resolve([]),
     showWorkSamples ? loadClassTaskAttempts(ids) : Promise.resolve([]),
   ]);
+  const qualityAlerts = buildTaskQualityAlerts(explorationTasks, taskAttempts);
 
   const today = todayISOVN();
   const weekAgo = daysAgoISOVN(INACTIVE_DAYS - 1);
@@ -232,6 +235,31 @@ export default async function TeacherDashboardPage({
           />
         </Card>
       </div>
+
+      {qualityAlerts.length > 0 && (
+        <Card className="border-status-warning bg-status-warning-wash">
+          <CardTitle>Cảnh báo nội dung bài cần rà soát ({qualityAlerts.length})</CardTitle>
+          <p className="mt-1 text-sm text-ink-700">
+            Các bài dưới đây có nhiều học sinh bấm <strong>“Đề hơi dài, khó hiểu”</strong>. Các lượt này không bị trừ điểm sở thích — thầy cô xem để rút gọn hoặc diễn đạt rõ hơn.
+          </p>
+          <ul className="mt-3 space-y-2">
+            {qualityAlerts.map((a) => (
+              <li
+                key={a.taskId}
+                className="flex flex-wrap items-center justify-between gap-2 rounded border border-border-passive bg-white px-3.5 py-2.5 text-sm"
+              >
+                <span className="font-semibold text-ink-900">
+                  {a.taskTitle}{" "}
+                  <span className="text-xs font-normal text-ink-500">({a.format})</span>
+                </span>
+                <span className="nums text-xs font-semibold text-status-warning">
+                  {a.unclearCount}/{a.totalAttempts} lượt ({Math.round(a.unclearRate * 100)}%)
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
     </div>
   );
 }

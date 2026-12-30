@@ -4,13 +4,19 @@ import { getRepository } from "@/lib/data";
 import { todayISOVN } from "@/lib/date";
 import { Card } from "@/components/ui/Card";
 import { computeTwoAxisProfile } from "@/lib/work-samples/bayesian-profile";
+import {
+  evaluateDomainEvidence,
+  selectPendingPairwisePrompt,
+} from "@/lib/work-samples/attitude-engine";
 import { isWorkSamplesEnabled } from "@/lib/work-samples/feature-flag";
 import {
   loadActiveExplorationTasks,
   loadPublicActiveExplorationTasks,
+  loadUserPairwiseComparisons,
   loadUserTaskAttempts,
 } from "@/lib/work-samples/loader";
 import { rankNextExplorationTasks } from "@/lib/work-samples/task-bandit";
+import { PairwiseTradeoffCard } from "./PairwiseTradeoffCard";
 import { WorkSampleHubClient } from "./WorkSampleHubClient";
 
 export const dynamic = "force-dynamic";
@@ -31,20 +37,33 @@ export default async function WorkSamplesHubPage({
   }
 
   const repo = getRepository();
-  const [student, tasks, fullTasks, attempts, questions, responses] = await Promise.all([
-    repo.getStudent(session.id),
-    loadPublicActiveExplorationTasks(),
-    loadActiveExplorationTasks(),
-    loadUserTaskAttempts(session.id),
-    repo.listSurveyQuestions(),
-    repo.listResponsesByStudent(session.id),
-  ]);
+  const [student, tasks, fullTasks, attempts, questions, responses, pairwiseComparisons] =
+    await Promise.all([
+      repo.getStudent(session.id),
+      loadPublicActiveExplorationTasks(),
+      loadActiveExplorationTasks(),
+      loadUserTaskAttempts(session.id),
+      repo.listSurveyQuestions(),
+      repo.listResponsesByStudent(session.id),
+      loadUserPairwiseComparisons(session.id),
+    ]);
 
   if (!student) {
     redirect("/hoc-sinh/dang-nhap?error=notfound");
   }
 
-  // Chi truyen thong tin trang thai toi thieu (khong lo calibrationResults / modelAnswer)
+  const evidenceLedger = evaluateDomainEvidence({
+    tasks,
+    attempts,
+    pairwiseComparisons,
+  });
+
+  const pendingPairwise = selectPendingPairwisePrompt({
+    tasks,
+    attempts,
+    pairwiseComparisons,
+  });
+
   const completedAttempts = attempts.filter((a) => a.status === "completed");
   const completedTaskKeys = completedAttempts.map((a) => `${a.taskId}@v${a.taskVersion}`);
   const completedTaskIds = new Set(completedAttempts.map((a) => a.taskId));
@@ -82,7 +101,7 @@ export default async function WorkSamplesHubPage({
       {abandoned === "1" && (
         <Card className="bg-brand-50 p-4">
           <p className="text-sm font-semibold leading-relaxed text-brand-800">
-            Đã ghi nhận lượt dừng bài. Không sao cả — nhận ra lúc nào mình bận hoặc chưa hợp một kiểu việc cũng giúp hồ sơ trung thực hơn!
+            Đã ghi nhận lượt dừng bài. Không sao cả — phân biệt rõ lúc mình bận, đề khó hiểu hay chưa hợp kiểu việc giúp hồ sơ trung thực hơn!
           </p>
         </Card>
       )}
@@ -91,19 +110,27 @@ export default async function WorkSamplesHubPage({
         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand-700">
           Mô phỏng công việc thực tế · Không chấm điểm thi
         </p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-[-0.02em] text-ink-900">
-          Trải nghiệm nghề sâu
+        <h1 className="mt-1 font-serif text-2xl font-semibold tracking-[-0.02em] text-ink-900">
+          Trải nghiệm nghề thực tế
         </h1>
         <p className="mt-1 text-sm leading-relaxed text-ink-500">
-          Thử làm một phần việc có độ khó thật của nghề trong 10–12 phút trên điện thoại để biết kiểu việc nào tạo năng lượng hay gây mệt cho em.
+          Thử nhanh các tình huống đánh đổi 3 phút hoặc làm sâu 10–12 phút. Một lần thử chỉ là tín hiệu ban đầu — hệ thống chỉ cập nhật điểm khi có lặp lại qua nhiều định dạng.
         </p>
       </div>
+
+      {pendingPairwise && (
+        <PairwiseTradeoffCard
+          studentCode={student.studentCode}
+          prompt={pendingPairwise}
+        />
+      )}
 
       <WorkSampleHubClient
         studentCode={student.studentCode}
         tasks={tasks}
         completedTaskKeys={completedTaskKeys}
         topRecommendation={topRec}
+        evidenceLedger={evidenceLedger}
       />
     </div>
   );

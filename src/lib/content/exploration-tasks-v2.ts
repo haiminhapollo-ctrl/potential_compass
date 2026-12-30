@@ -16,6 +16,7 @@ export const CHANNEL_POLLUTION_V2_TASK: ExplorationTask = {
   id: "task_nong_lam_o_nhiem_kenh",
   version: 1,
   active: true,
+  format: "deep",
   schemaVersion: 2,
   cognitiveMode: "information_gathering",
   domainCode: "NONG_LAM_NGU_MOI_TRUONG",
@@ -273,6 +274,10 @@ export const CHANNEL_POLLUTION_V2_TASK: ExplorationTask = {
         mappedTolerance: 1,
       },
     ],
+  },
+  frictionPolarChoices: {
+    positiveLabel: "Thích cân bằng môi trường & sinh kế dân bản",
+    negativeLabel: "Thấy khó xử khi thiếu dụng cụ & áp lực hai phía",
   },
   postTaskLoop: {
     disconfirmationInsight:

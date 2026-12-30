@@ -1,24 +1,24 @@
 import { CONTRASTING_DOMAINS, type ExplorationTask } from "../work-samples/types";
 import { BATCH_2_EXPLORATION_TASKS } from "./exploration-tasks-batch2";
 import { V2_PILOT_TASKS } from "./exploration-tasks-v2";
+import { BATCH_3_EXPLORATION_TASKS } from "./exploration-tasks-batch3";
+import { QUICK_EXPLORATION_TASKS } from "./quick-exploration-tasks";
 
 // ============================================================================
-// NOI DUNG WORK SAMPLES (Exploration Spec v2.0 — Pilot)
+// NOI DUNG EXPLORATION TASKS (Spec v3.0 — 8 `deep` + 16 `dilemma`/`spot_flaw`)
 // ----------------------------------------------------------------------------
-// Giai doan Pilot 1: chi nap 1 bai mau hoan chinh `task_khoa_hoc_rain_log` (v2)
-// de kiem thu van phong, do kho va UX tren man hinh dien thoai truoc khi bo
-// sung 7 nhom linh vuc con lai.
+// - 8 bai `deep` (10-12 phut, giu cong giao vien `debrief gate`)
+// - 16 bai ngan (`1 dilemma` + `1 spot_flaw` moi nhom, 3-4 phut, phan hoi tuc thi)
 //
 // QUY TAC BAT BIEN PHIEN BAN (Immutable Versioning):
-// Khi thay doi noi dung bai da phat hanh, TANG `version` (vd 2 -> 3) thay vi
-// sua truc tiep ban cu trong DB; seed script se tu dong dat `active = false`
-// cho cac phien ban cu hon cua cung `id`.
+// Khi thay doi noi dung bai da phat hanh, TANG `version` thay vi sua de ban cu.
 // ============================================================================
 
 export const PILOT_RAIN_LOG_TASK: ExplorationTask = {
   id: "task_khoa_hoc_rain_log",
   version: 2,
   active: true,
+  format: "deep",
   domainCode: "KHOA_HOC_KHAM_PHA",
   subDomainTag: "environmental_monitoring",
   track: "shared",
@@ -204,6 +204,10 @@ export const PILOT_RAIN_LOG_TASK: ExplorationTask = {
   ],
   frictionPrompt:
     "Khi phải ngồi đối chiếu từng dòng số liệu, tính cộng dồn và viết báo cáo bám sát bằng chứng mà không được đoán mò, bạn thấy thế nào?",
+  frictionPolarChoices: {
+    positiveLabel: "Thích sự tỉ mỉ, bám sát bằng chứng",
+    negativeLabel: "Thấy ngột ngạt khi soi từng dòng số",
+  },
   postTaskLoop: {
     disconfirmationInsight:
       "Nếu việc soi từng dòng số liệu và giữ mình không đoán mò khiến bạn thấy ngột ngạt, đó là một phát hiện rất có giá trị: bạn vừa tránh được những công việc kiểm nghiệm/quan trắc đòi hỏi kỷ luật dữ liệu cao. Hãy thử một nghề thiên về tương tác con người hoặc sáng tạo để so sánh cảm giác.",
@@ -234,4 +238,6 @@ export const EXPLORATION_TASKS: ExplorationTask[] = [
   PILOT_RAIN_LOG_TASK,
   ...BATCH_2_EXPLORATION_TASKS,
   ...V2_PILOT_TASKS,
+  ...BATCH_3_EXPLORATION_TASKS,
+  ...QUICK_EXPLORATION_TASKS,
 ];

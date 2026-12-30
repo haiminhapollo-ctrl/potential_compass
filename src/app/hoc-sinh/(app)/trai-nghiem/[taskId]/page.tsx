@@ -11,6 +11,7 @@ import {
   loadPublicActiveExplorationTasks,
   loadUserTaskAttempts,
 } from "@/lib/work-samples/loader";
+import { QuickTaskRunner } from "./QuickTaskRunner";
 import { WorkSampleRunner } from "./WorkSampleRunner";
 
 export const dynamic = "force-dynamic";
@@ -47,6 +48,25 @@ export default async function WorkSampleTaskPage({
   if (!task) notFound();
 
   const domain = getDomain(task.domainCode);
+
+  if (task.format !== "deep") {
+    const completedTaskIds = userAttempts
+      .filter((a) => a.status === "completed")
+      .map((a) => a.taskId);
+    return (
+      <QuickTaskRunner
+        studentId={student.id}
+        studentCode={student.studentCode}
+        task={task}
+        domainName={domain?.name ?? task.domainCode}
+        domainIcon={domain?.icon ?? "🧭"}
+        domainColorHex={domain?.colorHex ?? "#1E3A5F"}
+        allTasks={allPublicTasks}
+        completedTaskIds={completedTaskIds}
+      />
+    );
+  }
+
   const rawCompleted =
     userAttempts.find(
       (a) => a.taskId === task.id && a.taskVersion === task.version && a.status === "completed"

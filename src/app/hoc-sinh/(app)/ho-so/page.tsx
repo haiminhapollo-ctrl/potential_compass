@@ -14,6 +14,12 @@ import { InsightSourceNote } from "@/components/InsightSourceNote";
 import { RetestInvite } from "@/components/student/RetestInvite";
 import { todayISOVN } from "@/lib/date";
 import { getPendingRetestWave, isRiasecPending } from "@/lib/profile-service";
+import { evaluateDomainEvidence } from "@/lib/work-samples/attitude-engine";
+import {
+  loadActiveExplorationTasks,
+  loadUserPairwiseComparisons,
+  loadUserTaskAttempts,
+} from "@/lib/work-samples/loader";
 import { submitProfileFeedbackAction } from "./actions";
 
 export default async function ProfilePage({
@@ -29,14 +35,32 @@ export default async function ProfilePage({
   if (!session) redirect("/hoc-sinh/dang-nhap");
 
   const repo = getRepository();
-  const [profile, resources, snapshots, allLabels, retestWave, riasecPending] = await Promise.all([
+  const [
+    profile,
+    resources,
+    snapshots,
+    allLabels,
+    retestWave,
+    riasecPending,
+    explorationTasks,
+    taskAttempts,
+    pairwiseComparisons,
+  ] = await Promise.all([
     repo.getProfile(session.id),
     repo.listResources(),
     repo.listSnapshots(session.id),
     repo.listOutcomeLabels([session.id]),
     getPendingRetestWave(session.id),
     isRiasecPending(session.id),
+    loadActiveExplorationTasks(),
+    loadUserTaskAttempts(session.id),
+    loadUserPairwiseComparisons(session.id),
   ]);
+  const evidenceLedger = evaluateDomainEvidence({
+    tasks: explorationTasks,
+    attempts: taskAttempts,
+    pairwiseComparisons,
+  });
   const labels = allLabels.filter((l) => l.labelPhase === "post_result");
 
   if (!profile || !profile.surveyCompleted) {
@@ -109,6 +133,35 @@ export default async function ProfilePage({
       )}
 
       <DomainScoreChart scores={profile.scores} activityCount={profile.activitiesCompletedCount} />
+
+      {Object.values(evidenceLedger).some((e) => e.status !== "unexplored") && (
+        <Card className="space-y-3">
+          <div>
+            <CardTitle>Tín hiệu từ các lần trải nghiệm thực tế</CardTitle>
+            <p className="mt-1 text-sm text-ink-500">
+              Một lần thử chỉ là tín hiệu yếu. Điểm 0–100 phía trên chỉ thay đổi khi có từ 2 nguồn khác nhau (đánh đổi / bắt lỗi / so sánh cặp / bài sâu) đồng thuận cùng chiều.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {DOMAINS.filter((d) => evidenceLedger[d.code].status !== "unexplored").map((d) => {
+              const ev = evidenceLedger[d.code];
+              return (
+                <div
+                  key={d.code}
+                  className="flex items-center justify-between gap-2 rounded border border-border-passive bg-surface-page p-2.5"
+                >
+                  <span className="min-w-0 truncate text-sm font-medium text-ink-900">
+                    {d.icon} {d.name}
+                  </span>
+                  <span className="shrink-0 rounded border border-border-passive bg-white px-2 py-0.5 text-xs font-semibold text-ink-700">
+                    {ev.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      )}
 
       <Card>
         {answeredCurrent ? (

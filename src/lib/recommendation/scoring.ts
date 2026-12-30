@@ -87,7 +87,9 @@ import type {
 // Diem v4 va v5 KHONG so sanh truc tiep - phan tich theo tung scoringVersion.
 // ============================================================================
 
-export const SCORING_VERSION = "v5-2026-11";
+import type { DomainEvidenceSummary } from "../work-samples/types";
+
+export const SCORING_VERSION = "v6-2026-12";
 
 /** Ty le nguoi tra loi BUA bi gan nhan luong (khong phai DUAL) o hoc ky chot - nguong chenh lech dat theo muc nay. */
 export const TRACK_ALPHA = 0.2;
@@ -199,7 +201,8 @@ export function computePotentialProfile(
   responses: ScoringResponseInput[],
   activityLogs: ScoringActivityLogInput[],
   ratingStats?: RatingStats,
-  params: ScoringParams = {}
+  params: ScoringParams = {},
+  evidenceLedger?: Record<DomainCode, DomainEvidenceSummary>
 ): ScoringResult {
   const shiftMax = params.shiftMax ?? SHIFT_MAX;
   const shiftK = params.shiftK ?? SHIFT_K;
@@ -227,7 +230,7 @@ export function computePotentialProfile(
     trackTotals.academic += option.trackWeights?.academic ?? 0;
   }
 
-  // ---- 2) Hoat dong ----
+  // ---- 2) Hoat dong cu (chi doc / archive) + bang chung hanh vi da qua cong >= 2 nguon ----
   const mu = ratingStats?.globalMean ?? NEUTRAL_RATING;
   const activityEffect = (id: string) => {
     const s = ratingStats?.byActivity.get(id);
@@ -260,6 +263,19 @@ export function computePotentialProfile(
     }
   });
 
+  // Neu co `evidenceLedger` (Exploration Spec v3.0): CHI nhom da qua cong >= 2 nguon
+  // dong thuan cung chieu (netWeight !== 0) moi duoc cong/tru theo co SHIFT_MAX / SHIFT_K.
+  let confirmedEvidenceDomains = 0;
+  if (evidenceLedger) {
+    for (const d of DOMAINS) {
+      const entry = evidenceLedger[d.code];
+      if (!entry || entry.netWeight === 0) continue;
+      confirmedEvidenceDomains += Math.abs(entry.netWeight);
+      evidence[d.code] += entry.netWeight;
+      weightSum[d.code] += Math.abs(entry.netWeight);
+    }
+  }
+
   // ---- 3) Ket hop ----
   const components: DomainScoreComponents[] = DOMAINS.map((d) => ({
     domain: d.code,
@@ -274,7 +290,7 @@ export function computePotentialProfile(
     .map((c) => ({ domain: c.domain, value: c.surveyScore + c.activityShift }))
     .sort((a, b) => b.value - a.value || tieBreak(a.domain) - tieBreak(b.domain));
 
-  const threshold = notableThreshold(valid.length);
+  const threshold = notableThreshold(valid.length + confirmedEvidenceDomains);
   const scores = ranked.map((s, idx) => ({
     domain: s.domain,
     score: Math.round(Math.min(100, Math.max(0, s.value))),

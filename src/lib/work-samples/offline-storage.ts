@@ -97,6 +97,12 @@ export function createInitialAttemptDraft(params: {
     softDisconfirmation: false,
     recPolicy: null,
     recPropensity: null,
+    nextStepChoice: null,
+    exitReason: null,
+    frictionPolarChoice: null,
+    isLowConfidence: false,
+    openedExtraExample: false,
+    consequenceDwellSec: 0,
     syncedAt: null,
   };
 }

@@ -42,10 +42,10 @@ import { WorkSamplePostTask } from "./WorkSamplePostTask";
 import { WorkSampleWidget } from "./WorkSampleWidget";
 
 const ABANDON_OPTIONS: { value: AbandonReason; label: string }[] = [
-  { value: "interrupted_or_no_time", label: "Bận việc nhà / hết giờ, để lúc khác làm tiếp" },
-  { value: "lost_interest_or_too_hard", label: "Thấy kiểu việc này khô khan hoặc quá khó với mình" },
-  { value: "did_not_understand_prompt", label: "Đề bài hơi khó hiểu, chưa rõ phải làm gì" },
-  { value: "technical_or_network_issue", label: "Mạng chập chờn hoặc điện thoại sắp hết pin" },
+  { value: "mismatch_work_style", label: "Chưa hợp kiểu việc này" },
+  { value: "prompt_too_long_or_unclear", label: "Đề hơi dài, khó hiểu" },
+  { value: "tired_or_busy", label: "Hôm nay em bận hoặc mệt" },
+  { value: "technical_or_network_issue", label: "Mạng yếu / lỗi máy" },
 ];
 
 const FRICTION_LABELS: { value: 1 | 2 | 3 | 4 | 5; label: string }[] = [

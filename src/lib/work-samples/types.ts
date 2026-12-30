@@ -2,11 +2,14 @@ import { z } from "zod";
 import type { DomainCode } from "../types";
 
 // ============================================================================
-// HIGH-FRICTION WORK SAMPLES — Types & Zod Schemas (Exploration Spec v2.0)
+// EXPLORATION TASKS & REVEALED-PREFERENCE ATTITUDE EVALUATION (Spec v3.0)
 // ----------------------------------------------------------------------------
 // Module THUAN (khong "server-only") — dung chung cho client (offline-first),
 // Server Actions, repository, seed scripts va scripts/check-logic.ts.
 // ============================================================================
+
+export const TASK_FORMATS = ["dilemma", "spot_flaw", "deep"] as const;
+export type TaskFormat = (typeof TASK_FORMATS)[number];
 
 export const WORK_SAMPLE_TRACKS = ["shared", "academic_only"] as const;
 export type WorkSampleTrack = (typeof WORK_SAMPLE_TRACKS)[number];
@@ -32,14 +35,155 @@ export type CalibrationOutcome = (typeof CALIBRATION_OUTCOMES)[number];
 export const TASK_ATTEMPT_STATUSES = ["in_progress", "abandoned", "completed"] as const;
 export type TaskAttemptStatus = (typeof TASK_ATTEMPT_STATUSES)[number];
 
-export const ABANDON_REASONS = [
+/** 4 ly do bat buoc tai ca 3 diem roi (khong co nut Bo qua). */
+export const EXIT_REASONS = [
+  "mismatch_work_style",
+  "prompt_too_long_or_unclear",
+  "tired_or_busy",
+  "technical_or_network_issue",
+] as const;
+export type ExitReason = (typeof EXIT_REASONS)[number];
+
+/** Nhan tieng Viet cho 4 ly do roi bat buoc. */
+export const EXIT_REASON_OPTIONS: { value: ExitReason; label: string }[] = [
+  { value: "mismatch_work_style", label: "Chưa hợp kiểu việc này" },
+  { value: "prompt_too_long_or_unclear", label: "Đề hơi dài, khó hiểu" },
+  { value: "tired_or_busy", label: "Hôm nay em bận hoặc mệt" },
+  { value: "technical_or_network_issue", label: "Mạng yếu / lỗi máy" },
+];
+
+/** Tat ca gia tri exit_reason co the luu trong DB (gom ca dong tab/rot mang dot ngot). */
+export const RECORDED_EXIT_REASONS = [...EXIT_REASONS, "abandoned_unexpected"] as const;
+export type RecordedExitReason = (typeof RECORDED_EXIT_REASONS)[number];
+
+/** Ma abandon_reason cu (giu tuong thich nguoc khi doc du lieu lich su). */
+export const LEGACY_ABANDON_REASONS = [
   "lost_interest_or_too_hard",
   "interrupted_or_no_time",
-  "technical_or_network_issue",
   "did_not_understand_prompt",
   "skipped_without_reason",
 ] as const;
+
+export const ABANDON_REASONS = [
+  ...RECORDED_EXIT_REASONS,
+  ...LEGACY_ABANDON_REASONS,
+] as const;
 export type AbandonReason = (typeof ABANDON_REASONS)[number];
+
+/** 3 nut hanh dong that thay cho cau hoi cham sao. */
+export const NEXT_STEP_CHOICES = ["try_more_harder", "switch_domain", "stop_today"] as const;
+export type NextStepChoice = (typeof NEXT_STEP_CHOICES)[number];
+
+export const NEXT_STEP_CHOICE_OPTIONS: { value: NextStepChoice; label: string; description: string }[] = [
+  {
+    value: "try_more_harder",
+    label: "Thử thêm 1 ca khó hơn cùng kiểu việc này",
+    description: "Đi thẳng sang bài trải nghiệm sâu hơn của nhóm này",
+  },
+  {
+    value: "switch_domain",
+    label: "Đổi sang kiểu việc khác",
+    description: "Thử 1 tình huống có cách làm khác để so sánh",
+  },
+  {
+    value: "stop_today",
+    label: "Hôm nay dừng ở đây",
+    description: "Lưu tiến độ, lần sau khám phá tiếp",
+  },
+];
+
+/** Phan hoi 2 cuc cho cau hoi mat trai cu the (khong co nut trung lap o giua). */
+export const FRICTION_POLAR_CHOICES = ["positive", "negative"] as const;
+export type FrictionPolarChoice = (typeof FRICTION_POLAR_CHOICES)[number];
+
+export interface FrictionPolarLabels {
+  positiveLabel: string;
+  negativeLabel: string;
+}
+
+/** Phan hoi tuc thi offline ("goc nhin nguoi trong nghe") cho cac bai ngan `dilemma` / `spot_flaw`. */
+export interface InstantOptionFeedback {
+  headline: string;
+  consequence: string;
+  tradeOff: string;
+}
+
+export const INTERACTION_EVENT_TYPES = [
+  "task_opened",
+  "step_viewed",
+  "answer_changed",
+  "hint_opened",
+  "example_opened",
+  "consequence_viewed",
+  "friction_choice_set",
+  "next_step_selected",
+  "exit_reason_selected",
+  "task_submitted",
+  "task_abandoned",
+] as const;
+export type InteractionEventType = (typeof INTERACTION_EVENT_TYPES)[number];
+
+export interface TaskInteractionEvent {
+  eventId: string;
+  attemptId: string;
+  userId: string;
+  taskId: string;
+  taskVersion: number;
+  eventType: InteractionEventType;
+  stepId: string | null;
+  durationMs: number | null;
+  meta: Record<string, string | number | boolean | null>;
+  occurredAt: string;
+  syncedAt?: string | null;
+}
+
+export const PAIRWISE_CHOICES = ["a", "b", "unclear"] as const;
+export type PairwiseChoice = (typeof PAIRWISE_CHOICES)[number];
+
+export interface PairwiseComparison {
+  comparisonId: string;
+  userId: string;
+  domainA: DomainCode;
+  domainB: DomainCode;
+  taskAId: string | null;
+  taskBId: string | null;
+  choice: PairwiseChoice;
+  decisionMs: number | null;
+  createdAt: string;
+}
+
+export type EvidenceSource = TaskFormat | "pairwise";
+
+export type DomainEvidenceStatus =
+  | "unexplored"
+  | "weak_single"
+  | "conflicting"
+  | "confirmed_positive"
+  | "confirmed_negative";
+
+export interface DomainEvidenceSummary {
+  domain: DomainCode;
+  status: DomainEvidenceStatus;
+  label: string;
+  positiveSources: EvidenceSource[];
+  negativeSources: EvidenceSource[];
+  /** 0 neu chua qua cong >= 2 nguon dong thuan hoac bi mau thuan; +-1 (2 bai ngan), +-2 (co `deep`). */
+  netWeight: number;
+  attemptCount: number;
+  distinctDays: number;
+  pairwiseWins: number;
+  pairwiseLosses: number;
+}
+
+export interface TaskQualityAlert {
+  taskId: string;
+  taskTitle: string;
+  domainCode: DomainCode;
+  format: TaskFormat;
+  totalAttempts: number;
+  unclearCount: number;
+  unclearRate: number;
+}
 
 /** Cap domain ma sat doi lap theo Spec v2.0 de goi y so sanh cam giac tuong doi. */
 export const CONTRASTING_DOMAINS: Record<DomainCode, DomainCode[]> = {
@@ -179,6 +323,8 @@ export interface ExplorationTask {
   /** Mac dinh 1 cho cac bai Dot 1; 2 cho bai dung co che moi (info_probe / tradeoff / svg_grid_toggle). */
   schemaVersion?: 1 | 2;
   cognitiveMode?: string;
+  /** 'dilemma' / 'spot_flaw' (3-4 phut, phan hoi tuc thi) hoac 'deep' (10-12 phut, cong giao vien). */
+  format: TaskFormat;
   domainCode: DomainCode;
   subDomainTag: string;
   track: WorkSampleTrack;
@@ -193,6 +339,12 @@ export interface ExplorationTask {
   frictionPrompt: string;
   /** Tuy chon v2: cau hoi cam nhan 3 muc co fitWeight (+2 / 0 / -2). */
   frictionConfig?: FrictionPromptConfig | null;
+  /** Bat buoc cho MOI bai (ke ca bai `deep` cu): 2 nhan phan cuc khong co muc o giua. */
+  frictionPolarChoices: FrictionPolarLabels;
+  /** Chi dung cho `dilemma` & `spot_flaw`: phan hoi tuc thi offline cho tung optionId o buoc 1. */
+  optionFeedback?: Record<string, InstantOptionFeedback>;
+  /** Vi du tham khao tuy chon ("Xem them vi du") de ghi nhan dau vet thu dong. */
+  extraExample?: string;
   postTaskLoop: PostTaskLoop;
   contrastingDomainCodes: DomainCode[];
   createdAt?: string;
@@ -232,7 +384,7 @@ export interface TaskAttemptReflection {
 
 /**
  * Ban ghi luot lam nhiem vu cua hoc sinh.
- * Luu tach biet hoan toan voi bang `activity_logs` cu (3-5 phut).
+ * Luu tach biet hoan toan voi bang `activity_logs` cu (chi doc / archive).
  */
 export interface TaskAttempt {
   attemptId: string;
@@ -265,6 +417,18 @@ export interface TaskAttempt {
   softDisconfirmation?: boolean;
   recPolicy?: "thompson" | "ucb" | "contrasting" | string | null;
   recPropensity?: number | null;
+  /** Hanh vi that sau khi lam bai: thu ca kho hon / doi kieu viec / dung hom nay. */
+  nextStepChoice?: NextStepChoice | null;
+  /** 4 ly do bat buoc tai ca 3 diem roi (+ abandoned_unexpected khi dong tab/rot mang). */
+  exitReason?: RecordedExitReason | null;
+  /** Phan hoi 2 cuc cho `frictionPrompt` (tuy chon, tin hieu yeu hon hanh vi that). */
+  frictionPolarChoice?: FrictionPolarChoice | null;
+  /** Server/engine gan co khi totalActiveSec < 10s (bai ngan) hoac < 60s / >50% buoc <10s (bai deep). */
+  isLowConfidence?: boolean;
+  /** Co mo "Xem them vi du" hay khong. */
+  openedExtraExample?: boolean;
+  /** So giay o lai doc phan "goc nhin nguoi trong nghe" sau khi chon dap an. */
+  consequenceDwellSec?: number;
   /** null khi dang luu nhap cuc bo o localStorage chua dong bo len server. */
   syncedAt: string | null;
   createdAt?: string;
@@ -322,6 +486,29 @@ export const taskAttemptReflectionSchema = z.object({
   fitWeight: z.number().min(-5).max(5).optional(),
 });
 
+export const taskInteractionEventSchema = z.object({
+  eventId: z.string().uuid(),
+  attemptId: z.string().uuid(),
+  taskId: z.string().min(1),
+  taskVersion: z.number().int().min(1),
+  eventType: z.enum(INTERACTION_EVENT_TYPES),
+  stepId: z.string().nullable().default(null),
+  durationMs: z.number().int().min(0).max(86_400_000).nullable().default(null),
+  meta: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).default({}),
+  occurredAt: z.string().datetime(),
+});
+
+export const pairwiseComparisonPayloadSchema = z.object({
+  comparisonId: z.string().uuid(),
+  studentCode: z.string().min(1),
+  domainA: z.string().min(1),
+  domainB: z.string().min(1),
+  taskAId: z.string().nullable().default(null),
+  taskBId: z.string().nullable().default(null),
+  choice: z.enum(PAIRWISE_CHOICES),
+  decisionMs: z.number().int().min(0).max(600_000).nullable().default(null),
+});
+
 export const taskAttemptSchema = z.object({
   attemptId: z.string().uuid(),
   userId: z.string().min(1),
@@ -352,5 +539,11 @@ export const taskAttemptSchema = z.object({
   softDisconfirmation: z.boolean().optional(),
   recPolicy: z.string().max(40).nullable().optional(),
   recPropensity: z.number().gt(0).lte(1).nullable().optional(),
+  nextStepChoice: z.enum(NEXT_STEP_CHOICES).nullable().optional(),
+  exitReason: z.enum(RECORDED_EXIT_REASONS).nullable().optional(),
+  frictionPolarChoice: z.enum(FRICTION_POLAR_CHOICES).nullable().optional(),
+  isLowConfidence: z.boolean().optional(),
+  openedExtraExample: z.boolean().optional(),
+  consequenceDwellSec: z.number().int().min(0).optional(),
   syncedAt: z.string().nullable(),
 });

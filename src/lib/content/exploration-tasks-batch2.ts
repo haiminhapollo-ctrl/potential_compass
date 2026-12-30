@@ -18,6 +18,7 @@ export const HEALTH_SCHOOL_TRIAGE_TASK: ExplorationTask = {
   id: "task_suc_khoe_phong_y_te",
   version: 1,
   active: true,
+  format: "deep",
   domainCode: "SUC_KHOE_CONG_DONG",
   subDomainTag: "dieu_duong_y_te_hoc_duong",
   track: "academic_only",
@@ -213,6 +214,10 @@ export const HEALTH_SCHOOL_TRIAGE_TASK: ExplorationTask = {
   ],
   frictionPrompt:
     "Khi phải phân loại ưu tiên 4 ca cùng lúc dưới áp lực, đọc kỹ chỉ số sinh hiệu và giữ nguyên tắc an toàn thuốc, em thấy thế nào?",
+  frictionPolarChoices: {
+    positiveLabel: "Thấy tập trung & muốn bảo vệ an toàn",
+    negativeLabel: "Thấy căng thẳng vì áp lực trách nhiệm",
+  },
   postTaskLoop: {
     disconfirmationInsight:
       "Nếu em thấy áp lực khi phải ra quyết định nhanh lúc nhiều người cùng trông chờ, hoặc thấy căng thẳng khi phải từ chối yêu cầu của người lớn để giữ quy tắc an toàn, nhận ra điều này sớm rất có ích — em có thể hợp hơn với những việc có thời gian phân tích bình tĩnh như kỹ thuật, dữ liệu hoặc thiết kế.",
@@ -242,6 +247,7 @@ export const ELECTRIC_BREAKER_TASK: ExplorationTask = {
   id: "task_ky_thuat_cb_xuong_may",
   version: 1,
   active: true,
+  format: "deep",
   domainCode: "KY_THUAT_CONG_NGHE",
   subDomainTag: "ky_thuat_dien_dan_dung",
   track: "shared",
@@ -391,6 +397,10 @@ export const ELECTRIC_BREAKER_TASK: ExplorationTask = {
   ],
   frictionPrompt:
     "Khi phải kiểm tra từng đơn vị kW/W/BTU, tính tải điện và giữ nguyên tắc an toàn khi từ chối yêu cầu thay CB 40A, em thấy thế nào?",
+  frictionPolarChoices: {
+    positiveLabel: "Thích soi số kỹ thuật & giữ an toàn điện",
+    negativeLabel: "Thấy mệt đầu khi đổi đơn vị & từ chối khách",
+  },
   postTaskLoop: {
     disconfirmationInsight:
       "Nếu em thấy khó chịu với việc soi từng con số thông số, đổi đơn vị và tính tải điện, việc biết trước điều này giúp em tiết kiệm rất nhiều thời gian chọn sai ngành kỹ thuật điện — em có thể thử nhóm thiên về giao tiếp hoặc sáng tạo xem có hợp nhịp hơn không.",
@@ -421,6 +431,7 @@ export const CAMP_BUDGET_TASK: ExplorationTask = {
   id: "task_kinh_doanh_du_toan_hoi_trai",
   version: 1,
   active: true,
+  format: "deep",
   domainCode: "KINH_DOANH_DICH_VU",
   subDomainTag: "du_toan_tai_chinh_su_kien",
   track: "shared",
@@ -580,6 +591,10 @@ export const CAMP_BUDGET_TASK: ExplorationTask = {
   ],
   frictionPrompt:
     "Khi phải tính toán bóc phí ẩn, giữ quỹ dự phòng 10% và giải thích khi từ chối đề xuất vượt ngân sách của các bạn, em thấy thế nào?",
+  frictionPolarChoices: {
+    positiveLabel: "Thích cân tiền & giữ ngân sách có lãi",
+    negativeLabel: "Thấy mệt khi soi phí ẩn & từ chối chi đẹp",
+  },
   postTaskLoop: {
     disconfirmationInsight:
       "Nếu em cảm thấy áp lực hoặc khó chịu khi phải cân đong từng vài nghìn đồng và đứng ra 'giữ chặt hầu bao' trước mong muốn của tập thể, nhận ra điều này sớm giúp em hiểu bản chất thật của nghề tài chính – thu mua không chỉ là kiếm tiền mà là kỷ luật với giới hạn.",
@@ -610,6 +625,7 @@ export const FLYER_PRINT_TASK: ExplorationTask = {
   id: "task_nghe_thuat_to_roi_den_trang",
   version: 1,
   active: true,
+  format: "deep",
   domainCode: "NGHE_THUAT_SANG_TAO",
   subDomainTag: "thiet_ke_truyen_thong_in_an",
   track: "shared",
@@ -774,6 +790,10 @@ export const FLYER_PRINT_TASK: ExplorationTask = {
   ],
   frictionPrompt:
     "Khi phải đối chiếu lịch sai, cắt bỏ chữ thừa theo giới hạn in đen trắng và phác thảo khung bố cục ra giấy, em thấy thế nào?",
+  frictionPolarChoices: {
+    positiveLabel: "Thích sắp bố cục rõ ràng trong giới hạn hẹp",
+    negativeLabel: "Thấy gò bó khi phải cắt chữ & sửa lỗi chi tiết",
+  },
   postTaskLoop: {
     disconfirmationInsight:
       "Nếu em thấy gò bó khi phải cắt gọt ý tưởng theo yêu cầu của người đặt hàng và giới hạn in ấn rẻ tiền, điều đó cho thấy sự khác biệt lớn giữa 'vẽ tự do theo cảm hứng' và 'thiết kế thương mại/truyền thông' — biết sớm giúp em chọn đúng hướng mỹ thuật tự do hay truyền thông ứng dụng.",
@@ -804,6 +824,7 @@ export const COURT_MEDIATION_TASK: ExplorationTask = {
   id: "task_xa_hoi_hoa_giai_san",
   version: 1,
   active: true,
+  format: "deep",
   domainCode: "XA_HOI_GIAO_DUC_NHAN_VAN",
   subDomainTag: "dieu_phoi_giai_quyet_xung_dot",
   track: "academic_only",
@@ -992,6 +1013,10 @@ export const COURT_MEDIATION_TASK: ExplorationTask = {
   ],
   frictionPrompt:
     "Khi phải giữ trung lập giữa hai bên đang bực bội và lựa từng câu chữ cho cả hai đều thấy được tôn trọng, em thấy thế nào?",
+  frictionPolarChoices: {
+    positiveLabel: "Thấy làm tự nhiên khi hòa giải & lựa lời",
+    negativeLabel: "Thấy rất hao năng lượng giữa 2 bên căng thẳng",
+  },
   postTaskLoop: {
     disconfirmationInsight:
       "Nếu em thấy kiệt sức khi phải lắng nghe hai phía đang bực bội và chỉ muốn xử lý bằng con số hay máy móc cho dứt khoát, nhận ra điều này giúp em thấy rõ nghề giáo dục, tâm lý hay công tác xã hội đòi hỏi rất nhiều sức bền cảm xúc.",

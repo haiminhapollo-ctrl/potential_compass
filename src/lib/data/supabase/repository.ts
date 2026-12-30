@@ -39,7 +39,9 @@ import type {
   CalibrationOutcome,
   ExplorationTask,
   NewTaskAttempt,
+  PairwiseComparison,
   TaskAttempt,
+  TaskInteractionEvent,
 } from "../../work-samples/types";
 import type { WorkSampleDebriefGate } from "../../work-samples/contracts";
 import {
@@ -1107,6 +1109,9 @@ export class SupabaseRepository implements Repository {
         steps: task.steps,
         friction_prompt: task.frictionPrompt,
         friction_config: task.frictionConfig ?? null,
+        format: task.format,
+        friction_polar_choices: task.frictionPolarChoices,
+        option_feedback: task.optionFeedback ?? null,
         post_task_loop: task.postTaskLoop,
         contrasting_domain_codes: task.contrastingDomainCodes,
       })
@@ -1189,6 +1194,12 @@ export class SupabaseRepository implements Repository {
           soft_disconfirmation: Boolean(attempt.softDisconfirmation),
           rec_policy: attempt.recPolicy ?? null,
           rec_propensity: attempt.recPropensity ?? null,
+          next_step_choice: attempt.nextStepChoice ?? null,
+          exit_reason: attempt.exitReason ?? null,
+          friction_polar_choice: attempt.frictionPolarChoice ?? null,
+          is_low_confidence: Boolean(attempt.isLowConfidence),
+          opened_extra_example: Boolean(attempt.openedExtraExample),
+          consequence_dwell_sec: attempt.consequenceDwellSec ?? 0,
           synced_at: attempt.syncedAt ?? now,
           updated_at: now,
         },
@@ -1271,6 +1282,91 @@ export class SupabaseRepository implements Repository {
       .single();
     return rowToDebriefGate(throwIfError(data, error, "setDebriefGate"));
   }
+
+  // ---------- Nhat ky su kien chi tiet (append-only) & So sanh cap ----------
+  async saveTaskInteractionEvents(events: TaskInteractionEvent[]): Promise<void> {
+    if (events.length === 0) return;
+    const now = new Date().toISOString();
+    const rows = events.map((e) => ({
+      event_id: e.eventId,
+      attempt_id: e.attemptId,
+      user_id: e.userId,
+      task_id: e.taskId,
+      task_version: e.taskVersion,
+      event_type: e.eventType,
+      step_id: e.stepId,
+      duration_ms: e.durationMs,
+      meta: e.meta ?? {},
+      occurred_at: e.occurredAt,
+      synced_at: e.syncedAt ?? now,
+    }));
+    const { error } = await this.db
+      .from("task_interaction_events")
+      .upsert(rows, { onConflict: "event_id", ignoreDuplicates: true });
+    if (error) throw new Error(`[Supabase] saveTaskInteractionEvents: ${error.message}`);
+  }
+
+  async listTaskInteractionEventsByAttempt(attemptId: string): Promise<TaskInteractionEvent[]> {
+    const { data, error } = await this.db
+      .from("task_interaction_events")
+      .select("*")
+      .eq("attempt_id", attemptId)
+      .order("occurred_at", { ascending: true });
+    if (error) throw new Error(`[Supabase] listTaskInteractionEventsByAttempt: ${error.message}`);
+    return (data ?? []).map(rowToInteractionEvent);
+  }
+
+  async savePairwiseComparison(comparison: PairwiseComparison): Promise<PairwiseComparison> {
+    const { data: existing, error: fetchErr } = await this.db
+      .from("pairwise_comparisons")
+      .select("*")
+      .eq("comparison_id", comparison.comparisonId)
+      .maybeSingle();
+    if (fetchErr) throw new Error(`[Supabase] savePairwiseComparison(check): ${fetchErr.message}`);
+    if (existing) {
+      if (existing.user_id !== comparison.userId) {
+        throw new AttemptOwnerConflictError(comparison.comparisonId);
+      }
+      return rowToPairwiseComparison(existing);
+    }
+    const { data, error } = await this.db
+      .from("pairwise_comparisons")
+      .insert({
+        comparison_id: comparison.comparisonId,
+        user_id: comparison.userId,
+        domain_a: comparison.domainA,
+        domain_b: comparison.domainB,
+        task_a_id: comparison.taskAId,
+        task_b_id: comparison.taskBId,
+        choice: comparison.choice,
+        decision_ms: comparison.decisionMs,
+        created_at: comparison.createdAt,
+      })
+      .select("*")
+      .single();
+    return rowToPairwiseComparison(throwIfError(data, error, "savePairwiseComparison"));
+  }
+
+  async listPairwiseComparisonsByUser(userId: string): Promise<PairwiseComparison[]> {
+    const { data, error } = await this.db
+      .from("pairwise_comparisons")
+      .select("*")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(`[Supabase] listPairwiseComparisonsByUser: ${error.message}`);
+    return (data ?? []).map(rowToPairwiseComparison);
+  }
+
+  async listPairwiseComparisonsByUsers(userIds: string[]): Promise<PairwiseComparison[]> {
+    if (userIds.length === 0) return [];
+    const { data, error } = await this.db
+      .from("pairwise_comparisons")
+      .select("*")
+      .in("user_id", userIds)
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(`[Supabase] listPairwiseComparisonsByUsers: ${error.message}`);
+    return (data ?? []).map(rowToPairwiseComparison);
+  }
 }
 
 function rowToDebriefGate(r: any): WorkSampleDebriefGate {
@@ -1291,6 +1387,7 @@ function rowToExplorationTask(r: any): ExplorationTask {
     active: r.active,
     schemaVersion: r.schema_version === 2 ? 2 : 1,
     cognitiveMode: r.cognitive_mode ?? undefined,
+    format: r.format ?? "deep",
     domainCode: r.domain_code,
     subDomainTag: r.sub_domain_tag,
     track: r.track,
@@ -1304,6 +1401,11 @@ function rowToExplorationTask(r: any): ExplorationTask {
     steps: r.steps ?? [],
     frictionPrompt: r.friction_prompt,
     frictionConfig: r.friction_config ?? null,
+    frictionPolarChoices: r.friction_polar_choices ?? {
+      positiveLabel: "Thấy cuốn",
+      negativeLabel: "Thấy áp lực",
+    },
+    ...(r.option_feedback ? { optionFeedback: r.option_feedback } : {}),
     postTaskLoop: r.post_task_loop,
     contrastingDomainCodes: r.contrasting_domain_codes ?? [],
     createdAt: r.created_at,
@@ -1341,8 +1443,44 @@ function rowToTaskAttempt(r: any): TaskAttempt {
     softDisconfirmation: Boolean(r.soft_disconfirmation),
     recPolicy: r.rec_policy ?? null,
     recPropensity: typeof r.rec_propensity === "number" ? r.rec_propensity : null,
+    nextStepChoice: r.next_step_choice ?? null,
+    exitReason: r.exit_reason ?? null,
+    frictionPolarChoice: r.friction_polar_choice ?? null,
+    isLowConfidence: Boolean(r.is_low_confidence),
+    openedExtraExample: Boolean(r.opened_extra_example),
+    consequenceDwellSec: r.consequence_dwell_sec ?? 0,
     syncedAt: r.synced_at ?? null,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
+  };
+}
+
+function rowToInteractionEvent(r: any): TaskInteractionEvent {
+  return {
+    eventId: r.event_id,
+    attemptId: r.attempt_id,
+    userId: r.user_id,
+    taskId: r.task_id,
+    taskVersion: r.task_version,
+    eventType: r.event_type,
+    stepId: r.step_id ?? null,
+    durationMs: r.duration_ms ?? null,
+    meta: r.meta ?? {},
+    occurredAt: r.occurred_at,
+    syncedAt: r.synced_at ?? null,
+  };
+}
+
+function rowToPairwiseComparison(r: any): PairwiseComparison {
+  return {
+    comparisonId: r.comparison_id,
+    userId: r.user_id,
+    domainA: r.domain_a,
+    domainB: r.domain_b,
+    taskAId: r.task_a_id ?? null,
+    taskBId: r.task_b_id ?? null,
+    choice: r.choice,
+    decisionMs: r.decision_ms ?? null,
+    createdAt: r.created_at,
   };
 }

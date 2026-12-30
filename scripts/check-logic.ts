@@ -98,7 +98,14 @@ import {
   expectedInfoGainBits,
   rankNextExplorationTasks,
 } from "../src/lib/work-samples/task-bandit";
-import { taskAttemptSchema, type ExplorationTask, type TaskAttempt, type TaskStep } from "../src/lib/work-samples/types";
+import {
+  buildTaskQualityAlerts,
+  computeAttemptVote,
+  evaluateDomainEvidence,
+  resolveNextStepTarget,
+  selectPendingPairwisePrompt,
+} from "../src/lib/work-samples/attitude-engine";
+import { taskAttemptSchema, type ExplorationTask, type PairwiseComparison, type TaskAttempt, type TaskStep } from "../src/lib/work-samples/types";
 
 /** Bo cau mot em lop 9 HK1 thay (cau neo + goi G9_HK1, bo cau da thay) - cac kiem thu cham diem dung bo nay. */
 const TERM = "G9_HK1" as const;
@@ -1108,8 +1115,14 @@ console.log("\n=== 8) High-Friction Work Samples (Spec v2.0) ===");
 async function workSampleChecks() {
   // 8a) Kiem tra toan bo 7 nhiem vu active (pilot rain_log + 5 bai Dot 2 + Bai #4 v2)
   assert(
-    EXPLORATION_TASKS.length === 7 && EXPLORATION_TASKS[0]?.id === "task_khoa_hoc_rain_log",
-    `EXPLORATION_TASKS gom 7 bai active (thuc te: ${EXPLORATION_TASKS.length})`
+    EXPLORATION_TASKS.length === 25 && EXPLORATION_TASKS[0]?.id === "task_khoa_hoc_rain_log",
+    `EXPLORATION_TASKS gom 25 bai active: 9 deep (gom v2) + 8 dilemma + 8 spot_flaw (thuc te: ${EXPLORATION_TASKS.length})`
+  );
+  assert(
+    EXPLORATION_TASKS.filter((t) => t.format === "deep").length === 9 &&
+      EXPLORATION_TASKS.filter((t) => t.format === "dilemma").length === 8 &&
+      EXPLORATION_TASKS.filter((t) => t.format === "spot_flaw").length === 8,
+    "Du dung 9 deep + 8 dilemma + 8 spot_flaw (khong co slice)"
   );
   assert(PILOT_RAIN_LOG_TASK.version === 2 && PILOT_RAIN_LOG_TASK.active, "pilot task la version 2 va active=true");
   for (const t of EXPLORATION_TASKS) {
@@ -1980,8 +1993,220 @@ function leaderboardChecks() {
 
 leaderboardChecks();
 
+function attitudeEngineChecks() {
+  console.log("\n=== 9) Revealed-Preference Attitude Engine (Spec v3.0) ===");
+  const quickDilemma = EXPLORATION_TASKS.find((t) => t.id === "quick_khoa_hoc_dilemma")!;
+  const quickSpot = EXPLORATION_TASKS.find((t) => t.id === "quick_khoa_hoc_spot")!;
+  const deepScience = EXPLORATION_TASKS.find((t) => t.id === "task_khoa_hoc_rain_log")!;
+  const quickBiz = EXPLORATION_TASKS.find((t) => t.id === "quick_kinh_doanh_dilemma")!;
+  const quickElec = EXPLORATION_TASKS.find((t) => t.id === "quick_ky_thuat_dilemma")!;
+
+  const mkAttempt = (overrides: Partial<TaskAttempt> & { taskId: string }): TaskAttempt => ({
+    attemptId: "00000000-0000-4000-8000-000000000099",
+    userId: "s1",
+    taskVersion: 1,
+    status: "completed",
+    abandonedAtStepId: null,
+    abandonReason: null,
+    stepResponses: {},
+    usedHintStepIds: [],
+    timeSpentPerStepSec: {},
+    totalActiveSec: 45,
+    rubricCheckResults: {},
+    calibrationResults: {},
+    reflection: null,
+    selectedMicroNextStep: false,
+    nextStepChoice: "try_more_harder",
+    exitReason: null,
+    frictionPolarChoice: null,
+    isLowConfidence: false,
+    openedExtraExample: false,
+    consequenceDwellSec: 5,
+    syncedAt: "2026-12-20T09:00:00.000Z",
+    createdAt: "2026-12-20T09:00:00.000Z",
+    ...overrides,
+  });
+
+  // 1) Low confidence (< 10s quick) -> vote 0
+  const lowConf = computeAttemptVote(
+    quickDilemma,
+    mkAttempt({ taskId: quickDilemma.id, totalActiveSec: 6, nextStepChoice: "try_more_harder" })
+  );
+  assert(lowConf.isLowConfidence && lowConf.vote === 0, "bai ngan < 10s bi gan low_confidence va phieu = 0");
+
+  // 2) Fatigue / unclear / network always forces 0
+  for (const r of ["tired_or_busy", "prompt_too_long_or_unclear", "technical_or_network_issue"] as const) {
+    const v = computeAttemptVote(
+      quickDilemma,
+      mkAttempt({ taskId: quickDilemma.id, nextStepChoice: "switch_domain", exitReason: r })
+    );
+    assert(v.vote === 0, `ly do "${r}" ep phieu = 0 (khong lam ban tin hieu nghe)`);
+  }
+
+  // 3) Real behavior beats negative frictionPolarChoice
+  const behaviorWins = computeAttemptVote(
+    quickDilemma,
+    mkAttempt({ taskId: quickDilemma.id, nextStepChoice: "try_more_harder", frictionPolarChoice: "negative" })
+  );
+  assert(behaviorWins.vote === 1, "hanh vi that try_more_harder thang phan hoi 2 cuc am");
+
+  // 4) Strict cross-format confirmation gate
+  const singleOnly = evaluateDomainEvidence({
+    tasks: EXPLORATION_TASKS,
+    attempts: [mkAttempt({ taskId: quickDilemma.id, nextStepChoice: "try_more_harder" })],
+    pairwiseComparisons: [],
+  });
+  assert(
+    singleOnly.KHOA_HOC_KHAM_PHA.status === "weak_single" && singleOnly.KHOA_HOC_KHAM_PHA.netWeight === 0,
+    "1 nguon don le chi la weak_single (netWeight = 0)"
+  );
+
+  const conflicting = evaluateDomainEvidence({
+    tasks: EXPLORATION_TASKS,
+    attempts: [
+      mkAttempt({ taskId: quickDilemma.id, nextStepChoice: "try_more_harder" }),
+      mkAttempt({ taskId: quickSpot.id, nextStepChoice: "switch_domain", exitReason: "mismatch_work_style" }),
+    ],
+    pairwiseComparisons: [],
+  });
+  assert(
+    conflicting.KHOA_HOC_KHAM_PHA.status === "conflicting" &&
+      conflicting.KHOA_HOC_KHAM_PHA.netWeight === 0 &&
+      conflicting.KHOA_HOC_KHAM_PHA.label === "Đang cần thử thêm",
+    "tin hieu trai chieu giua dilemma va spot_flaw tu triet tieu (conflicting, netWeight = 0)"
+  );
+
+  const twoShortAgree = evaluateDomainEvidence({
+    tasks: EXPLORATION_TASKS,
+    attempts: [
+      mkAttempt({ taskId: quickDilemma.id, nextStepChoice: "try_more_harder" }),
+      mkAttempt({ taskId: quickSpot.id, nextStepChoice: "try_more_harder" }),
+    ],
+    pairwiseComparisons: [],
+  });
+  assert(
+    twoShortAgree.KHOA_HOC_KHAM_PHA.status === "confirmed_positive" && twoShortAgree.KHOA_HOC_KHAM_PHA.netWeight === 1,
+    "2 bai ngan khac dinh dang dong thuan => confirmed_positive, netWeight = +1"
+  );
+
+  const withDeepAgree = evaluateDomainEvidence({
+    tasks: EXPLORATION_TASKS,
+    attempts: [
+      mkAttempt({ taskId: quickDilemma.id, nextStepChoice: "try_more_harder" }),
+      mkAttempt({
+        taskId: deepScience.id,
+        taskVersion: 2,
+        totalActiveSec: 300,
+        timeSpentPerStepSec: {
+          step_1_faulty_day: 60,
+          step_2_cumulative_threshold: 80,
+          step_3_tradeoff_sjt: 70,
+          step_4_alert_msg: 90,
+        },
+        nextStepChoice: "try_more_harder",
+      }),
+    ],
+    pairwiseComparisons: [],
+  });
+  assert(
+    withDeepAgree.KHOA_HOC_KHAM_PHA.status === "confirmed_positive" && withDeepAgree.KHOA_HOC_KHAM_PHA.netWeight === 2,
+    "dilemma + deep dong thuan => netWeight = +2"
+  );
+
+  // 5) Pairwise counts as independent source toward gate
+  const cmp: PairwiseComparison = {
+    comparisonId: "00000000-0000-4000-8000-000000000101",
+    userId: "s1",
+    domainA: "KHOA_HOC_KHAM_PHA",
+    domainB: "KINH_DOANH_DICH_VU",
+    taskAId: quickDilemma.id,
+    taskBId: quickBiz.id,
+    choice: "a",
+    decisionMs: 4200,
+    createdAt: "2026-12-22T09:00:00.000Z",
+  };
+  const withPairwise = evaluateDomainEvidence({
+    tasks: EXPLORATION_TASKS,
+    attempts: [mkAttempt({ taskId: quickDilemma.id, nextStepChoice: "try_more_harder" })],
+    pairwiseComparisons: [cmp],
+  });
+  assert(
+    withPairwise.KHOA_HOC_KHAM_PHA.status === "confirmed_positive" &&
+      withPairwise.KHOA_HOC_KHAM_PHA.netWeight === 1,
+    "1 dinh dang + pairwise dong thuan => vuot cong (netWeight = +1)"
+  );
+
+  // 6) Escalation ladder: try_more_harder jumps straight to deep
+  const ladder = resolveNextStepTarget({
+    currentTask: quickDilemma,
+    allTasks: EXPLORATION_TASKS,
+    completedTaskIds: new Set([quickDilemma.id]),
+    choice: "try_more_harder",
+  });
+  assert(
+    ladder.task?.id === "task_khoa_hoc_rain_log" && ladder.reason === "same_domain_deep",
+    "try_more_harder tu dilemma nhay thang sang bai deep cung nhom"
+  );
+
+  // 7) Pairwise scheduler triggers after 2 completed across >=2 distinct domains & respects unclear cooldown
+  const prompt = selectPendingPairwisePrompt({
+    tasks: EXPLORATION_TASKS,
+    attempts: [
+      mkAttempt({ taskId: quickDilemma.id, createdAt: "2026-12-20T09:00:00.000Z" }),
+      mkAttempt({ taskId: quickBiz.id, createdAt: "2026-12-21T09:00:00.000Z" }),
+    ],
+    pairwiseComparisons: [],
+    nowMs: Date.parse("2026-12-22T09:00:00.000Z"),
+  });
+  assert(
+    prompt !== null &&
+      prompt.domainA === "KINH_DOANH_DICH_VU" &&
+      prompt.domainB === "KHOA_HOC_KHAM_PHA",
+    "selectPendingPairwisePrompt kich hoat sau 2 bai khac nhom xuyen ngay"
+  );
+
+  const blockedByCooldown = selectPendingPairwisePrompt({
+    tasks: EXPLORATION_TASKS,
+    attempts: [
+      mkAttempt({ taskId: quickDilemma.id, createdAt: "2026-12-20T09:00:00.000Z" }),
+      mkAttempt({ taskId: quickBiz.id, createdAt: "2026-12-21T09:00:00.000Z" }),
+      mkAttempt({ taskId: quickElec.id, createdAt: "2026-12-23T09:00:00.000Z" }),
+    ],
+    pairwiseComparisons: [
+      { ...cmp, choice: "unclear", createdAt: "2026-12-22T09:00:00.000Z" },
+    ],
+    nowMs: Date.parse("2026-12-24T09:00:00.000Z"),
+  });
+  assert(
+    blockedByCooldown === null,
+    "sau khi bam unclear chua du 2 bai moi thi khong hoi lap lai"
+  );
+
+  // 8) Task quality alerts for prompt_too_long_or_unclear
+  const alerts = buildTaskQualityAlerts(EXPLORATION_TASKS, [
+    mkAttempt({ taskId: quickElec.id, status: "abandoned", exitReason: "prompt_too_long_or_unclear" }),
+    mkAttempt({ taskId: quickElec.id, status: "completed", nextStepChoice: "stop_today", exitReason: "prompt_too_long_or_unclear" }),
+    mkAttempt({ taskId: quickElec.id, status: "completed", nextStepChoice: "try_more_harder" }),
+  ]);
+  assert(
+    alerts.length === 1 && alerts[0]!.taskId === quickElec.id && alerts[0]!.unclearCount === 2,
+    "buildTaskQualityAlerts canh bao dung bai bi bao 'De hoi dai, kho hieu'"
+  );
+
+  // 9) Scoring integration: only confirmed evidence shifts 0-100 score
+  const neutralResponses = SURVEY_QUESTIONS.map((q) => ({ optionId: q.options[0]!.id }));
+  const baseProfile = computePotentialProfile(CONTENT, "s1", neutralResponses, []);
+  const unconfirmedProfile = computePotentialProfile(CONTENT, "s1", neutralResponses, [], undefined, {}, singleOnly);
+  const confirmedProfile = computePotentialProfile(CONTENT, "s1", neutralResponses, [], undefined, {}, withDeepAgree);
+  const baseSci = baseProfile.components.find((c) => c.domain === "KHOA_HOC_KHAM_PHA")!.activityShift;
+  const unconfSci = unconfirmedProfile.components.find((c) => c.domain === "KHOA_HOC_KHAM_PHA")!.activityShift;
+  const confSci = confirmedProfile.components.find((c) => c.domain === "KHOA_HOC_KHAM_PHA")!.activityShift;
+  assert(baseSci === 0 && unconfSci === 0, "tin hieu don le khong lam thay doi diem 0-100");
+  assert(confSci > 0 && confSci === 16, `dilemma+deep dong thuan (+2) dich dung +16 diem co (thuc te: ${confSci})`);
+}
+
 // tsx chay file nay dang CommonJS (khong co top-level await) -> chay phan async roi moi tong ket.
-Promise.all([authChecks(), workSampleChecks()])
+Promise.all([authChecks(), workSampleChecks(), Promise.resolve().then(attitudeEngineChecks)])
   .catch((err) => {
     failures++;
     console.error("❌ FAIL: loi khi kiem thu async:", err);

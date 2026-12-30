@@ -7,6 +7,7 @@ import {
   resolveStepScoringMode,
   suggestCalibrationFromRubric,
 } from "./engine";
+import { isAttemptLowConfidence, normalizeExitReason } from "./attitude-engine";
 import { loadActiveExplorationTaskById } from "./loader";
 import type {
   DebriefComparisonPayload,
@@ -190,6 +191,8 @@ export function gradeAttemptOnServer(
   const returnLatencySec =
     latestPriorMs !== null ? Math.max(0, Math.round((estimatedStartMs - latestPriorMs) / 1000)) : null;
 
+  const exitReason = normalizeExitReason(payload.exitReason ?? payload.abandonReason);
+
   const draftAttempt: TaskAttempt = {
     attemptId: payload.attemptId,
     userId,
@@ -217,16 +220,24 @@ export function gradeAttemptOnServer(
     abandonLocalHour,
     recPolicy: payload.recPolicy ?? null,
     recPropensity: payload.recPropensity ?? null,
+    nextStepChoice: payload.nextStepChoice ?? null,
+    exitReason,
+    frictionPolarChoice: payload.frictionPolarChoice ?? null,
+    openedExtraExample: Boolean(payload.openedExtraExample),
+    consequenceDwellSec: Math.max(0, Math.round(payload.consequenceDwellSec ?? 0)),
     syncedAt: new Date(nowMs).toISOString(),
   };
 
   const signals = evaluateScoringSignals(task, draftAttempt);
+  const isLowConfidence =
+    signals.confidence === "low_confidence" || isAttemptLowConfidence(task, draftAttempt);
 
   return {
     ok: true,
     attempt: {
       ...draftAttempt,
-      lowConfidence: signals.confidence === "low_confidence",
+      lowConfidence: isLowConfidence,
+      isLowConfidence,
       hintSeparation: signals.hintSignal === "potential_needs_foundation",
       softDisconfirmation: signals.abandonmentSignal === "soft_disconfirmation",
     },
