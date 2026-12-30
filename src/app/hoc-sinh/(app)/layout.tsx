@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
-import { SunStar } from "@/components/ui/Motifs";
+import { BrandLogo } from "@/components/ui/Motifs";
 import { LogoutButton } from "./LogoutButton";
 import { StudentNav } from "./StudentNav";
 import { ZaloBanner } from "@/components/student/ZaloBanner";
@@ -36,10 +36,10 @@ export default async function StudentAppLayout({ children }: { children: React.R
         <div className={`${SHELL} flex items-center justify-between gap-3 px-4 py-3`}>
           <div className="flex min-w-0 items-center gap-2.5">
             <span
-              className="grid h-9 w-9 shrink-0 place-items-center rounded border border-brand-800 bg-brand-600 text-white"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded border border-border-passive bg-white"
               aria-hidden="true"
             >
-              <SunStar className="h-5 w-5" />
+              <BrandLogo className="h-7 w-7" />
             </span>
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-ink-900">

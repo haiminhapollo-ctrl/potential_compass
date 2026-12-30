@@ -17,6 +17,27 @@ export function SunStar({ className = "" }: { className?: string }) {
   );
 }
 
+// Multi-color 8-pointed compass rose brand logo (inline SVG, under 1KB).
+export function BrandLogo({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
+      {/* Diagonal rays */}
+      <polygon points="50,50 35.5,50 28,28 50,35.5" fill="#274c77" />
+      <polygon points="50,50 50,35.5 72,28 64.5,50" fill="#e11d74" />
+      <polygon points="50,50 64.5,50 72,72 50,64.5" fill="#881337" />
+      <polygon points="50,50 50,64.5 28,72 35.5,50" fill="#14532d" />
+      {/* Cardinal rays */}
+      <polygon points="50,6 60,40 50,50 40,40" fill="#0052cc" />
+      <polygon points="94,50 60,60 50,50 60,40" fill="#c81e1e" />
+      <polygon points="50,94 40,60 50,50 60,60" fill="#16a34a" />
+      <polygon points="6,50 40,40 50,50 40,60" fill="#1b263b" />
+      {/* Center diamonds */}
+      <polygon points="50,37 63,50 50,63 37,50" fill="#d97706" />
+      <polygon points="50,44.3 55.7,50 50,55.7 44.3,50" fill="#c2410c" />
+    </svg>
+  );
+}
+
 // Ultra-thin (4px) monochrome #1E3A5F geometric brocade rule.
 // Use ONLY on the landing page and student home header — never repeat inside cards.
 export function BrocadeRule({ className = "" }: { className?: string }) {

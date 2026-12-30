@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireTeacher } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
-import { SunStar } from "@/components/ui/Motifs";
+import { BrandLogo } from "@/components/ui/Motifs";
 import { TeacherLogoutButton } from "./TeacherLogoutButton";
 import { TeacherNav } from "./TeacherNav";
 
@@ -17,10 +17,10 @@ export default async function TeacherAppLayout({ children }: { children: React.R
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <div className="flex min-w-0 flex-1 basis-60 items-center gap-3">
               <span
-                className="grid h-10 w-10 shrink-0 place-items-center rounded border border-brand-800 bg-brand-600 text-white"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded border border-border-passive bg-white"
                 aria-hidden="true"
               >
-                <SunStar className="h-6 w-6" />
+                <BrandLogo className="h-8 w-8" />
               </span>
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-ink-900">

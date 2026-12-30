@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { SunStar } from "@/components/ui/Motifs";
+import { BrandLogo } from "@/components/ui/Motifs";
 import { ZaloBanner } from "@/components/student/ZaloBanner";
 import { studentLoginAction } from "./actions";
 
@@ -27,10 +27,10 @@ export default async function StudentLoginPage({
       >
         <header className="space-y-3 text-center">
           <span
-            className="mx-auto grid h-12 w-12 place-items-center rounded border border-brand-800 bg-brand-600 text-white"
+            className="mx-auto grid h-12 w-12 place-items-center rounded border border-border-passive bg-white"
             aria-hidden="true"
           >
-            <SunStar className="h-7 w-7" />
+            <BrandLogo className="h-10 w-10" />
           </span>
           <h1 className="font-serif text-2xl font-semibold leading-[1.3] text-ink-900">
             Đăng nhập học sinh
