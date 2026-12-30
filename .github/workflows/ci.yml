@@ -30,4 +30,4 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r ds_pipeline/requirements.txt
-      - run: pytest -q ds_pipeline/tests
+      - run: python -m pytest -q ds_pipeline/tests
