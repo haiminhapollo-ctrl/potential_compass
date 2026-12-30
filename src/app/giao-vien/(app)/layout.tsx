@@ -17,10 +17,10 @@ export default async function TeacherAppLayout({ children }: { children: React.R
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <div className="flex min-w-0 flex-1 basis-60 items-center gap-3">
               <span
-                className="grid h-10 w-10 shrink-0 place-items-center rounded border border-border-passive bg-white"
+                className="grid h-10 w-10 shrink-0 place-items-center"
                 aria-hidden="true"
               >
-                <BrandLogo className="h-8 w-8" />
+                <BrandLogo className="h-10 w-10" />
               </span>
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-ink-900">

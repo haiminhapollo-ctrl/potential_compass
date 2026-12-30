@@ -36,10 +36,10 @@ export default async function StudentAppLayout({ children }: { children: React.R
         <div className={`${SHELL} flex items-center justify-between gap-3 px-4 py-3`}>
           <div className="flex min-w-0 items-center gap-2.5">
             <span
-              className="grid h-9 w-9 shrink-0 place-items-center rounded border border-border-passive bg-white"
+              className="grid h-9 w-9 shrink-0 place-items-center"
               aria-hidden="true"
             >
-              <BrandLogo className="h-7 w-7" />
+              <BrandLogo className="h-9 w-9" />
             </span>
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-ink-900">

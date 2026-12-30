@@ -27,10 +27,10 @@ export default async function TeacherLoginPage({
     >
       <header className="space-y-3 text-center">
         <span
-          className="mx-auto grid h-12 w-12 place-items-center rounded border border-border-passive bg-white"
+          className="mx-auto grid h-12 w-12 place-items-center"
           aria-hidden="true"
         >
-          <BrandLogo className="h-10 w-10" />
+          <BrandLogo className="h-12 w-12" />
         </span>
         <h1 className="font-serif text-2xl font-semibold leading-[1.3] text-ink-900">
           Đăng nhập Giáo viên / Quản trị

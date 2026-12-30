@@ -22,18 +22,18 @@ export function BrandLogo({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
       {/* Diagonal rays */}
-      <polygon points="50,50 35.5,50 28,28 50,35.5" fill="#274c77" />
-      <polygon points="50,50 50,35.5 72,28 64.5,50" fill="#e11d74" />
-      <polygon points="50,50 64.5,50 72,72 50,64.5" fill="#881337" />
-      <polygon points="50,50 50,64.5 28,72 35.5,50" fill="#14532d" />
+      <polygon points="50,50 29.1,50 18.8,18.8 50,29.1" fill="#274c77" />
+      <polygon points="50,50 50,29.1 81.2,18.8 70.9,50" fill="#e11d74" />
+      <polygon points="50,50 70.9,50 81.2,81.2 50,70.9" fill="#881337" />
+      <polygon points="50,50 50,70.9 18.8,81.2 29.1,50" fill="#14532d" />
       {/* Cardinal rays */}
-      <polygon points="50,6 60,40 50,50 40,40" fill="#0052cc" />
-      <polygon points="94,50 60,60 50,50 60,40" fill="#c81e1e" />
-      <polygon points="50,94 40,60 50,50 60,60" fill="#16a34a" />
-      <polygon points="6,50 40,40 50,50 40,60" fill="#1b263b" />
+      <polygon points="50,6.2 65.4,34.6 50,50 34.6,34.6" fill="#0052cc" />
+      <polygon points="93.8,50 65.4,65.4 50,50 65.4,34.6" fill="#c81e1e" />
+      <polygon points="50,93.8 34.6,65.4 50,50 65.4,65.4" fill="#16a34a" />
+      <polygon points="6.2,50 34.6,34.6 50,50 34.6,65.4" fill="#1b263b" />
       {/* Center diamonds */}
-      <polygon points="50,37 63,50 50,63 37,50" fill="#d97706" />
-      <polygon points="50,44.3 55.7,50 50,55.7 44.3,50" fill="#c2410c" />
+      <polygon points="50,37.4 62.6,50 50,62.6 37.4,50" fill="#d97706" />
+      <polygon points="50,44.2 55.8,50 50,55.8 44.2,50" fill="#c2410c" />
     </svg>
   );
 }

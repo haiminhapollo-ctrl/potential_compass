@@ -11,10 +11,10 @@ export default function HomePage() {
       <header className="space-y-4">
         <div className="flex items-center gap-3">
           <span
-            className="grid h-12 w-12 shrink-0 place-items-center rounded border border-border-passive bg-white"
+            className="grid h-12 w-12 shrink-0 place-items-center"
             aria-hidden="true"
           >
-            <BrandLogo className="h-10 w-10" />
+            <BrandLogo className="h-12 w-12" />
           </span>
           <div>
             <h1 className="font-serif text-2xl font-semibold leading-[1.3] text-ink-900">
