@@ -1,12 +1,11 @@
 import type { WorkSampleWidgetConfig } from "./contracts";
-import type { ExplorationTask, TableDataBlock } from "./types";
+import type { CalloutDataBlock, ExplorationTask, RuleCardDataBlock, TableDataBlock } from "./types";
 
 // ============================================================================
 // MICRO-WIDGET REGISTRY BUILDER (Pure — zero server-only, zero answer keys!)
 // ----------------------------------------------------------------------------
-// Xay dung cau hinh micro-widget tu du lieu cong khai (`dataBlocks`) cua nhiem vu.
-// TUYET DOI KHONG gan co `isAnswer`, `isFaulty`, hay `exactValue` vao config.
-// Dung chung 8 linh vuc; pilot `task_khoa_hoc_rain_log` dung `anomaly_bar_table`.
+// Xay dung cau hinh 5 micro-widget dung chung tu du lieu cong khai (`dataBlocks`)
+// cua tung nhiem vu. TUYET DOI KHONG gan co `isAnswer`, `isFaulty`, hay `exactValue`.
 // ============================================================================
 
 function parseNumericCell(raw: string): number | null {
@@ -17,18 +16,17 @@ function parseNumericCell(raw: string): number | null {
 }
 
 /**
- * Tu dong sinh widget `anomaly_bar_table` cho bai `task_khoa_hoc_rain_log`
- * tu bang so lieu cong khai dau tien (`dataBlocks[0]`).
+ * Tu dong sinh cau hinh widget phu hop cho tung buoc dau cua nhiem vu tu du lieu cong khai.
  */
 export function buildWidgetsForTask(
   task: Pick<ExplorationTask, "id" | "dataBlocks" | "steps">
 ): Record<string, WorkSampleWidgetConfig> {
+  // ---- Pilot: KHOA_HOC_KHAM_PHA (Nhat ky tram do mua) ----
   if (task.id === "task_khoa_hoc_rain_log") {
     const tableBlock = task.dataBlocks.find((b): b is TableDataBlock => b.type === "table");
     const step1 = task.steps.find((s) => s.id === "step_1_faulty_day");
     if (!tableBlock) return {};
 
-    // Map nhan ngay ("Ngày 3" -> optionId "d3") CHI tu danh sach `step1.options` cong khai
     const optionIdByLabel = new Map<string, string>();
     for (const opt of step1?.options ?? []) {
       optionIdByLabel.set(opt.label.trim().toLowerCase(), opt.id);
@@ -63,6 +61,149 @@ export function buildWidgetsForTask(
         },
       };
     }
+  }
+
+  // ---- Bai 1: SUC_KHOE_CONG_DONG (Phong Y te truong) ----
+  if (task.id === "task_suc_khoe_phong_y_te") {
+    const tableBlock = task.dataBlocks.find((b): b is TableDataBlock => b.type === "table");
+    if (!tableBlock) return {};
+    return {
+      step_1_triage_order: {
+        widgetType: "diagnostic_checklist",
+        title: "4 ca đang chờ sàng lọc lúc 10:15",
+        subtitle: "So sánh đầy đủ biểu hiện, nhiệt độ và mạch trước khi xếp thứ tự.",
+        items: tableBlock.rows.map((row, idx) => ({
+          id: `ca_${idx + 1}`,
+          badge: row[0] ?? `Ca ${idx + 1}`,
+          title: row[1] ?? "",
+          description: row[2] ?? "",
+          metrics: [
+            { label: "Nhiệt độ", value: row[3] ?? "—" },
+            { label: "Mạch", value: row[4] ?? "—" },
+          ],
+        })),
+        linkedStepId: "step_1_triage_order",
+      },
+    };
+  }
+
+  // ---- Bai 2: KY_THUAT_CONG_NGHE (Nhay CB xuong may) ----
+  if (task.id === "task_ky_thuat_cb_xuong_may") {
+    return {
+      step_1_total_power: {
+        widgetType: "data_table_svg_bar",
+        title: "So sánh công suất từng nhóm thiết bị (W)",
+        unit: "W",
+        referenceLine: 4400,
+        referenceLabel: "Ngưỡng CB 20A: 4.400 W",
+        series: [
+          {
+            label: "Máy may (×4)",
+            value: 1400,
+            unit: "W",
+            note: "4 máy × 350 W/máy, chạy liên tục",
+          },
+          {
+            label: "Bàn là (×1)",
+            value: 1800,
+            unit: "W",
+            note: "1,8 kW (ổ cắm bị chảy nhựa nhẹ)",
+          },
+          {
+            label: "Điều hòa (×1)",
+            value: 1100,
+            unit: "W",
+            note: "Điện tiêu thụ 1.100 W (12.000 BTU là công suất lạnh)",
+          },
+          {
+            label: "Đèn + Quạt",
+            value: 300,
+            unit: "W",
+            note: "8 đèn × 25 W + 2 quạt × 50 W",
+          },
+        ],
+        linkedStepId: "step_1_total_power",
+      },
+    };
+  }
+
+  // ---- Bai 4: KINH_DOANH_DICH_VU (Du toan Hoi trai 26/3) ----
+  if (task.id === "task_kinh_doanh_du_toan_hoi_trai") {
+    return {
+      step_2_best_quotes: {
+        widgetType: "budget_allocator",
+        title: "Mô phỏng tổng chi phí thực tế (đã gồm phí ẩn)",
+        unit: "k",
+        totalBudget: 1500,
+        ceilingBudget: 1350,
+        reserveLabel: "Dự phòng bắt buộc ≥ 10% (150k)",
+        items: [
+          { id: "A", group: "Khung bạt", label: "NCC A — Tự khiêng (ship 0k)", cost: 480, optionId: "A" },
+          { id: "B", group: "Khung bạt", label: "NCC B — 450k + ship 60k", cost: 510, optionId: "B" },
+          { id: "C", group: "Nước uống", label: "NCC A — 36 chai × 4,5k", cost: 162, optionId: "C" },
+          { id: "D", group: "Nước uống", label: "NCC B — 2 thùng 24 chai", cost: 170, optionId: "D" },
+          { id: "E", group: "Đồ ăn trưa", label: "NCC A — 36 × 15k (freeship)", cost: 540, optionId: "E" },
+          { id: "F", group: "Đồ ăn trưa", label: "NCC B — 36 × 14k + ship 50k", cost: 554, optionId: "F" },
+        ],
+        linkedStepId: "step_2_best_quotes",
+      },
+    };
+  }
+
+  // ---- Bai 5: NGHE_THUAT_SANG_TAO (To roi A4 den trang) ----
+  if (task.id === "task_nghe_thuat_to_roi_den_trang") {
+    const rule = task.dataBlocks.find((b): b is RuleCardDataBlock => b.type === "rule_card");
+    const callout = task.dataBlocks.find((b): b is CalloutDataBlock => b.type === "callout");
+    if (!rule || !callout) return {};
+    return {
+      step_1_critical_bugs: {
+        widgetType: "doc_rule_compare",
+        title: "Đối chiếu bản nháp & tin nhắn chốt lịch",
+        tabs: [
+          {
+            id: "draft",
+            label: "Bản nháp cũ",
+            title: rule.title,
+            lines: rule.items,
+          },
+          {
+            id: "teacher_msg",
+            label: "Tin nhắn Cô TPT",
+            title: callout.title,
+            lines: [callout.body],
+          },
+        ],
+        linkedStepId: "step_1_critical_bugs",
+      },
+    };
+  }
+
+  // ---- Bai 6: XA_HOI_GIAO_DUC_NHAN_VAN (Hoa giai san da nang) ----
+  if (task.id === "task_xa_hoi_hoa_giai_san") {
+    const rule = task.dataBlocks.find((b): b is RuleCardDataBlock => b.type === "rule_card");
+    const callouts = task.dataBlocks.filter((b): b is CalloutDataBlock => b.type === "callout");
+    if (!rule || callouts.length === 0) return {};
+    return {
+      step_1_root_cause: {
+        widgetType: "doc_rule_compare",
+        title: "Đối chiếu nội quy & lời trình bày hai bên",
+        tabs: [
+          {
+            id: "rules",
+            label: "Nội quy & Sổ",
+            title: rule.title,
+            lines: rule.items,
+          },
+          ...callouts.map((c, idx) => ({
+            id: `msg_${idx + 1}`,
+            label: idx === 0 ? "Đội 9B" : "Nhóm 8A",
+            title: c.title,
+            lines: [c.body],
+          })),
+        ],
+        linkedStepId: "step_1_root_cause",
+      },
+    };
   }
 
   return {};
