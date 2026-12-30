@@ -491,3 +491,9 @@ create trigger trg_work_sample_debrief_gates_updated_at
   for each row execute function set_updated_at();
 
 insert into schema_migrations (version) values ('20261230_work_sample_debrief_gates') on conflict (version) do nothing;
+
+-- Mo rong Schema v2 (2026-12-32, tuong thich nguoc 100%)
+alter table exploration_tasks add column if not exists schema_version integer not null default 1 check (schema_version in (1, 2));
+alter table exploration_tasks add column if not exists cognitive_mode text;
+alter table exploration_tasks add column if not exists friction_config jsonb;
+insert into schema_migrations (version) values ('20261232_work_samples_v2_schema') on conflict (version) do nothing;

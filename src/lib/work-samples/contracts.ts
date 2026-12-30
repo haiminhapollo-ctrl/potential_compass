@@ -1,13 +1,17 @@
 import { z } from "zod";
-import type {
-  CalibrationOutcome,
-  ExplorationTask,
-  PathwayBridge,
-  RubricCheck,
-  StepInputType,
-  StepResponseValue,
-  TaskAttempt,
-  TaskStep,
+import {
+  stepResponseValueSchema,
+  taskAttemptReflectionSchema,
+  type CalibrationOutcome,
+  type ExplorationTask,
+  type PathwayBridge,
+  type RubricCheck,
+  type ScoringMode,
+  type StepInputType,
+  type StepResponseValue,
+  type TaskAttempt,
+  type TaskStep,
+  type TradeoffValuePath,
 } from "./types";
 
 // ============================================================================
@@ -133,22 +137,74 @@ export interface DocRuleCompareWidgetConfig {
   linkedStepId?: string;
 }
 
+export interface SvgGridLegendItem {
+  type: string;
+  label: string;
+  fill: string;
+  symbol: string;
+}
+
+export interface SvgGridCell {
+  x: number;
+  y: number;
+  id?: string;
+  type: string;
+  label: string;
+  locked?: boolean;
+  meta?: string;
+  unlocksBlockId?: string;
+}
+
+export interface SvgGridStaticFeature {
+  x: number;
+  y: number;
+  label: string;
+  blocked: boolean;
+  tag?: string;
+}
+
+export interface SvgGridPlaceableItem {
+  itemId: string;
+  label: string;
+  spanCols: number;
+  spanRows: number;
+}
+
+export interface SvgGridToggleWidgetConfig {
+  widgetType: "svg_grid_toggle";
+  title: string;
+  interactionMode: "select_cells" | "ordered_path" | "place_items";
+  /** Bat buoc <= 6 de vung cham tren man hinh 360px dat >= 44px. */
+  cols: number;
+  rows: number;
+  cellAspect?: number;
+  maxSelect?: number;
+  startCellId?: string;
+  scaleNote?: string;
+  legend?: SvgGridLegendItem[];
+  cells?: SvgGridCell[];
+  staticFeatures?: SvgGridStaticFeature[];
+  placeableItems?: SvgGridPlaceableItem[];
+  linkedStepId?: string;
+}
+
 export type WorkSampleWidgetConfig =
   | DataTableSvgBarWidgetConfig
   | DiagnosticChecklistWidgetConfig
   | FilterCardsTableWidgetConfig
   | BudgetAllocatorWidgetConfig
-  | DocRuleCompareWidgetConfig;
+  | DocRuleCompareWidgetConfig
+  | SvgGridToggleWidgetConfig;
 
 /** Alias giu tuong thich ten cu cho code da import. */
 export type AnomalyBarTableWidgetConfig = DataTableSvgBarWidgetConfig;
 
-// ---- 2) Public Task DTO (KHONG chua modelAnswer / dap an) ------------------
+// ---- 2) Public Task DTO (KHONG chua modelAnswer / optionSignal) ------------
 
 /**
  * Buoc gui xuong client truoc khi giao vien mo cong doi chieu.
- * Giu lai `inputType`, `minChars`, `maxChars`, `minPaperConfirmSec`, `options`,
- * `hint` de `checkAntiSpamGuard` chay 100% offline ma KHONG lo dap an.
+ * Giu lai `inputType`, `minChars`, `maxChars`, `minPaperConfirmSec`, `minProbes`,
+ * `maxProbes`, `options` (DA BO `optionSignal`), `hint` de chay offline an toan.
  */
 export type PublicTaskStep = Omit<TaskStep, "modelAnswer"> & {
   widget?: WorkSampleWidgetConfig;
@@ -156,11 +212,7 @@ export type PublicTaskStep = Omit<TaskStep, "modelAnswer"> & {
 
 /**
  * Ban cong khai cua `ExplorationTask` an toan de truyen qua RSC / JSON / cache.
- * - KHONG bao gom `steps[].modelAnswer` (`summary`, `exactValue`, `tolerance`,
- *   `expertReasoning`, `commonMistake`, `rubricChecks`).
- * - `postTaskLoop` chi giu cac truong thong tin nghe nghiep/lo trinh khong lo dap an;
- *   `disconfirmationInsight` co the hien sau khi nop bai vi mang tinh dinh huong,
- *   khong phai dap an tung buoc.
+ * - Cat sach `steps[].modelAnswer` va `steps[].options[].optionSignal`.
  */
 export type PublicExplorationTask = Omit<ExplorationTask, "steps"> & {
   steps: PublicTaskStep[];
@@ -172,9 +224,14 @@ export function toPublicExplorationTask(
 ): PublicExplorationTask {
   return {
     ...task,
-    steps: task.steps.map(({ modelAnswer: _stripped, ...publicStep }) => {
+    steps: task.steps.map(({ modelAnswer: _stripped, options, ...publicStep }) => {
       const widget = widgetsByStepId?.[publicStep.id];
-      return widget ? { ...publicStep, widget } : publicStep;
+      const safeOptions = options?.map(({ optionSignal: _sig, ...opt }) => opt);
+      return {
+        ...publicStep,
+        ...(safeOptions ? { options: safeOptions } : {}),
+        ...(widget ? { widget } : {}),
+      };
     }),
   };
 }
@@ -197,18 +254,22 @@ export interface DebriefStepComparison {
   order: number;
   title: string;
   inputType: StepInputType;
+  scoringMode: ScoringMode;
   studentResponse: StepResponseValue;
   /** Hien thi doc duoc cho hoc sinh (vd "Ngày 4", "200 mm", hoac doan tin da viet). */
   studentResponseLabel: string;
-  /** Server tu cham cho buoc cau truc; `null` voi buoc mo (hoac chua tu cham rubric). */
+  /** Server tu cham cho buoc `exact`; `null` voi `tradeoff` / `effort_only` chua cham rubric. */
   calibrationOutcome: CalibrationOutcome | null;
   usedHint: boolean;
   modelAnswer: {
+    debriefType: "standard" | "tradeoff_map";
     summary: string;
     exactValueLabel?: string;
     expertReasoning: string;
     commonMistake: string;
     rubricChecks?: RubricCheck[];
+    valuePaths?: TradeoffValuePath[];
+    teacherDiscussionPrompt?: string;
   };
 }
 
@@ -228,6 +289,7 @@ export interface DebriefComparisonPayload {
     partial: number;
     missed: number;
     pendingOpenReview: number;
+    tradeoffCount?: number;
     total: number;
   };
   hintSignalLabel: string | null;
@@ -258,35 +320,13 @@ export const workSampleAttemptPayloadSchema = z.object({
       "skipped_without_reason",
     ])
     .nullable(),
-  stepResponses: z.record(
-    z.string(),
-    z.union([z.string(), z.number(), z.array(z.string()), z.boolean(), z.null()])
-  ),
+  stepResponses: z.record(z.string(), stepResponseValueSchema),
   usedHintStepIds: z.array(z.string()),
   timeSpentPerStepSec: z.record(z.string(), z.number().min(0)),
   totalActiveSec: z.number().int().min(0),
   /** Server se TU CHAM lai cho buoc cau truc; khong tin diem tu client. */
   rubricCheckResults: z.record(z.string(), z.record(z.string(), z.boolean())).optional(),
-  reflection: z
-    .object({
-      frictionTolerance: z.union([
-        z.literal(1),
-        z.literal(2),
-        z.literal(3),
-        z.literal(4),
-        z.literal(5),
-      ]),
-      perceivedDifficulty: z.union([
-        z.literal(1),
-        z.literal(2),
-        z.literal(3),
-        z.literal(4),
-        z.literal(5),
-      ]),
-      wouldTryAgain: z.boolean(),
-      optionalNote: z.string().max(500).optional(),
-    })
-    .nullable(),
+  reflection: taskAttemptReflectionSchema.nullable(),
   selectedMicroNextStep: z.boolean(),
 });
 

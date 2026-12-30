@@ -10,14 +10,16 @@ import type {
   WorkSampleWidgetConfig,
 } from "@/lib/work-samples/contracts";
 import type { StepResponseValue } from "@/lib/work-samples/types";
+import { SvgGridToggle } from "./SvgGridToggle";
 
 /**
- * Registry renderer cho 5 micro-widget dung chung 8 linh vuc:
+ * Registry renderer cho 6 micro-widget dung chung 8 linh vuc:
  *   1) data_table_svg_bar (alias anomaly_bar_table)
  *   2) diagnostic_checklist
  *   3) filter_cards_table
  *   4) budget_allocator
  *   5) doc_rule_compare
+ *   6) svg_grid_toggle (select_cells / ordered_path / place_items)
  * Thiet ke phang cho man hinh 360px, zero animation, zero answer hints.
  */
 export function WorkSampleWidget({
@@ -61,6 +63,15 @@ export function WorkSampleWidget({
       );
     case "doc_rule_compare":
       return <DocRuleCompareWidget config={config} />;
+    case "svg_grid_toggle":
+      return (
+        <SvgGridToggle
+          config={config}
+          value={value ?? null}
+          disabled={disabled}
+          onChangeValue={onChangeValue}
+        />
+      );
   }
 }
 
@@ -402,7 +413,8 @@ function BudgetAllocatorWidget({
   disabled?: boolean;
   onChangeValue?: (next: StepResponseValue) => void;
 }) {
-  const selectedIds = Array.isArray(value) ? value : [];
+  const selectedIds: string[] =
+    Array.isArray(value) && value.every((x) => typeof x === "string") ? value : [];
   const spent = config.items
     .filter((item) => item.optionId && selectedIds.includes(item.optionId))
     .reduce((sum, item) => sum + item.cost, 0);
