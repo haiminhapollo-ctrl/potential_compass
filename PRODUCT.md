@@ -38,7 +38,7 @@ Thành công, với học sinh: các em quay lại làm hoạt động đều đ
 - Phòng tin học: nhiều học sinh lần lượt dùng chung một máy, nên việc đăng xuất và tách dữ liệu giữa các em trên cùng máy là chuyện thực tế hằng ngày.
 - Giáo viên cấp mã học sinh và mở đợt khảo sát lại (T2) theo lớp. Cron hằng đêm (23:17 giờ VN) tính lại hồ sơ và ghi snapshot tuần.
 - Phát triển trên máy: chế độ `DATA_BACKEND=local` có dữ liệu mẫu (`npm run seed:local`), cùng bộ pilot giả lập (`npm run analyze:sim`).
-- Production: https://potential-compass.vercel.app (Vercel + Supabase). Mọi thay đổi lên `main` đều **tự deploy lên production**.
+- Production: https://potential-compass-phi.vercel.app/ (Vercel + Supabase). Mọi thay đổi lên `main` đều **tự deploy lên production**.
 
 ## Capabilities and Constraints
 
