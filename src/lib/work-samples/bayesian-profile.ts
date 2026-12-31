@@ -1,5 +1,6 @@
 import { DOMAINS } from "../domains";
 import type { DomainCode, SurveyQuestion, SurveyResponse } from "../types";
+import { computeAttemptVote } from "./attitude-engine";
 import { evaluateScoringSignals } from "./engine";
 import type { ExplorationTask, TaskAttempt } from "./types";
 
@@ -362,8 +363,8 @@ export function computeTwoAxisProfile(params: {
       const computed = task ? evaluateScoringSignals(task, a) : null;
 
       const isLowConf =
-        a.lowConfidence !== undefined
-          ? a.lowConfidence
+        a.lowConfidence !== undefined || a.isLowConfidence !== undefined
+          ? Boolean(a.lowConfidence || a.isLowConfidence)
           : computed?.confidence === "low_confidence";
       const isHintSep =
         a.hintSeparation !== undefined
@@ -397,6 +398,32 @@ export function computeTwoAxisProfile(params: {
       }
 
       if (a.status === "completed") {
+        // Bai ngan 3-4 phut (dilemma / spot_flaw): dung computeAttemptVote() thay vi Likert reflection.
+        // Ly do nhieu (met/ban/de kho hieu) hoac phieu = 0 duoc BO QUA, khong bom y = 0 (low_fit).
+        if (task && task.format !== "deep") {
+          const voteRes = computeAttemptVote(task, a);
+          if (voteRes.vote === 0) {
+            continue;
+          }
+          const QUICK_OBS_PRECISION = 0.5;
+          const yQuick = voteRes.vote * 0.7;
+          completedValidCount += 1;
+          totalValidAttempts += 1;
+          obsPrecisionSum += QUICK_OBS_PRECISION;
+          obsWeightedSignalSum += QUICK_OBS_PRECISION * yQuick;
+          signalsY.push(yQuick);
+
+          if (
+            typeof a.returnLatencySec === "number" &&
+            a.returnLatencySec <= VOLUNTARY_RETURN_WINDOW_SEC &&
+            voteRes.vote === 1
+          ) {
+            returnPrecisionSum += VOLUNTARY_RETURN_PRECISION;
+            returnWeightedSignalSum += VOLUNTARY_RETURN_PRECISION * VOLUNTARY_RETURN_SIGNAL;
+          }
+          continue;
+        }
+
         completedValidCount += 1;
         totalValidAttempts += 1;
         const tol = a.reflection?.frictionTolerance ?? 3;

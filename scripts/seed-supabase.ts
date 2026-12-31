@@ -149,6 +149,8 @@ async function seedContentTables(): Promise<void> {
           id: task.id,
           version: task.version,
           active: task.active,
+          schema_version: task.schemaVersion ?? 1,
+          cognitive_mode: task.cognitiveMode ?? null,
           domain_code: task.domainCode,
           sub_domain_tag: task.subDomainTag,
           track: task.track,
@@ -161,13 +163,15 @@ async function seedContentTables(): Promise<void> {
           data_blocks: task.dataBlocks,
           steps: task.steps,
           friction_prompt: task.frictionPrompt,
+          friction_config: task.frictionConfig ?? null,
           format: task.format,
           friction_polar_choices: task.frictionPolarChoices,
           option_feedback: task.optionFeedback ?? null,
+          extra_example: task.extraExample ?? null,
           post_task_loop: task.postTaskLoop,
           contrasting_domain_codes: task.contrastingDomainCodes,
         },
-        { onConflict: "id,version", ignoreDuplicates: true }
+        { onConflict: "id,version", ignoreDuplicates: false }
       );
     check(`seed exploration_task ${task.id} v${task.version}`, eTask);
   }

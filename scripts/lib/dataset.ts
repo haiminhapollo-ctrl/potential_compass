@@ -23,7 +23,7 @@ import type {
   SurveyResponse,
 } from "../../src/lib/types";
 
-import type { ExplorationTask, TaskAttempt } from "../../src/lib/work-samples/types";
+import type { ExplorationTask, PairwiseComparison, TaskAttempt } from "../../src/lib/work-samples/types";
 
 export interface Dataset {
   questions: SurveyQuestion[];
@@ -42,9 +42,10 @@ export interface Dataset {
   labels: OutcomeLabel[];
   quizAttempts: QuizAttempt[];
   riasecAttempts: RiasecAttempt[];
-  /** Work Samples v2 (tach biet voi activity_logs legacy). */
+  /** Work Samples v2/v3 (tach biet voi activity_logs legacy). */
   explorationTasks: ExplorationTask[];
   taskAttempts: TaskAttempt[];
+  pairwiseComparisons: PairwiseComparison[];
 }
 
 export async function loadDataset(): Promise<Dataset> {
@@ -56,7 +57,7 @@ export async function loadDataset(): Promise<Dataset> {
     classes.push(...(await repo.listClasses(school.id)));
   }
   const ids = students.map((s) => s.id);
-  const [questions, activities, responses, attempts, surveyOpens, logs, profiles, snapshots, events, labels, quizAttempts, riasecAttempts, explorationTasks, taskAttempts] = await Promise.all([
+  const [questions, activities, responses, attempts, surveyOpens, logs, profiles, snapshots, events, labels, quizAttempts, riasecAttempts, explorationTasks, taskAttempts, pairwiseComparisons] = await Promise.all([
     repo.listSurveyQuestions(),
     repo.listActivities(),
     repo.listResponsesByStudents(ids),
@@ -71,8 +72,9 @@ export async function loadDataset(): Promise<Dataset> {
     repo.listRiasecAttempts(ids),
     repo.listExplorationTasks(),
     repo.listTaskAttemptsByUsers(ids),
+    repo.listPairwiseComparisonsByUsers(ids),
   ]);
-  return { questions, activities, classes, students, responses, attempts, surveyOpens, logs, profiles, snapshots, events, labels, quizAttempts, riasecAttempts, explorationTasks, taskAttempts };
+  return { questions, activities, classes, students, responses, attempts, surveyOpens, logs, profiles, snapshots, events, labels, quizAttempts, riasecAttempts, explorationTasks, taskAttempts, pairwiseComparisons };
 }
 
 export function pct(num: number, den: number): string {

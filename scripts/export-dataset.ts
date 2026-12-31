@@ -226,6 +226,7 @@ async function main() {
       task_id: t.id,
       version: t.version,
       schema_version: t.schemaVersion ?? 1,
+      format: t.format ?? "deep",
       domain: t.domainCode,
       track: t.track,
       estimated_minutes: t.estimatedMinutes,
@@ -248,12 +249,14 @@ async function main() {
               }, 0)
           : 0;
         const cid = classOfStudent.get(a.userId);
+        const lowConf = a.lowConfidence || a.isLowConfidence ? 1 : 0;
         return {
           attempt: pid(a.attemptId),
           student: pid(a.userId),
           class: cid ? pid(cid) : "",
           task_id: a.taskId,
           task_version: a.taskVersion,
+          format: meta?.format ?? "deep",
           domain: meta?.domainCode ?? "",
           status: a.status,
           abandon_reason: a.abandonReason ?? "",
@@ -270,11 +273,17 @@ async function main() {
           friction_tolerance: a.reflection?.frictionTolerance ?? "",
           perceived_difficulty: a.reflection?.perceivedDifficulty ?? "",
           would_try_again: a.reflection ? (a.reflection.wouldTryAgain ? 1 : 0) : "",
-          low_confidence: a.lowConfidence ? 1 : 0,
+          low_confidence: lowConf,
+          is_low_confidence: lowConf,
           hint_separation: a.hintSeparation ? 1 : 0,
           soft_disconfirmation: a.softDisconfirmation ? 1 : 0,
           rec_policy: a.recPolicy ?? "",
           rec_propensity: a.recPropensity ?? "",
+          next_step_choice: a.nextStepChoice ?? "",
+          exit_reason: a.exitReason ?? "",
+          friction_polar_choice: a.frictionPolarChoice ?? "",
+          opened_extra_example: a.openedExtraExample ? 1 : 0,
+          consequence_dwell_sec: a.consequenceDwellSec ?? 0,
           n_matched: calVals.filter((v) => v === "matched").length,
           n_partial: calVals.filter((v) => v === "partial").length,
           n_missed: calVals.filter((v) => v === "missed").length,
@@ -282,6 +291,22 @@ async function main() {
           created_at: a.createdAt ?? "",
         };
       })
+  );
+  write(
+    "pairwise_comparisons.csv",
+    d.pairwiseComparisons
+      .filter((p) => consented.has(p.userId))
+      .map((p) => ({
+        comparison: pid(p.comparisonId),
+        student: pid(p.userId),
+        domain_a: p.domainA,
+        domain_b: p.domainB,
+        task_a_id: p.taskAId ?? "",
+        task_b_id: p.taskBId ?? "",
+        choice: p.choice,
+        decision_ms: p.decisionMs ?? "",
+        created_at: p.createdAt,
+      }))
   );
   console.log(`\nDa xuat vao ${out} (loai ${d.students.length - consented.size} hoc sinh chua co xac nhan phu huynh).`);
 }

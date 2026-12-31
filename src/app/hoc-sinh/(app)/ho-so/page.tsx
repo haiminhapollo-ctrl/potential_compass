@@ -239,8 +239,8 @@ export default async function ProfilePage({
         </Card>
       )}
 
-      <LinkButton href="/hoc-sinh/hoat-dong" className="w-full">
-        Làm hoạt động hôm nay
+      <LinkButton href="/hoc-sinh/trai-nghiem" className="w-full">
+        Khám phá trải nghiệm nghề
       </LinkButton>
 
       <div className="space-y-2">

@@ -45,6 +45,8 @@ export function QuickTaskRunner({
   domainColorHex,
   allTasks,
   completedTaskIds,
+  recPolicy = null,
+  recPropensity = null,
 }: {
   studentId: string;
   studentCode: string;
@@ -54,6 +56,8 @@ export function QuickTaskRunner({
   domainColorHex: string;
   allTasks: PublicExplorationTask[];
   completedTaskIds: string[];
+  recPolicy?: string | null;
+  recPropensity?: number | null;
 }) {
   const router = useRouter();
   const normalizedCode = normalizeWorkSampleStudentCode(studentCode);
@@ -176,6 +180,8 @@ export function QuickTaskRunner({
       frictionPolarChoice: polarChoice,
       openedExtraExample: openedExample,
       consequenceDwellSec,
+      recPolicy,
+      recPropensity,
       syncedAt: null,
     };
   }

@@ -1112,6 +1112,7 @@ export class SupabaseRepository implements Repository {
         format: task.format,
         friction_polar_choices: task.frictionPolarChoices,
         option_feedback: task.optionFeedback ?? null,
+        extra_example: task.extraExample ?? null,
         post_task_loop: task.postTaskLoop,
         contrasting_domain_codes: task.contrastingDomainCodes,
       })
@@ -1131,12 +1132,20 @@ export class SupabaseRepository implements Repository {
 
   async listTaskAttemptsByUsers(userIds: string[]): Promise<TaskAttempt[]> {
     if (userIds.length === 0) return [];
-    const { data, error } = await this.db
-      .from("task_attempts")
-      .select("*")
-      .in("user_id", userIds)
-      .order("created_at", { ascending: false });
-    return throwIfError(data, error, "listTaskAttemptsByUsers").map(rowToTaskAttempt);
+    const out: any[] = [];
+    for (const ids of chunks(userIds)) {
+      out.push(
+        ...(await fetchAll<any>("listTaskAttemptsByUsers", (from, to) =>
+          this.db
+            .from("task_attempts")
+            .select("*")
+            .in("user_id", ids)
+            .order("created_at", { ascending: false })
+            .range(from, to)
+        ))
+      );
+    }
+    return out.map(rowToTaskAttempt);
   }
 
   async getTaskAttemptById(attemptId: string): Promise<TaskAttempt | null> {
@@ -1161,6 +1170,7 @@ export class SupabaseRepository implements Repository {
     }
 
     const now = new Date().toISOString();
+    const lowConf = Boolean(attempt.lowConfidence || attempt.isLowConfidence);
     const { data, error } = await this.db
       .from("task_attempts")
       .upsert(
@@ -1189,7 +1199,7 @@ export class SupabaseRepository implements Repository {
           offline_event_count: attempt.offlineEventCount ?? 0,
           visibility_hidden_count: attempt.visibilityHiddenCount ?? 0,
           abandon_local_hour: attempt.abandonLocalHour ?? null,
-          low_confidence: Boolean(attempt.lowConfidence),
+          low_confidence: lowConf,
           hint_separation: Boolean(attempt.hintSeparation),
           soft_disconfirmation: Boolean(attempt.softDisconfirmation),
           rec_policy: attempt.recPolicy ?? null,
@@ -1197,7 +1207,7 @@ export class SupabaseRepository implements Repository {
           next_step_choice: attempt.nextStepChoice ?? null,
           exit_reason: attempt.exitReason ?? null,
           friction_polar_choice: attempt.frictionPolarChoice ?? null,
-          is_low_confidence: Boolean(attempt.isLowConfidence),
+          is_low_confidence: lowConf,
           opened_extra_example: Boolean(attempt.openedExtraExample),
           consequence_dwell_sec: attempt.consequenceDwellSec ?? 0,
           synced_at: attempt.syncedAt ?? now,
@@ -1359,13 +1369,20 @@ export class SupabaseRepository implements Repository {
 
   async listPairwiseComparisonsByUsers(userIds: string[]): Promise<PairwiseComparison[]> {
     if (userIds.length === 0) return [];
-    const { data, error } = await this.db
-      .from("pairwise_comparisons")
-      .select("*")
-      .in("user_id", userIds)
-      .order("created_at", { ascending: false });
-    if (error) throw new Error(`[Supabase] listPairwiseComparisonsByUsers: ${error.message}`);
-    return (data ?? []).map(rowToPairwiseComparison);
+    const out: any[] = [];
+    for (const ids of chunks(userIds)) {
+      out.push(
+        ...(await fetchAll<any>("listPairwiseComparisonsByUsers", (from, to) =>
+          this.db
+            .from("pairwise_comparisons")
+            .select("*")
+            .in("user_id", ids)
+            .order("created_at", { ascending: false })
+            .range(from, to)
+        ))
+      );
+    }
+    return out.map(rowToPairwiseComparison);
   }
 }
 
@@ -1406,6 +1423,7 @@ function rowToExplorationTask(r: any): ExplorationTask {
       negativeLabel: "Thấy áp lực",
     },
     ...(r.option_feedback ? { optionFeedback: r.option_feedback } : {}),
+    ...(r.extra_example ? { extraExample: r.extra_example } : {}),
     postTaskLoop: r.post_task_loop,
     contrastingDomainCodes: r.contrasting_domain_codes ?? [],
     createdAt: r.created_at,
@@ -1413,6 +1431,7 @@ function rowToExplorationTask(r: any): ExplorationTask {
 }
 
 function rowToTaskAttempt(r: any): TaskAttempt {
+  const lowConf = Boolean(r.low_confidence || r.is_low_confidence);
   return {
     attemptId: r.attempt_id,
     userId: r.user_id,
@@ -1438,7 +1457,7 @@ function rowToTaskAttempt(r: any): TaskAttempt {
     offlineEventCount: typeof r.offline_event_count === "number" ? r.offline_event_count : 0,
     visibilityHiddenCount: typeof r.visibility_hidden_count === "number" ? r.visibility_hidden_count : 0,
     abandonLocalHour: typeof r.abandon_local_hour === "number" ? r.abandon_local_hour : null,
-    lowConfidence: Boolean(r.low_confidence),
+    lowConfidence: lowConf,
     hintSeparation: Boolean(r.hint_separation),
     softDisconfirmation: Boolean(r.soft_disconfirmation),
     recPolicy: r.rec_policy ?? null,
@@ -1446,7 +1465,7 @@ function rowToTaskAttempt(r: any): TaskAttempt {
     nextStepChoice: r.next_step_choice ?? null,
     exitReason: r.exit_reason ?? null,
     frictionPolarChoice: r.friction_polar_choice ?? null,
-    isLowConfidence: Boolean(r.is_low_confidence),
+    isLowConfidence: lowConf,
     openedExtraExample: Boolean(r.opened_extra_example),
     consequenceDwellSec: r.consequence_dwell_sec ?? 0,
     syncedAt: r.synced_at ?? null,

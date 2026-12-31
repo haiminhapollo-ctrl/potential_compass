@@ -34,6 +34,8 @@ import {
 } from "@/lib/work-samples/offline-storage";
 import type {
   AbandonReason,
+  ExitReason,
+  NextStepChoice,
   StepResponseValue,
   TaskAttempt,
 } from "@/lib/work-samples/types";
@@ -46,6 +48,31 @@ const ABANDON_OPTIONS: { value: AbandonReason; label: string }[] = [
   { value: "prompt_too_long_or_unclear", label: "Đề hơi dài, khó hiểu" },
   { value: "tired_or_busy", label: "Hôm nay em bận hoặc mệt" },
   { value: "technical_or_network_issue", label: "Mạng yếu / lỗi máy" },
+];
+
+const EXIT_REASON_OPTIONS: { value: ExitReason; label: string }[] = [
+  { value: "mismatch_work_style", label: "Chưa hợp kiểu việc này" },
+  { value: "prompt_too_long_or_unclear", label: "Đề hơi dài, khó hiểu" },
+  { value: "tired_or_busy", label: "Hôm nay em bận hoặc mệt" },
+  { value: "technical_or_network_issue", label: "Mạng yếu / lỗi máy" },
+];
+
+const NEXT_STEP_OPTIONS: { value: NextStepChoice; label: string; hint: string }[] = [
+  {
+    value: "try_more_harder",
+    label: "Thử thêm 1 ca khó hơn cùng kiểu việc này",
+    hint: "Tín hiệu muốn đào sâu nhóm nghề này",
+  },
+  {
+    value: "switch_domain",
+    label: "Đổi sang kiểu việc khác",
+    hint: "Muốn thử nhóm nghề khác để so sánh",
+  },
+  {
+    value: "stop_today",
+    label: "Hôm nay dừng ở đây",
+    hint: "Nghỉ ngơi, không ảnh hưởng đánh giá nghề",
+  },
 ];
 
 const FRICTION_LABELS: { value: 1 | 2 | 3 | 4 | 5; label: string }[] = [
@@ -131,6 +158,8 @@ export function WorkSampleRunner({
   const [fitWeight, setFitWeight] = useState<number | undefined>(undefined);
   const [perceivedDifficulty, setPerceivedDifficulty] = useState<1 | 2 | 3 | 4 | 5 | null>(null);
   const [wouldTryAgain, setWouldTryAgain] = useState<boolean | null>(null);
+  const [completionExitReason, setCompletionExitReason] = useState<ExitReason | null>(null);
+  const [nextStepChoice, setNextStepChoice] = useState<NextStepChoice | null>(null);
   const [reflectionError, setReflectionError] = useState<string | null>(null);
 
   // Khoi phuc bai da nop (server hoac hang doi offline cua dung studentCode) / ban nhap dang do
@@ -539,6 +568,11 @@ export function WorkSampleRunner({
             abandonLocalHour: finalAttempt.abandonLocalHour,
             recPolicy: finalAttempt.recPolicy,
             recPropensity: finalAttempt.recPropensity,
+            nextStepChoice: finalAttempt.nextStepChoice ?? null,
+            exitReason: finalAttempt.exitReason ?? null,
+            frictionPolarChoice: finalAttempt.frictionPolarChoice ?? null,
+            openedExtraExample: Boolean(finalAttempt.openedExtraExample),
+            consequenceDwellSec: finalAttempt.consequenceDwellSec ?? 0,
           }),
         });
         const data = (await res.json().catch(() => null)) as WorkSampleSubmitResponse | null;
@@ -579,13 +613,21 @@ export function WorkSampleRunner({
 
   function handleCompleteReflection() {
     setReflectionError(null);
-    if (!frictionTolerance || !perceivedDifficulty || wouldTryAgain === null) {
+    if (!frictionTolerance || !perceivedDifficulty || wouldTryAgain === null || !nextStepChoice) {
       setReflectionError(
-        "Em chọn đủ 3 câu cảm nhận trước khi nộp bài nhé."
+        "Em chọn đủ các câu cảm nhận và bước tiếp theo trước khi nộp bài nhé."
+      );
+      return;
+    }
+    if (wouldTryAgain === false && !completionExitReason) {
+      setReflectionError(
+        "Em chọn nhanh lý do chưa muốn thử tiếp để hệ thống tách riêng lúc em bận/mệt nhé."
       );
       return;
     }
 
+    const derivedPolarChoice =
+      frictionTolerance >= 4 ? "positive" : frictionTolerance <= 2 ? "negative" : null;
     const telemetry = snapshotTelemetry();
     const finalAttempt: TaskAttempt = {
       ...attempt,
@@ -602,7 +644,10 @@ export function WorkSampleRunner({
         ...(fitOptionId ? { fitOptionId } : {}),
         ...(fitWeight !== undefined ? { fitWeight } : {}),
       },
-      selectedMicroNextStep: false,
+      nextStepChoice,
+      exitReason: wouldTryAgain === false ? completionExitReason : null,
+      frictionPolarChoice: derivedPolarChoice,
+      selectedMicroNextStep: nextStepChoice === "try_more_harder",
       recPolicy: attempt.recPolicy ?? recPolicy,
       recPropensity: attempt.recPropensity ?? recPropensity,
       syncedAt: null,
@@ -932,7 +977,10 @@ export function WorkSampleRunner({
                 <div className="mt-2 flex gap-2.5">
                   <button
                     type="button"
-                    onClick={() => setWouldTryAgain(true)}
+                    onClick={() => {
+                      setWouldTryAgain(true);
+                      setCompletionExitReason(null);
+                    }}
                     className={`focus-ring flex-1 rounded border px-4 py-3 text-sm font-semibold ${
                       wouldTryAgain === true
                         ? "border-brand-700 bg-brand-100 text-brand-900"
@@ -952,6 +1000,65 @@ export function WorkSampleRunner({
                   >
                     Chưa, muốn đổi nghề khác
                   </button>
+                </div>
+              </div>
+
+              {wouldTryAgain === false && (
+                <div className="rounded border border-border-passive bg-surface-sunken p-3.5">
+                  <p className="text-sm font-semibold text-ink-900">
+                    Lý do chính em chưa muốn thử tiếp lúc này là gì?
+                  </p>
+                  <p className="mt-0.5 text-xs text-ink-600">
+                    Giúp hệ thống tách riêng lúc em bận/mệt hoặc đề khó hiểu khỏi việc không hợp nghề.
+                  </p>
+                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                    {EXIT_REASON_OPTIONS.map((opt) => {
+                      const selected = completionExitReason === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => setCompletionExitReason(opt.value)}
+                          className={`focus-ring rounded border px-3 py-2.5 text-left text-xs font-semibold ${
+                            selected
+                              ? "border-brand-700 bg-brand-100 text-brand-900"
+                              : "border-border-interactive bg-surface-card text-ink-800"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <p className="text-sm font-semibold text-ink-900">
+                  Bước tiếp theo ngay lúc này em muốn làm gì?
+                </p>
+                <div className="mt-2 space-y-2">
+                  {NEXT_STEP_OPTIONS.map((opt) => {
+                    const selected = nextStepChoice === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setNextStepChoice(opt.value)}
+                        className={`focus-ring flex w-full items-center justify-between rounded border px-4 py-3 text-left text-sm font-semibold ${
+                          selected
+                            ? "border-brand-700 bg-brand-100 text-brand-900"
+                            : "border-border-interactive bg-surface-card text-ink-800"
+                        }`}
+                      >
+                        <div>
+                          <div>{opt.label}</div>
+                          <div className="text-xs font-normal text-ink-600">{opt.hint}</div>
+                        </div>
+                        {selected && <span aria-hidden>✓</span>}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 

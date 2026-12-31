@@ -84,6 +84,11 @@ export function WorkSampleOfflineSync({
             abandonLocalHour: item.attempt.abandonLocalHour,
             recPolicy: item.attempt.recPolicy,
             recPropensity: item.attempt.recPropensity,
+            nextStepChoice: item.attempt.nextStepChoice ?? null,
+            exitReason: item.attempt.exitReason ?? null,
+            frictionPolarChoice: item.attempt.frictionPolarChoice ?? null,
+            openedExtraExample: Boolean(item.attempt.openedExtraExample),
+            consequenceDwellSec: item.attempt.consequenceDwellSec ?? 0,
           }),
         });
         const data = (await res.json().catch(() => null)) as WorkSampleSubmitResponse | null;

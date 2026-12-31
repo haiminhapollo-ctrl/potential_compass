@@ -40,9 +40,14 @@ def run_mixed_effects_calibration(
 ) -> MixedEffectsSummary:
     """Fit MixedLM to calibrate ExplorationTask intrinsic friction and student severity bias."""
     df = attempts.copy()
+    is_lc = df["low_confidence"].fillna(0).astype(int) == 1
+    if "is_low_confidence" in df.columns:
+        is_lc = is_lc | (df["is_low_confidence"].fillna(0).astype(int) == 1)
+    is_deep = df["format"].fillna("deep").astype(str) == "deep" if "format" in df.columns else True
     df = df[
         (df["status"] == "completed")
-        & (df["low_confidence"] == 0)
+        & (~is_lc)
+        & is_deep
         & df["friction_tolerance"].notna()
     ].copy()
     df["friction_tolerance"] = df["friction_tolerance"].astype(float)

@@ -828,6 +828,7 @@ function withSnapshotDefaults(s: ProfileSnapshot): ProfileSnapshot {
   };
 }
 function withTaskAttemptDefaults(a: TaskAttempt): TaskAttempt {
+  const lowConf = Boolean(a.lowConfidence || a.isLowConfidence);
   return {
     ...a,
     stepDurationsMs: Array.isArray(a.stepDurationsMs) ? a.stepDurationsMs : [],
@@ -839,10 +840,16 @@ function withTaskAttemptDefaults(a: TaskAttempt): TaskAttempt {
     offlineEventCount: typeof a.offlineEventCount === "number" ? a.offlineEventCount : 0,
     visibilityHiddenCount: typeof a.visibilityHiddenCount === "number" ? a.visibilityHiddenCount : 0,
     abandonLocalHour: typeof a.abandonLocalHour === "number" ? a.abandonLocalHour : null,
-    lowConfidence: Boolean(a.lowConfidence),
+    lowConfidence: lowConf,
     hintSeparation: Boolean(a.hintSeparation),
     softDisconfirmation: Boolean(a.softDisconfirmation),
     recPolicy: a.recPolicy ?? null,
     recPropensity: typeof a.recPropensity === "number" ? a.recPropensity : null,
+    nextStepChoice: a.nextStepChoice ?? null,
+    exitReason: a.exitReason ?? null,
+    frictionPolarChoice: a.frictionPolarChoice ?? null,
+    isLowConfidence: lowConf,
+    openedExtraExample: Boolean(a.openedExtraExample),
+    consequenceDwellSec: typeof a.consequenceDwellSec === "number" ? a.consequenceDwellSec : 0,
   };
 }

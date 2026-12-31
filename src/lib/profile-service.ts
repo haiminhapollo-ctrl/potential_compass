@@ -6,6 +6,7 @@ import { getRepository } from "./data";
 import type { Repository } from "./data";
 import { DEFAULT_TERM, surveyQuestionsFor } from "./curriculum";
 import { daysBetweenISO, isInRange, todayISOVN, weekRangeVN } from "./date";
+import { taskAttemptDateISOVN } from "./leaderboard";
 import {
   buildRatingStats,
   computeContentHash,
@@ -201,13 +202,18 @@ export async function recomputeAndSaveProfile(
     }
   }
 
+  const completedAttemptIds = new Set(
+    taskAttempts.filter((a) => a.status === "completed").map((a) => a.attemptId)
+  );
+  const completedAttemptsCount = completedAttemptIds.size;
+
   const now = new Date().toISOString();
   const profile: PotentialProfile = {
     studentId,
     scores: result.scores,
     topDomains: result.topDomains,
     surveyCompleted,
-    activitiesCompletedCount: activityLogs.length,
+    activitiesCompletedCount: completedAttemptsCount,
     lastInsight,
     insightProvenance,
     components: result.components,
@@ -233,7 +239,7 @@ export async function recomputeAndSaveProfile(
       reason,
       dataCutoffAt: now,
       nResponses: responses.length,
-      nActivityLogs: activityLogs.length,
+      nActivityLogs: completedAttemptsCount,
       createdAt: now,
     });
   }
@@ -293,13 +299,21 @@ export async function recomputeAllProfiles(reason: SnapshotReason): Promise<{ to
 export async function getOrRefreshWeeklyReview(studentId: string): Promise<WeeklyReview> {
   const repo = getRepository();
   const range = weekRangeVN();
-  const [profile, activityLogs, reviews, term] = await Promise.all([
+  const [profile, taskAttempts, reviews, term] = await Promise.all([
     repo.getProfile(studentId),
-    repo.listActivityLogsByStudent(studentId),
+    loadUserTaskAttempts(studentId),
     repo.listWeeklyReviews(studentId),
     getStudentTerm(studentId, repo),
   ]);
-  const activitiesCompleted = activityLogs.filter((l) => isInRange(l.date, range)).length;
+  const completedThisWeek = new Set<string>();
+  for (const a of taskAttempts) {
+    if (a.status !== "completed") continue;
+    const dateISO = taskAttemptDateISOVN(a);
+    if (dateISO && isInRange(dateISO, range)) {
+      completedThisWeek.add(a.attemptId);
+    }
+  }
+  const activitiesCompleted = completedThisWeek.size;
   const scores = profile?.scores ?? [];
   // Tong ket tuan chi neu nhom CO NHAN "Noi bat" (giong bieu do) - nhan doi ma top 3 khong doi cung phai viet lai.
   const topDomains = notableDomains(scores);

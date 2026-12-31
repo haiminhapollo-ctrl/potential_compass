@@ -48,9 +48,13 @@ class SurvivalSummary:
 
 
 def build_step_survival_df(attempts: pd.DataFrame, tasks: pd.DataFrame) -> pd.DataFrame:
-    """Transform task_attempts into step-level right-censored survival records with bounds."""
+    """Transform deep multi-step task_attempts into step-level right-censored survival records with bounds."""
     step_map = {
         (r["task_id"], int(r["version"])): int(r["n_steps"])
+        for _, r in tasks.iterrows()
+    }
+    format_map = {
+        (r["task_id"], int(r["version"])): str(r.get("format", "deep") or "deep")
         for _, r in tasks.iterrows()
     }
     records: list[dict[str, Any]] = []
@@ -58,9 +62,14 @@ def build_step_survival_df(attempts: pd.DataFrame, tasks: pd.DataFrame) -> pd.Da
         status = str(row.get("status", ""))
         if status == "in_progress":
             continue
-        if int(row.get("low_confidence", 0)) == 1:
+        if int(row.get("low_confidence", 0) or 0) == 1 or int(row.get("is_low_confidence", 0) or 0) == 1:
             continue
-        n_steps = step_map.get((row["task_id"], int(row["task_version"])), 4)
+        key = (row["task_id"], int(row["task_version"]))
+        fmt = str(row.get("format") or format_map.get(key, "deep"))
+        n_steps = step_map.get(key, 4)
+        # Loai tru bai ngan 1 buoc (dilemma / spot_flaw) de khong lam meo duong cong Kaplan-Meier 4 buoc
+        if fmt != "deep" or n_steps <= 1:
+            continue
         durations = row.get("step_durations_ms") or []
         pos_dur = [float(d) / 1000.0 for d in durations if isinstance(d, (int, float)) and d > 0]
         mean_step_sec = float(np.mean(pos_dur)) if pos_dur else float(row.get("total_active_sec", 0)) / max(1, n_steps)

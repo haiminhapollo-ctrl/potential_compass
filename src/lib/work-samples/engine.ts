@@ -386,14 +386,17 @@ export function evaluateScoringSignals(
   }
 
   // 1) Speed-click filter (ap dung cho luot hoan thanh de khong lam lech ho so)
+  // Bai ngan 3-4 phut (dilemma / spot_flaw, 1 buoc) dung nguong 10s thay vi 60s cua bai deep.
+  const isQuickTask = task.format === "dilemma" || task.format === "spot_flaw";
+  const minTotalSec = isQuickTask ? 10 : SPEED_CLICK_MIN_TOTAL_SEC;
   if (attempt.status === "completed") {
-    if (attempt.totalActiveSec < SPEED_CLICK_MIN_TOTAL_SEC) {
+    if (attempt.totalActiveSec < minTotalSec) {
       speedClickReasons.push(
-        `totalActiveSec (${attempt.totalActiveSec}s) < ${SPEED_CLICK_MIN_TOTAL_SEC}s`
+        `totalActiveSec (${attempt.totalActiveSec}s) < ${minTotalSec}s`
       );
     }
     const allStepCount = task.steps.length;
-    if (allStepCount > 0) {
+    if (!isQuickTask && allStepCount > 0) {
       const fastSteps = task.steps.filter(
         (step) => (attempt.timeSpentPerStepSec[step.id] ?? 0) < SPEED_CLICK_MIN_STEP_SEC
       ).length;

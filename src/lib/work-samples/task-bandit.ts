@@ -97,7 +97,7 @@ function buildReasonLabel(posteriorVariance: number, policy: WorkSampleRecPolicy
 }
 
 export function rankNextExplorationTasks<
-  T extends Pick<ExplorationTask, "id" | "active" | "domainCode">
+  T extends Pick<ExplorationTask, "id" | "active" | "domainCode"> & { format?: ExplorationTask["format"] }
 >(params: {
   policy?: WorkSampleRecPolicy;
   twoAxisProfile: TwoAxisStudentProfile;
@@ -108,7 +108,12 @@ export function rankNextExplorationTasks<
 }): RankedExplorationTask<T>[] {
   const policy = params.policy ?? resolveWorkSampleRecPolicy();
   const completed = params.completedTaskIds ?? new Set<string>();
-  const candidates = params.availableTasks.filter((t) => t.active && !completed.has(t.id));
+  const allUncompleted = params.availableTasks.filter((t) => t.active && !completed.has(t.id));
+  const quickUncompleted = allUncompleted.filter(
+    (t) => t.format === "dilemma" || t.format === "spot_flaw"
+  );
+  // Uu tien toan bo bai ngan 3-4 phut chua lam o moi nhom nghe truoc; lam het moi goi y bai deep.
+  const candidates = quickUncompleted.length > 0 ? quickUncompleted : allUncompleted;
   const n = candidates.length;
   if (n === 0) return [];
 

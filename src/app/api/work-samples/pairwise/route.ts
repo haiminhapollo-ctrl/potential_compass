@@ -2,6 +2,7 @@ import { NextResponse, after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
+import { AttemptOwnerConflictError } from "@/lib/data/repository";
 import { getDomain } from "@/lib/domains";
 import { recomputeAndSaveProfile } from "@/lib/profile-service";
 import { normalizeStudentCodeServer } from "@/lib/work-samples/debrief-service";
@@ -71,6 +72,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true }, { status: 200 });
   } catch (err) {
+    if (err instanceof AttemptOwnerConflictError) {
+      return NextResponse.json({ ok: false, error: "conflict" }, { status: 409 });
+    }
     console.error("[api/work-samples/pairwise] failed:", err);
     return NextResponse.json({ ok: false, error: "server_error" }, { status: 500 });
   }

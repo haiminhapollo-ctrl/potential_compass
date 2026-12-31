@@ -156,3 +156,117 @@ def test_behavioral_clustering_dense_and_bootstrap_ari() -> None:
     assert len(res.bootstrap_ari) == 20
     assert -1.0 <= res.ari_median <= 1.0
     assert -1.0 <= res.gmm_vs_lca_ari <= 1.0
+
+
+def test_load_from_csv_dir_handles_week_and_v3_columns(tmp_path) -> None:
+    from ds_pipeline.io_utils import load_from_csv_dir
+
+    pd.DataFrame(
+        [
+            {"task_id": "t_deep", "version": 1, "format": "deep", "domain": "KHOA_HOC_KHAM_PHA", "n_steps": 4},
+            {"task_id": "t_quick", "version": 1, "format": "dilemma", "domain": "KHOA_HOC_KHAM_PHA", "n_steps": 1},
+        ]
+    ).to_csv(tmp_path / "exploration_tasks.csv", index=False)
+
+    pd.DataFrame(
+        [
+            {
+                "attempt": "a1",
+                "student": "s1",
+                "task_id": "t_deep",
+                "task_version": 1,
+                "format": "deep",
+                "domain": "KHOA_HOC_KHAM_PHA",
+                "status": "completed",
+                "total_active_sec": 180,
+                "step_durations_ms": "[40000,45000,45000,50000]",
+                "hint_clicks_per_step": "[0,1,0,0]",
+                "hint_time_to_click_ms": "[null,20000,null,null]",
+                "low_confidence": 0,
+                "is_low_confidence": 1,
+                "soft_disconfirmation": 0,
+            }
+        ]
+    ).to_csv(tmp_path / "task_attempts.csv", index=False)
+
+    # export-dataset.ts exports `week` (not `week_start`)
+    pd.DataFrame(
+        [
+            {"student": "s1", "week": "2026-12-21", "score_KHOA_HOC_KHAM_PHA": 55.0},
+            {"student": "s1", "week": "2026-12-28", "score_KHOA_HOC_KHAM_PHA": 68.0},
+        ]
+    ).to_csv(tmp_path / "profile_snapshots.csv", index=False)
+
+    ds = load_from_csv_dir(tmp_path)
+    assert ds.profiles.loc[0, "score_KHOA_HOC_KHAM_PHA"] == 68.0
+    assert int(ds.attempts.loc[0, "low_confidence"]) == 1
+
+
+def test_mixed_quick_and_deep_tasks_stratification() -> None:
+    tasks, attempts, profiles = _synthetic_frames(n_students=60, seed=31)
+    tasks["format"] = "deep"
+    attempts["format"] = "deep"
+    attempts["is_low_confidence"] = attempts["low_confidence"]
+
+    # Append 1-step quick tasks (dilemma & spot_flaw) without Likert reflection
+    quick_tasks = pd.DataFrame(
+        [
+            {"task_id": "q_dilemma", "version": 1, "format": "dilemma", "domain": "KHOA_HOC_KHAM_PHA", "n_steps": 1},
+            {"task_id": "q_spot", "version": 1, "format": "spot_flaw", "domain": "KY_THUAT_CONG_NGHE", "n_steps": 1},
+        ]
+    )
+    quick_attempts = pd.DataFrame(
+        [
+            {
+                "attempt": f"qa_{i}",
+                "student": f"s_{i % 60}",
+                "task_id": "q_dilemma" if i % 2 == 0 else "q_spot",
+                "task_version": 1,
+                "format": "dilemma" if i % 2 == 0 else "spot_flaw",
+                "domain": "KHOA_HOC_KHAM_PHA" if i % 2 == 0 else "KY_THUAT_CONG_NGHE",
+                "status": "completed",
+                "abandon_reason": "",
+                "total_active_sec": 35.0,
+                "step_durations_ms": [35000.0],
+                "hint_clicks_per_step": [0],
+                "hint_time_to_click_ms": [None],
+                "revision_count": 0,
+                "dropoff_step": np.nan,
+                "return_latency_sec": np.nan,
+                "offline_event_count": 0,
+                "visibility_hidden_count": 0,
+                "abandon_local_hour": np.nan,
+                "friction_tolerance": np.nan,
+                "perceived_difficulty": np.nan,
+                "would_try_again": np.nan,
+                "low_confidence": 0,
+                "is_low_confidence": 0,
+                "hint_separation": 0,
+                "soft_disconfirmation": 0,
+                "rec_policy": "thompson",
+                "rec_propensity": 0.25,
+                "n_matched": 0,
+                "n_partial": 0,
+                "n_missed": 0,
+                "created_at": "",
+            }
+            for i in range(40)
+        ]
+    )
+
+    mixed_tasks = pd.concat([tasks, quick_tasks], ignore_index=True)
+    mixed_attempts = pd.concat([attempts, quick_attempts], ignore_index=True)
+
+    surv_deep = run_survival_mnar_analysis(attempts, tasks)
+    surv_mixed = run_survival_mnar_analysis(mixed_attempts, mixed_tasks)
+    assert surv_mixed.n_total == surv_deep.n_total
+    assert surv_mixed.n_events == surv_deep.n_events
+
+    lme_deep = run_mixed_effects_calibration(attempts)
+    lme_mixed = run_mixed_effects_calibration(mixed_attempts)
+    assert lme_mixed.n_obs == lme_deep.n_obs
+
+    clust_deep = run_behavioral_clustering(attempts, profiles, tasks, k_range=(2, 5), n_bootstraps=10, seed=31)
+    clust_mixed = run_behavioral_clustering(mixed_attempts, profiles, mixed_tasks, k_range=(2, 5), n_bootstraps=10, seed=31)
+    assert len(clust_mixed.features) == len(clust_deep.features)
+

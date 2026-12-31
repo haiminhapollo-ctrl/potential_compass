@@ -49,6 +49,12 @@ export default async function WorkSampleTaskPage({
 
   const domain = getDomain(task.domainCode);
 
+  const parsedProp = sp.propensity ? Number(sp.propensity) : NaN;
+  const recPolicy =
+    sp.policy && ["thompson", "ucb", "contrasting"].includes(sp.policy) ? sp.policy : null;
+  const recPropensity =
+    Number.isFinite(parsedProp) && parsedProp > 0 && parsedProp <= 1 ? parsedProp : null;
+
   if (task.format !== "deep") {
     const completedTaskIds = userAttempts
       .filter((a) => a.status === "completed")
@@ -63,6 +69,8 @@ export default async function WorkSampleTaskPage({
         domainColorHex={domain?.colorHex ?? "#1E3A5F"}
         allTasks={allPublicTasks}
         completedTaskIds={completedTaskIds}
+        recPolicy={recPolicy}
+        recPropensity={recPropensity}
       />
     );
   }
@@ -81,12 +89,6 @@ export default async function WorkSampleTaskPage({
     rawCompleted && !(initialDebriefStatus?.ok && initialDebriefStatus.status === "unlocked")
       ? redactAttemptForLockedClient(rawCompleted)
       : rawCompleted;
-
-  const parsedProp = sp.propensity ? Number(sp.propensity) : NaN;
-  const recPolicy =
-    sp.policy && ["thompson", "ucb", "contrasting"].includes(sp.policy) ? sp.policy : null;
-  const recPropensity =
-    Number.isFinite(parsedProp) && parsedProp > 0 && parsedProp <= 1 ? parsedProp : null;
 
   return (
     <WorkSampleRunner

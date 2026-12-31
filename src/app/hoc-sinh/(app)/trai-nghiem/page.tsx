@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
@@ -117,6 +118,37 @@ export default async function WorkSamplesHubPage({
           Thử nhanh các tình huống đánh đổi 3 phút hoặc làm sâu 10–12 phút. Một lần thử chỉ là tín hiệu ban đầu — hệ thống chỉ cập nhật điểm khi có lặp lại qua nhiều định dạng.
         </p>
       </div>
+
+      <nav aria-label="Điều hướng nhanh" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <Link
+          href="/hoc-sinh/ho-so"
+          className="focus-ring flex min-h-[44px] items-center justify-between rounded border border-border-interactive bg-surface-card px-3.5 py-2 text-sm font-semibold text-ink-900 hover:bg-surface-sunken"
+        >
+          <span>Hồ sơ sở thích</span>
+          <span className="text-brand-600" aria-hidden="true">→</span>
+        </Link>
+        <Link
+          href="/hoc-sinh/tong-ket-tuan"
+          className="focus-ring flex min-h-[44px] items-center justify-between rounded border border-border-interactive bg-surface-card px-3.5 py-2 text-sm font-semibold text-ink-900 hover:bg-surface-sunken"
+        >
+          <span>Tổng kết tuần</span>
+          <span className="text-brand-600" aria-hidden="true">→</span>
+        </Link>
+        <Link
+          href="/hoc-sinh/bang-xep-hang"
+          className="focus-ring flex min-h-[44px] items-center justify-between rounded border border-border-interactive bg-surface-card px-3.5 py-2 text-sm font-semibold text-ink-900 hover:bg-surface-sunken"
+        >
+          <span>Bảng xếp hạng lớp</span>
+          <span className="text-brand-600" aria-hidden="true">→</span>
+        </Link>
+        <Link
+          href="/hoc-sinh/hoat-dong"
+          className="focus-ring flex min-h-[44px] items-center justify-between rounded border border-border-passive bg-surface-sunken px-3.5 py-2 text-sm font-medium text-ink-700 hover:bg-surface-card"
+        >
+          <span>Lịch sử hoạt động cũ (lưu trữ)</span>
+          <span className="text-ink-500" aria-hidden="true">→</span>
+        </Link>
+      </nav>
 
       {pendingPairwise && (
         <PairwiseTradeoffCard
