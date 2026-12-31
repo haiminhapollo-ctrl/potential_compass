@@ -45,7 +45,7 @@ Key design features:
 
 - **Teacher-gated debrief:** after submitting an activity, a student sees their own practice record. The reference answer (`modelAnswer`) remains hidden until a teacher opens the debrief for the class.
 - **Low-burden feedback:** students answer three one-tap questions about friction tolerance, perceived difficulty, and willingness to try again. These are stored as `frictionTolerance`, `perceivedDifficulty`, and `wouldTryAgain`.
-- **Behavioral telemetry:** the platform records six fields: `step_durations_ms`, `hint_clicks_per_step`, `hint_time_to_click_ms`, `revision_count`, `dropoff_step`, and `return_latency_sec`. `hint_time_to_click_ms` is `NULL` when a student does not request a hint at that step.
+- **Behavioral and corroboration telemetry:** the platform records nine telemetry fields—six behavioral interaction fields (`step_durations_ms`, `hint_clicks_per_step`, `hint_time_to_click_ms`, `revision_count`, `dropoff_step`, and `return_latency_sec`, where `hint_time_to_click_ms` is `NULL` when no hint is requested at that step) plus three objective abandonment-corroboration fields (`offline_event_count` from browser `offline` events, `visibility_hidden_count` from `visibilitychange` to `hidden`, and `abandon_local_hour` in `0–23` or `NULL` when completed) to cross-check self-reported drop-off reasons against network or schedule interruptions.
 - **Server-side quality checks:** automated flags identify low-confidence attempts, possible separation between task aptitude and prior knowledge, and potentially informative drop-off patterns. These flags are intended to help teachers decide when to follow up; they are not diagnoses or negative labels for students.
 
 ## Data and recommendation architecture
@@ -60,7 +60,7 @@ These are conceptually different dimensions. A strong score on one does not auto
 ```mermaid
 flowchart TD
     S["Ipsative survey responses (T1 / T2)"] --> P["Thurstonian / Luce MAP prior (mu_0, sigma_0^2) - Interest axis: 0-100"]
-    W["Work-sample attempts (task_attempts) - 6 telemetry fields + 3-item feedback"] --> QC["Telemetry and quality checks - filter low_confidence, protect hint_separation, model MNAR drop-off"]
+    W["Work-sample attempts (task_attempts) - 9 telemetry fields (6 behavioral + 3 corroboration) + 3-item feedback"] --> QC["Telemetry and quality checks - filter low_confidence, protect hint_separation, model MNAR drop-off"]
     P --> B["Conjugate Bayesian posterior update (mu_post, sigma_post^2, 90% CI)"]
     QC --> B
     B --> M["Teacher-facing 2x2 Reality Check view - Interest x Work-sample fit"]
@@ -98,18 +98,18 @@ For students considering Data Science, the project illustrates how statistics, m
 
 ## Data Science validation
 
-The Python validation suite in [`ds_pipeline/`](./ds_pipeline/) benchmarks the modelling pipeline using **synthetic data** generated in `sim-pilot/data/`. The synthetic records pass through the application's intended data and scoring logic. This allows the team to test algorithm behavior under controlled scenarios before relying on results from a larger real-world pilot.
+The Python validation suite in [`ds_pipeline/`](./ds_pipeline/) separates **synthetic estimator sanity checks** (`monte_carlo.py` and the MNAR bias test in `survival_mnar.py`) from **label-free diagnostics runnable on real pseudonymized pilot exports** (`survival_mnar.py`, `psychometrics_irt.py`, and `behavioral_clustering.py`, none of which require a ground-truth career-outcome label `y`). The table below benchmarks the pipeline on synthetic pilot data generated in `sim-pilot/data/` before relying on a larger real-world pilot.
 
-**Important limitation:** the figures below are simulation results, not outcomes observed from real students. They show how the implementation performs under the assumptions built into the simulator. They do not establish real-world predictive validity, fairness across student groups, or improved educational outcomes.
+**Important limitation:** the figures below are simulation results, not outcomes observed from real students. They verify algorithm behavior under the simulator's assumptions and do not establish real-world predictive validity, fairness across student groups, or improved educational outcomes.
 
-| Module | Method and test setup | Result on simulated data |
+| Module | Method and safeguards | Result on simulated data |
 |---|---|---|
-| Monte Carlo and Bandit (`monte_carlo.py`) | Compared five policies across 600 simulated students and four scenarios: `low_confidence`, `hint_separation`, `ultra_sparse`, and `mnar_dropoff`. | `bayesian_thompson` achieved an RMSE of **0.761**, compared with 0.914 for `survey_only` and 0.907 for `naive_heuristic`. Top-1 accuracy increased from **38.7% to 50.8%**; Top-3 accuracy increased from **72.5% to 81.0%**. |
-| Survival and MNAR (`survival_mnar.py`) | Kaplan–Meier and Cox proportional-hazards analysis (`ties='efron'`) of drop-off at steps 1–4; compared approaches to missing MNAR data. | `informative_mnar_bayes` reduced mean absolute bias from 0.506 under `complete_case_deletion` to **0.019** in the simulation. |
-| Psychometrics / IRT (`psychometrics_irt.py`) | Hierarchical linear mixed-effects model (`MixedLM`) to separate task-level difficulty from individual scoring variation. | Estimated **ICC = 0.162**; correlation between simulated task-friction scores and the simulated ground truth was **r = 0.678**. |
-| Behavioral clustering (`behavioral_clustering.py`) | Gaussian Mixture Models selected by BIC on a dense four-dimensional feature vector; compared with Bernoulli EM latent-class analysis and assessed stability with 200 bootstrap samples using ARI. | Selected **K = 5** (`BIC = 538.86`); GMM–LCA agreement was **ARI = 0.403**; median bootstrap ARI was **0.448**. |
+| Monte Carlo and Bandit (`monte_carlo.py`) | Synthetic sanity check comparing five policies across 600 simulated students and four scenarios: `low_confidence`, `hint_separation`, `ultra_sparse`, and `mnar_dropoff`. | `bayesian_thompson` achieved an RMSE of **0.761**, vs. 0.914 (`survey_only`) and 0.907 (`naive_heuristic`). Top-1 accuracy rose from **38.7% to 50.8%**; Top-3 from **72.5% to 81.0%**. |
+| Survival and MNAR (`survival_mnar.py`) | Label-free Kaplan–Meier across steps 1–4 under two censoring sensitivity bounds (`declared_intentional` lower drop bound vs. `all_cause_step2plus_uncorroborated` upper drop bound), objective telemetry corroboration audit (`offline_event_count`, `visibility_hidden_count`, `abandon_local_hour`), and Cox PH (`ties='efron'`) guarded by `MIN_COX_EVENTS = 20` (EPV ≥ 10 for 2 covariates; falls back to KM when `n_events < 20`), plus a synthetic MNAR bias check. | On `n = 251` attempts (`39` events on both bounds): KM step-4 survival = **0.840**, `mean_step_sec` HR = `0.326`, `hint_rate` HR = `1.884`. Synthetic MNAR check: `informative_mnar_bayes` reduced mean absolute bias from `0.506` (`complete_case_deletion`) to **0.019**. |
+| Psychometrics / IRT (`psychometrics_irt.py`) | Label-free hierarchical linear mixed-effects model (`MixedLM`) separating task-level friction from student-level variance (`n_obs = 202`, `n_students = 101`, `n_tasks = 7`). | Estimated **ICC = 0.293**; correlation between estimated task-friction effects and simulated ground-truth friction was **r = 0.866**. |
+| Behavioral clustering (`behavioral_clustering.py`) | Label-free GMM selected by BIC on a dense 4D feature vector with an automatic small-sample anti-overfitting guard (`N < 150` → `covariance_type="diag"`, `K ∈ {2, 3}` instead of `full`, `K ∈ 2..7`); compared with Bernoulli EM LCA and 200 bootstrap resamples (ARI). | On `n = 107` students (small-sample guard active): selected **K\* = 3** (`BIC = 576.63`, `diag`); bootstrap stability (`B = 200`) **Mean ARI = 0.766**, **Median ARI = 0.824** (95% CI `[0.422, 1.000]`); GMM–LCA agreement **ARI = 0.002**. |
 
-The clustering results are exploratory. In particular, selecting five components in a synthetic benchmark does not demonstrate that five stable or naturally distinct student types exist in a real population.
+The clustering results are exploratory. High bootstrap stability under the small-sample diagonal GMM guard on synthetic data does not establish that three fixed student types exist in a real population, and the near-zero GMM–LCA concordance (`ARI = 0.002`) underscores sensitivity to continuous versus binarized feature representations.
 
 The full report includes methodology, interpretation, and four SVG figures: [`docs/reports/nus_data_science_validation.md`](./docs/reports/nus_data_science_validation.md).
 
@@ -202,7 +202,7 @@ A production deployment uses Supabase for persistent storage and Vercel for host
 
 3. **Configure Vercel environment variables.** Required variables are `DATA_BACKEND=supabase`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SESSION_SECRET`, and `CRON_SECRET`.
 4. **Configure the work-sample rollout if needed.** `NEXT_PUBLIC_ENABLE_WORK_SAMPLES=true` enables the component. `NEXT_PUBLIC_WS_REC_POLICY` accepts `thompson`, `ucb`, or `contrasting`. Setting the feature flag to `false` disables work samples; `contrasting` is the available alternative recommendation policy for rollback.
-5. **Verify CI and the deployment.** Both jobs in `.github/workflows/ci.yml` should pass: `check` (typecheck, lint, logic checks, and build) and `python-ds` (pytest). Then test a student account online and offline, confirm that all six telemetry fields and quality-control flags are handled as expected, inspect the teacher-facing two-axis view, and run `npm run check:data`.
+5. **Verify CI and the deployment.** Both jobs in `.github/workflows/ci.yml` should pass: `check` (typecheck, lint, logic checks, and build) and `python-ds` (pytest). Then test a student account online and offline, confirm that all nine telemetry fields (six behavioral + three corroboration) and quality-control flags are handled as expected, inspect the teacher-facing two-axis view, and run `npm run check:data`.
 
 Variables prefixed with `NEXT_PUBLIC_` are exposed to the browser and should contain only values intended to be public. On Vercel, do not mark these public variables as Sensitive (`vercel env add <NAME> production --no-sensitive`). Keep service-role keys and other secrets server-side.
 
@@ -231,7 +231,7 @@ docs/                     Data documentation, governance, validation report, and
 
 ## Current status and known limitations
 
-- **Work Samples v2.0:** seven activities, six micro-widgets, six telemetry fields, the two-axis model, and bandit-based recommendations are implemented. Before a production release, verify that the required Supabase migrations have been applied to the target project.
+- **Work Samples v2.0:** seven activities, six micro-widgets, nine telemetry fields (six behavioral + three objective abandonment-corroboration), the two-axis model, and bandit-based recommendations are implemented. Before a production release, verify that the required Supabase migrations have been applied to the target project.
 - **O*NET Interest Profiler comparison:** the O*NET Mini-IP comparison has been paused since 18 October 2026 because the 30-item Vietnamese translation is not complete. The mapping from the platform's eight groups to RIASEC has been reviewed by a subject-matter expert, but the feature remains disabled. This product includes content from the O*NET Interest Profiler (Mini-IP) by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA), used under the [O*NET Tools Developer License](https://www.onetcenter.org/license_toolsdev.html).
 - **Learning resources:** some recorded-video links and local admissions information still require teacher or project-team review before wider use with students.
 - **Evidence boundary:** the reported model benchmarks are based on synthetic data. Real-world pilot evaluation is still needed to assess measurement quality, subgroup performance, recommendation effects, and educational usefulness.
