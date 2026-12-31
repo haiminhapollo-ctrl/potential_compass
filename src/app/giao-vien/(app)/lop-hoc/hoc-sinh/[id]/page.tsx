@@ -20,6 +20,12 @@ import {
   computeTwoAxisProfile,
   DIAGNOSTIC_TAG_LABELS,
 } from "@/lib/work-samples/bayesian-profile";
+import { evaluateDomainEvidence } from "@/lib/work-samples/attitude-engine";
+import {
+  loadActiveExplorationTasks,
+  loadUserPairwiseComparisons,
+  loadUserTaskAttempts,
+} from "@/lib/work-samples/loader";
 import { submitTeacherReviewAction } from "./actions";
 
 const STAR_TOTAL = 5;
@@ -71,7 +77,20 @@ export default async function TeacherStudentDetailPage({
   const classGroup = classes.find((c) => c.id === student.classId);
   if (!classGroup) notFound(); // khong thuoc truong nay -> coi nhu khong ton tai
 
-  const [profile, logs, activities, attempts, questions, saved, snapshots, labels, quizAttempts, explorationTasks, taskAttempts] = await Promise.all([
+  const [
+    profile,
+    logs,
+    activities,
+    attempts,
+    questions,
+    saved,
+    snapshots,
+    labels,
+    quizAttempts,
+    explorationTasks,
+    taskAttempts,
+    pairwiseComparisons,
+  ] = await Promise.all([
     repo.getProfile(student.id),
     repo.listActivityLogsByStudent(student.id),
     repo.listActivities(),
@@ -81,9 +100,15 @@ export default async function TeacherStudentDetailPage({
     repo.listSnapshots(student.id),
     repo.listOutcomeLabels([student.id]),
     repo.listQuizAttempts([student.id]),
-    repo.listExplorationTasks(),
-    repo.listTaskAttemptsByUser(student.id),
+    loadActiveExplorationTasks(),
+    loadUserTaskAttempts(student.id),
+    loadUserPairwiseComparisons(student.id),
   ]);
+  const evidenceLedger = evaluateDomainEvidence({
+    tasks: explorationTasks,
+    attempts: taskAttempts,
+    pairwiseComparisons,
+  });
   const responses = attempts.at(-1)?.responses ?? [];
   const twoAxis = computeTwoAxisProfile({
     questions,
@@ -181,6 +206,44 @@ export default async function TeacherStudentDetailPage({
           </p>
         </Card>
       )}
+
+      <Card>
+        <CardTitle>Bằng chứng thái độ nghề (Hành vi thực tế &amp; So sánh cặp)</CardTitle>
+        <p className="mt-1 text-xs font-medium text-ink-500">
+          Tổng hợp {taskAttempts.filter((a) => a.status !== "in_progress").length} lượt trải nghiệm và{" "}
+          {pairwiseComparisons.length} lượt so sánh cặp. Điểm 0–100 chỉ thay đổi khi ≥ 2 nguồn khác nhau đồng thuận cùng chiều.
+        </p>
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {DOMAINS.map((d) => {
+            const ev = evidenceLedger[d.code];
+            const sourcesNote =
+              ev.positiveSources.length > 0 || ev.negativeSources.length > 0
+                ? `+${ev.positiveSources.join(", ") || "0"} / -${ev.negativeSources.join(", ") || "0"}`
+                : "chưa có phiếu";
+            return (
+              <div
+                key={d.code}
+                className="flex items-start justify-between gap-2 rounded border border-border-passive bg-surface-page p-2.5 text-sm"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-ink-900">
+                    {d.icon} {d.name}
+                  </p>
+                  <p className="nums text-xs text-ink-500">
+                    {ev.attemptCount} bài · {sourcesNote}
+                    {ev.pairwiseWins + ev.pairwiseLosses > 0
+                      ? ` · cặp ${ev.pairwiseWins}T/${ev.pairwiseLosses}B`
+                      : ""}
+                  </p>
+                </div>
+                <span className="shrink-0 rounded border border-border-passive bg-white px-2 py-0.5 text-xs font-semibold text-ink-700">
+                  {ev.label}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
 
       {profile?.lastInsight && (
         <Card>

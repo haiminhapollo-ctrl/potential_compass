@@ -40,7 +40,9 @@ import type {
   CalibrationOutcome,
   ExplorationTask,
   NewTaskAttempt,
+  PairwiseComparison,
   TaskAttempt,
+  TaskInteractionEvent,
 } from "../../work-samples/types";
 import type { WorkSampleDebriefGate } from "../../work-samples/contracts";
 import {
@@ -219,6 +221,14 @@ export class LocalJsonRepository implements Repository {
     const taskAttempts = await readCollection<TaskAttempt>("task_attempts", []);
     if (taskAttempts.some((a) => a.userId === id)) {
       await writeCollection("task_attempts", taskAttempts.filter((a) => a.userId !== id));
+    }
+    const interactionEvents = await readCollection<TaskInteractionEvent>("task_interaction_events", []);
+    if (interactionEvents.some((e) => e.userId === id)) {
+      await writeCollection("task_interaction_events", interactionEvents.filter((e) => e.userId !== id));
+    }
+    const pairwise = await readCollection<PairwiseComparison>("pairwise_comparisons", []);
+    if (pairwise.some((c) => c.userId === id)) {
+      await writeCollection("pairwise_comparisons", pairwise.filter((c) => c.userId !== id));
     }
   }
 
@@ -683,6 +693,56 @@ export class LocalJsonRepository implements Repository {
     await writeCollection("work_sample_debrief_gates", gates);
     return record;
   }
+
+  // ---------- Nhat ky su kien chi tiet & So sanh cap dinh ky ----------
+  async saveTaskInteractionEvents(events: TaskInteractionEvent[]): Promise<void> {
+    if (events.length === 0) return;
+    const stored = await readCollection<TaskInteractionEvent>("task_interaction_events", []);
+    const existingIds = new Set(stored.map((e) => e.eventId));
+    const now = new Date().toISOString();
+    for (const ev of events) {
+      if (existingIds.has(ev.eventId)) continue;
+      stored.push({ ...ev, syncedAt: ev.syncedAt ?? now });
+      existingIds.add(ev.eventId);
+    }
+    await writeCollection("task_interaction_events", stored);
+  }
+
+  async listTaskInteractionEventsByAttempt(attemptId: string): Promise<TaskInteractionEvent[]> {
+    const stored = await readCollection<TaskInteractionEvent>("task_interaction_events", []);
+    return stored
+      .filter((e) => e.attemptId === attemptId)
+      .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
+  }
+
+  async savePairwiseComparison(comparison: PairwiseComparison): Promise<PairwiseComparison> {
+    const stored = await readCollection<PairwiseComparison>("pairwise_comparisons", []);
+    const existing = stored.find((c) => c.comparisonId === comparison.comparisonId);
+    if (existing) {
+      if (existing.userId !== comparison.userId) {
+        throw new AttemptOwnerConflictError(comparison.comparisonId);
+      }
+      return existing;
+    }
+    stored.push(comparison);
+    await writeCollection("pairwise_comparisons", stored);
+    return comparison;
+  }
+
+  async listPairwiseComparisonsByUser(userId: string): Promise<PairwiseComparison[]> {
+    const stored = await readCollection<PairwiseComparison>("pairwise_comparisons", []);
+    return stored
+      .filter((c) => c.userId === userId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async listPairwiseComparisonsByUsers(userIds: string[]): Promise<PairwiseComparison[]> {
+    const ids = new Set(userIds);
+    const stored = await readCollection<PairwiseComparison>("pairwise_comparisons", []);
+    return stored
+      .filter((c) => ids.has(c.userId))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
 }
 
 const STUDENT_DATA_COLLECTIONS = [
@@ -768,6 +828,7 @@ function withSnapshotDefaults(s: ProfileSnapshot): ProfileSnapshot {
   };
 }
 function withTaskAttemptDefaults(a: TaskAttempt): TaskAttempt {
+  const lowConf = Boolean(a.lowConfidence || a.isLowConfidence);
   return {
     ...a,
     stepDurationsMs: Array.isArray(a.stepDurationsMs) ? a.stepDurationsMs : [],
@@ -779,10 +840,16 @@ function withTaskAttemptDefaults(a: TaskAttempt): TaskAttempt {
     offlineEventCount: typeof a.offlineEventCount === "number" ? a.offlineEventCount : 0,
     visibilityHiddenCount: typeof a.visibilityHiddenCount === "number" ? a.visibilityHiddenCount : 0,
     abandonLocalHour: typeof a.abandonLocalHour === "number" ? a.abandonLocalHour : null,
-    lowConfidence: Boolean(a.lowConfidence),
+    lowConfidence: lowConf,
     hintSeparation: Boolean(a.hintSeparation),
     softDisconfirmation: Boolean(a.softDisconfirmation),
     recPolicy: a.recPolicy ?? null,
     recPropensity: typeof a.recPropensity === "number" ? a.recPropensity : null,
+    nextStepChoice: a.nextStepChoice ?? null,
+    exitReason: a.exitReason ?? null,
+    frictionPolarChoice: a.frictionPolarChoice ?? null,
+    isLowConfidence: lowConf,
+    openedExtraExample: Boolean(a.openedExtraExample),
+    consequenceDwellSec: typeof a.consequenceDwellSec === "number" ? a.consequenceDwellSec : 0,
   };
 }

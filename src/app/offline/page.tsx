@@ -19,8 +19,8 @@ export default function OfflinePage() {
           được lưu tạm trên máy và sẽ gửi đi khi có mạng lại.
         </p>
         <div className="pt-1">
-          <LinkButton href="/hoc-sinh/hoat-dong" variant="secondary" className="w-full">
-            Thử quay lại trang học sinh
+          <LinkButton href="/hoc-sinh/trai-nghiem" variant="secondary" className="w-full">
+            Thử quay lại trang trải nghiệm nghề
           </LinkButton>
         </div>
       </div>

@@ -58,9 +58,13 @@ def extract_dense_behavioral_features(
     profiles: pd.DataFrame,
     tasks: pd.DataFrame,
 ) -> pd.DataFrame:
-    """Build the 4D dense domain-agnostic feature vector per student (zero domain imputation)."""
+    """Build the 4D dense domain-agnostic feature vector per student (deep multi-step tasks, zero domain imputation)."""
     step_map = {
         (r["task_id"], int(r["version"])): int(r["n_steps"])
+        for _, r in tasks.iterrows()
+    }
+    format_map = {
+        (r["task_id"], int(r["version"])): str(r.get("format", "deep") or "deep")
         for _, r in tasks.iterrows()
     }
     score_lookup: dict[tuple[str, str], float] = {}
@@ -73,7 +77,17 @@ def extract_dense_behavioral_features(
                     score_lookup[(sid, dom)] = float(pr[col])
 
     df = attempts.copy()
-    df = df[(df["status"] != "in_progress") & (df["low_confidence"] == 0)].copy()
+    is_lc = df["low_confidence"].fillna(0).astype(int) == 1
+    if "is_low_confidence" in df.columns:
+        is_lc = is_lc | (df["is_low_confidence"].fillna(0).astype(int) == 1)
+    is_deep = df.apply(
+        lambda r: (
+            str(r.get("format") or format_map.get((r["task_id"], int(r["task_version"])), "deep")) == "deep"
+            and step_map.get((r["task_id"], int(r["task_version"])), 4) > 1
+        ),
+        axis=1,
+    )
+    df = df[(df["status"] != "in_progress") & (~is_lc) & is_deep].copy()
 
     rows: list[dict[str, Any]] = []
     for sid, grp in df.groupby("student"):

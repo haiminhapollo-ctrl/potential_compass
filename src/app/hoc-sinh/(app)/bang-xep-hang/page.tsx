@@ -63,8 +63,8 @@ export default async function StudentLeaderboardPage() {
         Bảng xếp hạng chỉ ghi nhận số hoạt động đã thử để động viên nhau duy trì đều đặn, không đánh giá điểm số hay năng lực.
       </p>
 
-      <LinkButton href="/hoc-sinh/hoat-dong" className="w-full">
-        Làm hoạt động hôm nay
+      <LinkButton href="/hoc-sinh/trai-nghiem" className="w-full">
+        Khám phá trải nghiệm nghề
       </LinkButton>
     </div>
   );

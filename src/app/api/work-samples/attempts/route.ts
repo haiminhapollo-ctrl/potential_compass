@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/auth/session";
 import { AttemptOwnerConflictError } from "@/lib/data/repository";
 import { getRepository } from "@/lib/data";
+import { recomputeAndSaveProfile } from "@/lib/profile-service";
 import {
   workSampleAttemptPayloadSchema,
   type WorkSampleSubmitResponse,
@@ -96,22 +97,53 @@ export async function POST(request: Request) {
       saved = await repo.saveTaskAttempt(graded.attempt);
     }
 
-    // Kiem tra trang thai cong doi chieu cua lop (tu tra student.classId tu DB)
+    // Luu nhat ky su kien chi tiet (gan userId tu phien server)
+    if (parsed.data.interactionEvents && parsed.data.interactionEvents.length > 0 && saved) {
+      const stamped = parsed.data.interactionEvents
+        .filter((e) => e.attemptId === saved!.attemptId)
+        .map((e) => ({ ...e, userId: student.id }));
+      if (stamped.length > 0) {
+        await repo.saveTaskInteractionEvents(stamped).catch((err) => {
+          console.warn("[api/work-samples/attempts] saveTaskInteractionEvents failed:", err);
+        });
+      }
+    }
+
+    if (!alreadySubmitted) {
+      after(async () => {
+        try {
+          await recomputeAndSaveProfile(student.id, "event", undefined, undefined, {
+            deferInsight: true,
+          });
+        } catch (err) {
+          console.warn("[api/work-samples/attempts] recomputeAndSaveProfile failed:", err);
+        }
+      });
+    }
+
+    // Kiem tra trang thai cong doi chieu cua lop (chi voi bai `deep`)
     let gate = null;
-    try {
-      gate = await repo.getDebriefGate(student.classId, task.id);
-    } catch {
-      gate = null; // fail-closed
+    if (task.format === "deep") {
+      try {
+        gate = await repo.getDebriefGate(student.classId, task.id);
+      } catch {
+        gate = null; // fail-closed
+      }
     }
 
     const debriefGateUnlocked = Boolean(gate?.isUnlocked && gate.unlockedAt);
     const debrief =
-      debriefGateUnlocked && saved && saved.status === "completed" && gate?.unlockedAt
+      task.format === "deep" &&
+      debriefGateUnlocked &&
+      saved &&
+      saved.status === "completed" &&
+      gate?.unlockedAt
         ? buildDebriefComparisonPayload(task, saved, student.studentCode, gate.unlockedAt)
         : null;
 
     revalidatePath("/hoc-sinh/trai-nghiem");
     revalidatePath(`/hoc-sinh/trai-nghiem/${encodeURIComponent(task.id)}`);
+    revalidatePath("/hoc-sinh/ho-so");
 
     return NextResponse.json<WorkSampleSubmitResponse>(
       {

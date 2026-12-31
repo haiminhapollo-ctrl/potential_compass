@@ -386,14 +386,17 @@ export function evaluateScoringSignals(
   }
 
   // 1) Speed-click filter (ap dung cho luot hoan thanh de khong lam lech ho so)
+  // Bai ngan 3-4 phut (dilemma / spot_flaw, 1 buoc) dung nguong 10s thay vi 60s cua bai deep.
+  const isQuickTask = task.format === "dilemma" || task.format === "spot_flaw";
+  const minTotalSec = isQuickTask ? 10 : SPEED_CLICK_MIN_TOTAL_SEC;
   if (attempt.status === "completed") {
-    if (attempt.totalActiveSec < SPEED_CLICK_MIN_TOTAL_SEC) {
+    if (attempt.totalActiveSec < minTotalSec) {
       speedClickReasons.push(
-        `totalActiveSec (${attempt.totalActiveSec}s) < ${SPEED_CLICK_MIN_TOTAL_SEC}s`
+        `totalActiveSec (${attempt.totalActiveSec}s) < ${minTotalSec}s`
       );
     }
     const allStepCount = task.steps.length;
-    if (allStepCount > 0) {
+    if (!isQuickTask && allStepCount > 0) {
       const fastSteps = task.steps.filter(
         (step) => (attempt.timeSpentPerStepSec[step.id] ?? 0) < SPEED_CLICK_MIN_STEP_SEC
       ).length;
@@ -421,18 +424,25 @@ export function evaluateScoringSignals(
   const hintSignal = qualifiesForHintSeparation ? "potential_needs_foundation" : "none";
   const hintSignalLabel = qualifiesForHintSeparation ? HINT_POTENTIAL_LABEL : null;
 
-  // 3) Abandonment weighting
+  // 3) Abandonment weighting (ho tro ca 4 ma ly do moi lan ma cu)
   let abandonmentSignal: ScoringSignalsResult["abandonmentSignal"] = "none";
   if (attempt.status === "abandoned") {
     const abandonedStep = task.steps.find((s) => s.id === attempt.abandonedAtStepId);
     const stepOrder = abandonedStep?.order ?? 1;
-    const isObjectiveReason =
-      attempt.abandonReason === "interrupted_or_no_time" ||
-      attempt.abandonReason === "technical_or_network_issue";
+    const reason = attempt.exitReason ?? attempt.abandonReason;
+    const isObjectiveOrTaskIssue =
+      reason === "interrupted_or_no_time" ||
+      reason === "technical_or_network_issue" ||
+      reason === "tired_or_busy" ||
+      reason === "prompt_too_long_or_unclear" ||
+      reason === "did_not_understand_prompt" ||
+      reason === "abandoned_unexpected";
 
-    if (stepOrder <= 1 || isObjectiveReason) {
+    if (reason === "mismatch_work_style") {
+      abandonmentSignal = "soft_disconfirmation";
+    } else if (stepOrder <= 1 || isObjectiveOrTaskIssue) {
       abandonmentSignal = "neutral";
-    } else if (stepOrder >= 2 && attempt.abandonReason === "lost_interest_or_too_hard") {
+    } else if (stepOrder >= 2 && reason === "lost_interest_or_too_hard") {
       abandonmentSignal = "soft_disconfirmation";
     } else {
       abandonmentSignal = "neutral";
@@ -493,14 +503,41 @@ export function validateExplorationTask(task: ExplorationTask): string[] {
       );
     }
   }
+  if (task.format !== "dilemma" && task.format !== "spot_flaw" && task.format !== "deep") {
+    errors.push(`task ${task.id}: format "${String(task.format)}" phải là dilemma, spot_flaw hoặc deep`);
+  }
+  if (
+    !task.frictionPolarChoices ||
+    !task.frictionPolarChoices.positiveLabel?.trim() ||
+    !task.frictionPolarChoices.negativeLabel?.trim()
+  ) {
+    errors.push(`task ${task.id}: bắt buộc phải khai báo frictionPolarChoices (positiveLabel & negativeLabel)`);
+  }
   if (
     task.domainCode === "SUC_KHOE_CONG_DONG" &&
     (!task.safetyDisclaimer || task.safetyDisclaimer.trim().length === 0)
   ) {
     errors.push(`task ${task.id}: nhóm Y tế bắt buộc phải có safetyDisclaimer`);
   }
-  if (task.steps.length < 3 || task.steps.length > 4) {
-    errors.push(`task ${task.id}: số bước nên nằm trong 3-4 (thực tế: ${task.steps.length})`);
+  if (task.format === "deep") {
+    if (task.steps.length < 3 || task.steps.length > 4) {
+      errors.push(`task ${task.id}: bài deep nên có 3-4 bước (thực tế: ${task.steps.length})`);
+    }
+  } else {
+    if (task.steps.length < 1 || task.steps.length > 2) {
+      errors.push(`task ${task.id}: bài ngắn ${task.format} nên có 1-2 bước (thực tế: ${task.steps.length})`);
+    }
+    const firstStep = task.steps[0];
+    if (!firstStep || firstStep.inputType !== "single_choice" || !firstStep.options || firstStep.options.length < 2) {
+      errors.push(`task ${task.id}: bài ngắn ${task.format} phải có bước 1 dạng single_choice (>=2 lựa chọn)`);
+    } else {
+      for (const opt of firstStep.options) {
+        const fb = task.optionFeedback?.[opt.id];
+        if (!fb || !fb.headline.trim() || !fb.consequence.trim() || !fb.tradeOff.trim()) {
+          errors.push(`task ${task.id}: thiếu optionFeedback đầy đủ cho phương án "${opt.id}"`);
+        }
+      }
+    }
   }
 
   const dataBlockIds = new Set(task.dataBlocks.map((b) => b.id).filter(Boolean));

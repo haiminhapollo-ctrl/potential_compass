@@ -98,7 +98,14 @@ import {
   expectedInfoGainBits,
   rankNextExplorationTasks,
 } from "../src/lib/work-samples/task-bandit";
-import { taskAttemptSchema, type ExplorationTask, type TaskAttempt, type TaskStep } from "../src/lib/work-samples/types";
+import {
+  buildTaskQualityAlerts,
+  computeAttemptVote,
+  evaluateDomainEvidence,
+  resolveNextStepTarget,
+  selectPendingPairwisePrompt,
+} from "../src/lib/work-samples/attitude-engine";
+import { taskAttemptSchema, type ExplorationTask, type PairwiseComparison, type TaskAttempt, type TaskStep } from "../src/lib/work-samples/types";
 
 /** Bo cau mot em lop 9 HK1 thay (cau neo + goi G9_HK1, bo cau da thay) - cac kiem thu cham diem dung bo nay. */
 const TERM = "G9_HK1" as const;
@@ -249,75 +256,68 @@ const logsOf = (activityId: string, rating: 1 | 2 | 3 | 4 | 5, n: number) =>
   }));
   assert(scoreOf(computePotentialProfile(CONTENT, "hs-test", best, []), "SUC_KHOE_CONG_DONG") >= 99, "dat diem khao sat toi da nhom Suc khoe => ~100");
 }
-// 7) Hoat dong: 5 sao tang, 1 sao giam, nhom khac khong doi
+// 7) activity_logs cu (archive) KHONG con dich diem 0-100; CHI evidenceLedger (TaskAttempt + Pairwise) dich diem
 {
   const before = computePotentialProfile(CONTENT, "hs-test", ALL_A, []);
-  const high = computePotentialProfile(CONTENT, "hs-test", ALL_A, logsOf("act_sk_01", 5, 6));
-  const low = computePotentialProfile(CONTENT, "hs-test", ALL_A, logsOf("act_sk_01", 1, 6));
-  assert(valueOf(high, "SUC_KHOE_CONG_DONG") > valueOf(before, "SUC_KHOE_CONG_DONG"), "6 lan 5 sao nhom Suc khoe => diem tang");
-  assert(valueOf(low, "SUC_KHOE_CONG_DONG") < valueOf(before, "SUC_KHOE_CONG_DONG"), "6 lan 1 sao => diem giam");
+  const withLegacyLogs = computePotentialProfile(CONTENT, "hs-test", ALL_A, logsOf("act_sk_01", 5, 6));
+  assert(
+    DOMAINS.every((d) => valueOf(before, d.code) === valueOf(withLegacyLogs, d.code)),
+    "activity_logs cu (archive) KHONG lam thay doi diem 0-100"
+  );
+  const mkLedger = (netWeight: number) =>
+    Object.fromEntries(
+      DOMAINS.map((d) => [
+        d.code,
+        {
+          domainCode: d.code,
+          status:
+            d.code === "SUC_KHOE_CONG_DONG" && netWeight > 0
+              ? "confirmed_positive"
+              : d.code === "SUC_KHOE_CONG_DONG" && netWeight < 0
+                ? "confirmed_negative"
+                : "none",
+          netWeight: d.code === "SUC_KHOE_CONG_DONG" ? netWeight : 0,
+          label: "test",
+          positiveSources: 0,
+          negativeSources: 0,
+          hasDeepConfirmation: false,
+          hasPairwiseConfirmation: false,
+          totalAttempts: 0,
+          distinctDays: 0,
+          distinctFormats: 0,
+        },
+      ])
+    ) as unknown as Parameters<typeof computePotentialProfile>[6];
+
+  const high = computePotentialProfile(CONTENT, "hs-test", ALL_A, [], undefined, {}, mkLedger(2));
+  const low = computePotentialProfile(CONTENT, "hs-test", ALL_A, [], undefined, {}, mkLedger(-2));
+  assert(valueOf(high, "SUC_KHOE_CONG_DONG") > valueOf(before, "SUC_KHOE_CONG_DONG"), "evidenceLedger duong nhom Suc khoe => diem tang");
+  assert(valueOf(low, "SUC_KHOE_CONG_DONG") < valueOf(before, "SUC_KHOE_CONG_DONG"), "evidenceLedger am nhom Suc khoe => diem giam");
   assert(
     DOMAINS.filter((d) => d.code !== "SUC_KHOE_CONG_DONG").every((d) => scoreOf(before, d.code) === scoreOf(high, d.code)),
-    "hoat dong nhom Suc khoe KHONG doi diem cac nhom khac"
+    "evidenceLedger nhom Suc khoe KHONG doi diem cac nhom khac"
   );
-}
-// 8) CO (shrinkage, loi 7): bao nhieu lan 5 sao cung khong vuot SHIFT_MAX, cang nhieu bang chung cang tang
-{
-  const shift = (n: number) =>
-    computePotentialProfile(CONTENT, "hs-test", ALL_A, logsOf("act_sk_01", 5, n)).components.find((c) => c.domain === "SUC_KHOE_CONG_DONG")!.activityShift;
-  const s1 = shift(1), s4 = shift(4), s30 = shift(30);
-  console.log(`   -> diem cong khi 5 sao lien tiep: 1 lan +${s1.toFixed(1)}, 4 lan +${s4.toFixed(1)}, 30 lan +${s30.toFixed(1)} (tran ${SHIFT_MAX})`);
-  assert(s1 > 0 && s4 > s1 && s30 > s4 && s30 < SHIFT_MAX, `diem cong tang dan theo bang chung nhung luon < ${SHIFT_MAX}`);
-}
-// 9) CAN GIUA THEO HOC SINH (loi 7): em cham deu 5 sao moi nhom => khong nhom nao duoc day; em cham 5 sao 1 nhom, 2 sao nhom khac => nhom do noi len
-{
-  const domainsActs = ["act_kh_01", "act_kt_01", "act_nl_01", "act_kd_01", "act_sk_01", "act_nt_01", "act_xh_01", "act_tc_01"];
-  const allFive = computePotentialProfile(CONTENT, "hs-test", ALL_A, domainsActs.map((a) => ({ activityId: a, interestRating: 5 as const })));
-  const maxAbs = Math.max(...allFive.components.map((c) => Math.abs(c.activityShift)));
-  assert(maxAbs < 5, `em luon cham 5 sao => do lech giua cac nhom nho (max |shift| = ${maxAbs.toFixed(1)} < 5)`);
-  const picky = computePotentialProfile(
-    CONTENT,
-    "hs-test",
-    ALL_A,
-    domainsActs.map((a, i) => ({ activityId: a, interestRating: (i === 4 ? 5 : 2) as 2 | 5 }))
-  );
-  const sk = picky.components.find((c) => c.domain === "SUC_KHOE_CONG_DONG")!.activityShift;
-  const kh = picky.components.find((c) => c.domain === "KHOA_HOC_KHAM_PHA")!.activityShift;
-  assert(sk > 0 && kh < 0, "cham 5 sao 1 nhom, 2 sao cac nhom khac => nhom do duong, nhom khac am");
-}
-// 10) CAN GIUA THEO HOAT DONG: bai ai cung thich (TB 4,8) duoc 5 sao => cong it hon bai binh thuong (TB 3)
-{
-  const stats = buildRatingStats([
-    ...Array.from({ length: 30 }, () => ({ activityId: "act_sk_01", interestRating: 5 })),
-    ...Array.from({ length: 30 }, () => ({ activityId: "act_sk_02", interestRating: 3 })),
-  ]);
-  const popular = computePotentialProfile(CONTENT, "hs-test", ALL_A, logsOf("act_sk_01", 5, 1), stats);
-  const normal = computePotentialProfile(CONTENT, "hs-test", ALL_A, logsOf("act_sk_02", 5, 1), stats);
-  assert(
-    valueOf(popular, "SUC_KHOE_CONG_DONG") < valueOf(normal, "SUC_KHOE_CONG_DONG"),
-    "5 sao cho bai ai cung thich cong it hon 5 sao cho bai binh thuong (tach chat luong bai khoi so thich)"
-  );
-}
-// 11) NHOM PHU: hoat dong co nhom phu tinh them cho nhom phu, nhung it hon nhom chinh
-{
-  const act = ACTIVITIES.find((a) => a.secondaryDomain)!;
-  const r = computePotentialProfile(CONTENT, "hs-test", ALL_A, logsOf(act.id, 5, 3));
-  const prim = r.components.find((c) => c.domain === act.domain)!.activityShift;
-  const sec = r.components.find((c) => c.domain === act.secondaryDomain)!.activityShift;
-  assert(sec > 0 && sec < prim, `hoat dong ${act.id}: nhom phu duoc cong (${sec.toFixed(1)}) nhung it hon nhom chinh (${prim.toFixed(1)})`);
-}
-// 12) DO NHAY (loi 2, 7): tham so SHIFT_MAX doi duoc khi phan tich; lon hon => anh huong lon hon
-{
+
+  // 8) CO (shrinkage): bao nhieu bang chung duong cung khong vuot SHIFT_MAX, cang nhieu bang chung cang tang
+  const shift = (w: number) =>
+    computePotentialProfile(CONTENT, "hs-test", ALL_A, [], undefined, {}, mkLedger(w)).components.find(
+      (c) => c.domain === "SUC_KHOE_CONG_DONG"
+    )!.activityShift;
+  const s1 = shift(1), s2 = shift(2), s10 = shift(10);
+  console.log(`   -> diem cong theo evidenceLedger: w=1 +${s1.toFixed(1)}, w=2 +${s2.toFixed(1)}, w=10 +${s10.toFixed(1)} (tran ${SHIFT_MAX})`);
+  assert(s1 > 0 && s2 > s1 && s10 > s2 && s10 < SHIFT_MAX, `diem cong tang dan theo bang chung nhung luon < ${SHIFT_MAX}`);
+
+  // 12) DO NHAY (loi 2, 7): tham so SHIFT_MAX doi duoc khi phan tich; lon hon => anh huong lon hon
   const at = (m: number) =>
-    computePotentialProfile(CONTENT, "hs-test", ALL_A, logsOf("act_sk_01", 5, 3), undefined, { shiftMax: m }).components.find(
+    computePotentialProfile(CONTENT, "hs-test", ALL_A, [], undefined, { shiftMax: m }, mkLedger(2)).components.find(
       (c) => c.domain === "SUC_KHOE_CONG_DONG"
     )!.activityShift;
   assert(at(10) < at(20) && at(20) < at(40) && at(40) < at(80), "do nhay: SHIFT_MAX 10 < 20 < 40 < 80 => diem cong tang dan");
 }
-// 13) KHONG BO QUA IM LANG (loi 17): ban ghi khong hop le duoc dem
+// 13) KHONG BO QUA IM LANG (loi 17): dap an khao sat khong hop le duoc dem
 {
-  const r = computePotentialProfile(CONTENT, "hs-test", [...ALL_A, { optionId: "khong_ton_tai" }], [{ activityId: "act_da_xoa", interestRating: 5 }]);
-  assert(r.skipped.responses === 1 && r.skipped.activityLogs === 1, "dap an / hoat dong khong ton tai duoc DEM (skipped), khong im lang");
+  const r = computePotentialProfile(CONTENT, "hs-test", [...ALL_A, { optionId: "khong_ton_tai" }], []);
+  assert(r.skipped.responses === 1, "dap an khao sat khong ton tai duoc DEM (skipped.responses), khong im lang");
 }
 // 14) PHIEN BAN NOI DUNG (loi 10): doi trong so hoac van ban => contentHash doi; khong doi => giu nguyen
 {
@@ -329,14 +329,6 @@ const logsOf = (activityId: string, rating: 1 | 2 | 3 | 4 | 5, n: number) =>
   const qw = structuredClone(SURVEY_QUESTIONS);
   qw[0]!.options[0]!.domainWeights = { KHOA_HOC_KHAM_PHA: 2 };
   assert(computeContentHash({ questions: qw, activities: ACTIVITIES }) !== h0, "sua trong so => contentHash doi");
-}
-// 15) Hoat dong giao vien tu tao (khong co trong code) van duoc cham diem
-{
-  const custom = { ...ACTIVITIES[0]!, id: "act_custom_test", domain: "SUC_KHOE_CONG_DONG" as const, secondaryDomain: null };
-  const content = { questions: SURVEY_QUESTIONS, activities: [...ACTIVITIES, custom] };
-  const before = computePotentialProfile(content, "hs-test", ALL_A, []);
-  const after = computePotentialProfile(content, "hs-test", ALL_A, [{ activityId: custom.id, interestRating: 5 }]);
-  assert(valueOf(after, "SUC_KHOE_CONG_DONG") > valueOf(before, "SUC_KHOE_CONG_DONG"), "hoat dong tu tao 5 sao lam tang diem nhom");
 }
 // 16) "Hoan thanh khao sat" theo bo cau hoi HIEN CO
 {
@@ -1108,8 +1100,14 @@ console.log("\n=== 8) High-Friction Work Samples (Spec v2.0) ===");
 async function workSampleChecks() {
   // 8a) Kiem tra toan bo 7 nhiem vu active (pilot rain_log + 5 bai Dot 2 + Bai #4 v2)
   assert(
-    EXPLORATION_TASKS.length === 7 && EXPLORATION_TASKS[0]?.id === "task_khoa_hoc_rain_log",
-    `EXPLORATION_TASKS gom 7 bai active (thuc te: ${EXPLORATION_TASKS.length})`
+    EXPLORATION_TASKS.length === 25 && EXPLORATION_TASKS[0]?.id === "task_khoa_hoc_rain_log",
+    `EXPLORATION_TASKS gom 25 bai active: 9 deep (gom v2) + 8 dilemma + 8 spot_flaw (thuc te: ${EXPLORATION_TASKS.length})`
+  );
+  assert(
+    EXPLORATION_TASKS.filter((t) => t.format === "deep").length === 9 &&
+      EXPLORATION_TASKS.filter((t) => t.format === "dilemma").length === 8 &&
+      EXPLORATION_TASKS.filter((t) => t.format === "spot_flaw").length === 8,
+    "Du dung 9 deep + 8 dilemma + 8 spot_flaw (khong co slice)"
   );
   assert(PILOT_RAIN_LOG_TASK.version === 2 && PILOT_RAIN_LOG_TASK.active, "pilot task la version 2 va active=true");
   for (const t of EXPLORATION_TASKS) {
@@ -1980,8 +1978,276 @@ function leaderboardChecks() {
 
 leaderboardChecks();
 
+function attitudeEngineChecks() {
+  console.log("\n=== 9) Revealed-Preference Attitude Engine (Spec v3.0) ===");
+  const quickDilemma = EXPLORATION_TASKS.find((t) => t.id === "quick_khoa_hoc_dilemma")!;
+  const quickSpot = EXPLORATION_TASKS.find((t) => t.id === "quick_khoa_hoc_spot")!;
+  const deepScience = EXPLORATION_TASKS.find((t) => t.id === "task_khoa_hoc_rain_log")!;
+  const quickBiz = EXPLORATION_TASKS.find((t) => t.id === "quick_kinh_doanh_dilemma")!;
+  const quickElec = EXPLORATION_TASKS.find((t) => t.id === "quick_ky_thuat_dilemma")!;
+
+  const mkAttempt = (overrides: Partial<TaskAttempt> & { taskId: string }): TaskAttempt => ({
+    attemptId: "00000000-0000-4000-8000-000000000099",
+    userId: "s1",
+    taskVersion: 1,
+    status: "completed",
+    abandonedAtStepId: null,
+    abandonReason: null,
+    stepResponses: {},
+    usedHintStepIds: [],
+    timeSpentPerStepSec: {},
+    totalActiveSec: 45,
+    rubricCheckResults: {},
+    calibrationResults: {},
+    reflection: null,
+    selectedMicroNextStep: false,
+    nextStepChoice: "try_more_harder",
+    exitReason: null,
+    frictionPolarChoice: null,
+    isLowConfidence: false,
+    openedExtraExample: false,
+    consequenceDwellSec: 5,
+    syncedAt: "2026-12-20T09:00:00.000Z",
+    createdAt: "2026-12-20T09:00:00.000Z",
+    ...overrides,
+  });
+
+  // 1) Low confidence (< 10s quick) -> vote 0
+  const lowConf = computeAttemptVote(
+    quickDilemma,
+    mkAttempt({ taskId: quickDilemma.id, totalActiveSec: 6, nextStepChoice: "try_more_harder" })
+  );
+  assert(lowConf.isLowConfidence && lowConf.vote === 0, "bai ngan < 10s bi gan low_confidence va phieu = 0");
+
+  // 2) Fatigue / unclear / network always forces 0
+  for (const r of ["tired_or_busy", "prompt_too_long_or_unclear", "technical_or_network_issue"] as const) {
+    const v = computeAttemptVote(
+      quickDilemma,
+      mkAttempt({ taskId: quickDilemma.id, nextStepChoice: "switch_domain", exitReason: r })
+    );
+    assert(v.vote === 0, `ly do "${r}" ep phieu = 0 (khong lam ban tin hieu nghe)`);
+  }
+
+  // 3) Real behavior beats negative frictionPolarChoice
+  const behaviorWins = computeAttemptVote(
+    quickDilemma,
+    mkAttempt({ taskId: quickDilemma.id, nextStepChoice: "try_more_harder", frictionPolarChoice: "negative" })
+  );
+  assert(behaviorWins.vote === 1, "hanh vi that try_more_harder thang phan hoi 2 cuc am");
+
+  // 4) Strict cross-format confirmation gate
+  const singleOnly = evaluateDomainEvidence({
+    tasks: EXPLORATION_TASKS,
+    attempts: [mkAttempt({ taskId: quickDilemma.id, nextStepChoice: "try_more_harder" })],
+    pairwiseComparisons: [],
+  });
+  assert(
+    singleOnly.KHOA_HOC_KHAM_PHA.status === "weak_single" && singleOnly.KHOA_HOC_KHAM_PHA.netWeight === 0,
+    "1 nguon don le chi la weak_single (netWeight = 0)"
+  );
+
+  const conflicting = evaluateDomainEvidence({
+    tasks: EXPLORATION_TASKS,
+    attempts: [
+      mkAttempt({ taskId: quickDilemma.id, nextStepChoice: "try_more_harder" }),
+      mkAttempt({ taskId: quickSpot.id, nextStepChoice: "switch_domain", exitReason: "mismatch_work_style" }),
+    ],
+    pairwiseComparisons: [],
+  });
+  assert(
+    conflicting.KHOA_HOC_KHAM_PHA.status === "conflicting" &&
+      conflicting.KHOA_HOC_KHAM_PHA.netWeight === 0 &&
+      conflicting.KHOA_HOC_KHAM_PHA.label === "Đang cần thử thêm",
+    "tin hieu trai chieu giua dilemma va spot_flaw tu triet tieu (conflicting, netWeight = 0)"
+  );
+
+  const twoShortAgree = evaluateDomainEvidence({
+    tasks: EXPLORATION_TASKS,
+    attempts: [
+      mkAttempt({ taskId: quickDilemma.id, nextStepChoice: "try_more_harder" }),
+      mkAttempt({ taskId: quickSpot.id, nextStepChoice: "try_more_harder" }),
+    ],
+    pairwiseComparisons: [],
+  });
+  assert(
+    twoShortAgree.KHOA_HOC_KHAM_PHA.status === "confirmed_positive" && twoShortAgree.KHOA_HOC_KHAM_PHA.netWeight === 1,
+    "2 bai ngan khac dinh dang dong thuan => confirmed_positive, netWeight = +1"
+  );
+
+  const withDeepAgree = evaluateDomainEvidence({
+    tasks: EXPLORATION_TASKS,
+    attempts: [
+      mkAttempt({ taskId: quickDilemma.id, nextStepChoice: "try_more_harder" }),
+      mkAttempt({
+        taskId: deepScience.id,
+        taskVersion: 2,
+        totalActiveSec: 300,
+        timeSpentPerStepSec: {
+          step_1_faulty_day: 60,
+          step_2_cumulative_threshold: 80,
+          step_3_tradeoff_sjt: 70,
+          step_4_alert_msg: 90,
+        },
+        nextStepChoice: "try_more_harder",
+      }),
+    ],
+    pairwiseComparisons: [],
+  });
+  assert(
+    withDeepAgree.KHOA_HOC_KHAM_PHA.status === "confirmed_positive" && withDeepAgree.KHOA_HOC_KHAM_PHA.netWeight === 2,
+    "dilemma + deep dong thuan => netWeight = +2"
+  );
+
+  // 5) Pairwise counts as independent source toward gate
+  const cmp: PairwiseComparison = {
+    comparisonId: "00000000-0000-4000-8000-000000000101",
+    userId: "s1",
+    domainA: "KHOA_HOC_KHAM_PHA",
+    domainB: "KINH_DOANH_DICH_VU",
+    taskAId: quickDilemma.id,
+    taskBId: quickBiz.id,
+    choice: "a",
+    decisionMs: 4200,
+    createdAt: "2026-12-22T09:00:00.000Z",
+  };
+  const withPairwise = evaluateDomainEvidence({
+    tasks: EXPLORATION_TASKS,
+    attempts: [mkAttempt({ taskId: quickDilemma.id, nextStepChoice: "try_more_harder" })],
+    pairwiseComparisons: [cmp],
+  });
+  assert(
+    withPairwise.KHOA_HOC_KHAM_PHA.status === "confirmed_positive" &&
+      withPairwise.KHOA_HOC_KHAM_PHA.netWeight === 1,
+    "1 dinh dang + pairwise dong thuan => vuot cong (netWeight = +1)"
+  );
+
+  // 6) Escalation ladder: try_more_harder jumps straight to deep
+  const ladder = resolveNextStepTarget({
+    currentTask: quickDilemma,
+    allTasks: EXPLORATION_TASKS,
+    completedTaskIds: new Set([quickDilemma.id]),
+    choice: "try_more_harder",
+  });
+  assert(
+    ladder.task?.id === "task_khoa_hoc_rain_log" && ladder.reason === "same_domain_deep",
+    "try_more_harder tu dilemma nhay thang sang bai deep cung nhom"
+  );
+
+  // 7) Pairwise scheduler triggers after 2 completed across >=2 distinct domains & respects unclear cooldown
+  const prompt = selectPendingPairwisePrompt({
+    tasks: EXPLORATION_TASKS,
+    attempts: [
+      mkAttempt({ taskId: quickDilemma.id, createdAt: "2026-12-20T09:00:00.000Z" }),
+      mkAttempt({ taskId: quickBiz.id, createdAt: "2026-12-21T09:00:00.000Z" }),
+    ],
+    pairwiseComparisons: [],
+    nowMs: Date.parse("2026-12-22T09:00:00.000Z"),
+  });
+  assert(
+    prompt !== null &&
+      prompt.domainA === "KINH_DOANH_DICH_VU" &&
+      prompt.domainB === "KHOA_HOC_KHAM_PHA",
+    "selectPendingPairwisePrompt kich hoat sau 2 bai khac nhom xuyen ngay"
+  );
+
+  const blockedByCooldown = selectPendingPairwisePrompt({
+    tasks: EXPLORATION_TASKS,
+    attempts: [
+      mkAttempt({ taskId: quickDilemma.id, createdAt: "2026-12-20T09:00:00.000Z" }),
+      mkAttempt({ taskId: quickBiz.id, createdAt: "2026-12-21T09:00:00.000Z" }),
+      mkAttempt({ taskId: quickElec.id, createdAt: "2026-12-23T09:00:00.000Z" }),
+    ],
+    pairwiseComparisons: [
+      { ...cmp, choice: "unclear", createdAt: "2026-12-22T09:00:00.000Z" },
+    ],
+    nowMs: Date.parse("2026-12-24T09:00:00.000Z"),
+  });
+  assert(
+    blockedByCooldown === null,
+    "sau khi bam unclear chua du 2 bai moi thi khong hoi lap lai"
+  );
+
+  // 8) Task quality alerts for prompt_too_long_or_unclear
+  const alerts = buildTaskQualityAlerts(EXPLORATION_TASKS, [
+    mkAttempt({ taskId: quickElec.id, status: "abandoned", exitReason: "prompt_too_long_or_unclear" }),
+    mkAttempt({ taskId: quickElec.id, status: "completed", nextStepChoice: "stop_today", exitReason: "prompt_too_long_or_unclear" }),
+    mkAttempt({ taskId: quickElec.id, status: "completed", nextStepChoice: "try_more_harder" }),
+  ]);
+  assert(
+    alerts.length === 1 && alerts[0]!.taskId === quickElec.id && alerts[0]!.unclearCount === 2,
+    "buildTaskQualityAlerts canh bao dung bai bi bao 'De hoi dai, kho hieu'"
+  );
+
+  // 9) Scoring integration: only confirmed evidence shifts 0-100 score
+  const neutralResponses = SURVEY_QUESTIONS.map((q) => ({ optionId: q.options[0]!.id }));
+  const baseProfile = computePotentialProfile(CONTENT, "s1", neutralResponses, []);
+  const unconfirmedProfile = computePotentialProfile(CONTENT, "s1", neutralResponses, [], undefined, {}, singleOnly);
+  const confirmedProfile = computePotentialProfile(CONTENT, "s1", neutralResponses, [], undefined, {}, withDeepAgree);
+  const baseSci = baseProfile.components.find((c) => c.domain === "KHOA_HOC_KHAM_PHA")!.activityShift;
+  const unconfSci = unconfirmedProfile.components.find((c) => c.domain === "KHOA_HOC_KHAM_PHA")!.activityShift;
+  const confSci = confirmedProfile.components.find((c) => c.domain === "KHOA_HOC_KHAM_PHA")!.activityShift;
+  assert(baseSci === 0 && unconfSci === 0, "tin hieu don le khong lam thay doi diem 0-100");
+  assert(confSci > 0 && confSci === 16, `dilemma+deep dong thuan (+2) dich dung +16 diem co (thuc te: ${confSci})`);
+
+  // 10) Regression: quick task 30s (10s <= t < 60s) KHONG bi gan low_confidence trong evaluateScoringSignals
+  const quick30s = mkAttempt({ taskId: quickDilemma.id, totalActiveSec: 30, nextStepChoice: "try_more_harder" });
+  const quick30sSignals = evaluateScoringSignals(quickDilemma, quick30s);
+  assert(quick30sSignals.confidence === "normal", "bai ngan 30s KHONG bi gan low_confidence (nguong 10s, khong phai 60s)");
+
+  // 11) Regression: bayesian-profile anh xa bai ngan qua computeAttemptVote (duong tang mean; nhieu tired_or_busy bo qua)
+  const twoAxisBase = computeTwoAxisProfile({
+    questions: SURVEY_QUESTIONS,
+    responses: [],
+    tasks: EXPLORATION_TASKS,
+    attempts: [],
+  });
+  const twoAxisQuickPos = computeTwoAxisProfile({
+    questions: SURVEY_QUESTIONS,
+    responses: [],
+    tasks: EXPLORATION_TASKS,
+    attempts: [quick30s],
+  });
+  const twoAxisQuickNoise = computeTwoAxisProfile({
+    questions: SURVEY_QUESTIONS,
+    responses: [],
+    tasks: EXPLORATION_TASKS,
+    attempts: [mkAttempt({ taskId: quickDilemma.id, totalActiveSec: 30, nextStepChoice: "stop_today", exitReason: "tired_or_busy" })],
+  });
+  assert(
+    twoAxisQuickPos.domains.KHOA_HOC_KHAM_PHA.posteriorMean > twoAxisBase.domains.KHOA_HOC_KHAM_PHA.posteriorMean,
+    "bayesian-profile: bai ngan try_more_harder lam tang posteriorMean (khong bom y=0 low_fit)"
+  );
+  assert(
+    Math.abs(twoAxisQuickNoise.domains.KHOA_HOC_KHAM_PHA.posteriorMean - twoAxisBase.domains.KHOA_HOC_KHAM_PHA.posteriorMean) < 1e-9,
+    "bayesian-profile: bai ngan co ly do nhieu tired_or_busy khong lam lech posteriorMean"
+  );
+
+  // 12) Regression: task-bandit uu tien toan bo bai ngan chua lam truoc khi goi y bai deep
+  const rankedInitial = rankNextExplorationTasks({
+    twoAxisProfile: twoAxisBase,
+    availableTasks: EXPLORATION_TASKS,
+    completedTaskIds: new Set(),
+    seedKey: "quick-first-check",
+  });
+  assert(
+    rankedInitial.length > 0 && rankedInitial.every((r) => r.task.format !== "deep"),
+    "task-bandit: khi con bai ngan chua lam, chi xep hang cac bai ngan truoc bai deep"
+  );
+  const allQuickIds = new Set(EXPLORATION_TASKS.filter((t) => t.active && t.format !== "deep").map((t) => t.id));
+  const rankedAfterQuick = rankNextExplorationTasks({
+    twoAxisProfile: twoAxisBase,
+    availableTasks: EXPLORATION_TASKS,
+    completedTaskIds: allQuickIds,
+    seedKey: "deep-after-quick-check",
+  });
+  assert(
+    rankedAfterQuick.length > 0 && rankedAfterQuick.every((r) => r.task.format === "deep"),
+    "task-bandit: sau khi lam het bai ngan moi goi y bai deep"
+  );
+}
+
 // tsx chay file nay dang CommonJS (khong co top-level await) -> chay phan async roi moi tong ket.
-Promise.all([authChecks(), workSampleChecks()])
+Promise.all([authChecks(), workSampleChecks(), Promise.resolve().then(attitudeEngineChecks)])
   .catch((err) => {
     failures++;
     console.error("❌ FAIL: loi khi kiem thu async:", err);

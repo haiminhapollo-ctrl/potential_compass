@@ -12,6 +12,8 @@ import {
   loadDebriefCache,
   normalizeWorkSampleStudentCode,
 } from "@/lib/work-samples/offline-storage";
+import type { DomainCode } from "@/lib/types";
+import type { DomainEvidenceSummary } from "@/lib/work-samples/types";
 
 type LocalTaskState = "none" | "draft" | "pending_sync" | "debrief_cached";
 
@@ -23,16 +25,33 @@ export interface WorkSampleHubRecommendation {
   reasonLabel: string;
 }
 
+function evidenceBadgeClass(status: DomainEvidenceSummary["status"]): string {
+  switch (status) {
+    case "confirmed_positive":
+      return "border-status-success bg-status-success-wash text-status-success-deep";
+    case "confirmed_negative":
+      return "border-border-passive bg-surface-sunken text-ink-600";
+    case "conflicting":
+      return "border-status-warning bg-status-warning-wash text-status-warning";
+    case "weak_single":
+      return "border-brand-600/40 bg-brand-50 text-brand-800";
+    default:
+      return "border-border-passive bg-surface-page text-ink-500";
+  }
+}
+
 export function WorkSampleHubClient({
   studentCode,
   tasks,
   completedTaskKeys,
   topRecommendation = null,
+  evidenceLedger,
 }: {
   studentCode: string;
   tasks: PublicExplorationTask[];
   completedTaskKeys: string[];
   topRecommendation?: WorkSampleHubRecommendation | null;
+  evidenceLedger: Record<DomainCode, DomainEvidenceSummary>;
 }) {
   const normalizedCode = normalizeWorkSampleStudentCode(studentCode);
   const [localStateByTask, setLocalStateByTask] = useState<Record<string, LocalTaskState>>({});
@@ -63,148 +82,221 @@ export function WorkSampleHubClient({
   }, [normalizedCode, tasks]);
 
   const completedSet = new Set(completedTaskKeys);
-  const activeByDomain = new Map(tasks.map((t) => [t.domainCode, t]));
-  const orderedTasks = topRecommendation
+  const quickTasks = tasks.filter((t) => t.format !== "deep");
+  const deepTasks = tasks.filter((t) => t.format === "deep");
+  const activeDeepByDomain = new Map(deepTasks.map((t) => [t.domainCode, t]));
+
+  const isTaskRec = (task: PublicExplorationTask, serverDone: boolean, localState: LocalTaskState) =>
+    Boolean(topRecommendation) &&
+    topRecommendation?.taskId === task.id &&
+    !serverDone &&
+    localState !== "pending_sync" &&
+    localState !== "debrief_cached";
+
+  const recHref = (task: PublicExplorationTask, rec: boolean) =>
+    rec && topRecommendation
+      ? `/hoc-sinh/trai-nghiem/${task.id}?policy=${encodeURIComponent(
+          topRecommendation.policy
+        )}&propensity=${topRecommendation.propensity.toFixed(4)}`
+      : `/hoc-sinh/trai-nghiem/${task.id}`;
+
+  const orderedQuick = topRecommendation
     ? [
-        ...tasks.filter((t) => t.id === topRecommendation.taskId),
-        ...tasks.filter((t) => t.id !== topRecommendation.taskId),
+        ...quickTasks.filter((t) => t.id === topRecommendation.taskId),
+        ...quickTasks.filter((t) => t.id !== topRecommendation.taskId),
       ]
-    : tasks;
+    : quickTasks;
+
+  const orderedDeep = topRecommendation
+    ? [
+        ...deepTasks.filter((t) => t.id === topRecommendation.taskId),
+        ...deepTasks.filter((t) => t.id !== topRecommendation.taskId),
+      ]
+    : deepTasks;
 
   return (
-    <div className="space-y-5">
-      {orderedTasks.map((task) => {
-        const domain = DOMAINS.find((d) => d.code === task.domainCode);
-        const serverDone = completedSet.has(`${task.id}@v${task.version}`);
-        const localState = localStateByTask[task.id] ?? "none";
-        const isRecommended =
-          Boolean(topRecommendation) &&
-          topRecommendation?.taskId === task.id &&
-          !serverDone &&
-          localState !== "pending_sync" &&
-          localState !== "debrief_cached";
-        const ctaHref = isRecommended && topRecommendation
-          ? `/hoc-sinh/trai-nghiem/${task.id}?policy=${encodeURIComponent(
-              topRecommendation.policy
-            )}&propensity=${topRecommendation.propensity.toFixed(4)}`
-          : `/hoc-sinh/trai-nghiem/${task.id}`;
+    <div className="space-y-6">
+      {/* 1) Thu nhanh: dilemma & spot_flaw (3-4 phut, phan hoi tuc thi) */}
+      <section className="space-y-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand-700">
+            Thử nhanh · 3 phút / bài · Phản hồi tức thì
+          </p>
+          <h2 className="mt-0.5 text-lg font-semibold text-ink-900">
+            Tình huống đánh đổi &amp; bắt lỗi ({quickTasks.length} bài)
+          </h2>
+          <p className="text-sm text-ink-600">
+            Mỗi nhóm có 2 kiểu bài ngắn khác nhau để em thử nhanh trước khi quyết định làm bài sâu.
+          </p>
+        </div>
 
-        let statusLabel = "Chưa thử";
-        let statusClass = "bg-surface-sunken text-ink-600 border-border-passive";
-        let ctaLabel = "Bắt đầu làm thử";
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {orderedQuick.map((task) => {
+            const domain = DOMAINS.find((d) => d.code === task.domainCode);
+            const serverDone = completedSet.has(`${task.id}@v${task.version}`);
+            const localState = localStateByTask[task.id] ?? "none";
+            const kindLabel = task.format === "dilemma" ? "Đánh đổi" : "Bắt lỗi";
+            const recommended = isTaskRec(task, serverDone, localState);
 
-        if (localState === "pending_sync") {
-          statusLabel = "Đã lưu trên máy — chưa gửi";
-          statusClass = "bg-status-warning-wash text-status-warning border-status-warning";
-          ctaLabel = "Xem phiếu cảnh báo";
-        } else if (serverDone || localState === "debrief_cached") {
-          statusLabel =
-            localState === "debrief_cached" ? "Đã nộp · Có đối chiếu offline" : "Đã nộp bài";
-          statusClass = "bg-status-success-wash text-status-success-deep border-status-success";
-          ctaLabel = "Xem phiếu & đối chiếu";
-        } else if (localState === "draft") {
-          statusLabel = "Đang làm dở trên máy";
-          statusClass = "bg-status-warning-wash text-status-warning border-status-warning";
-          ctaLabel = "Làm tiếp bản nháp";
-        }
+            return (
+              <Card
+                key={`${task.id}_v${task.version}`}
+                className={`flex flex-col justify-between gap-3 p-4 ${recommended ? "border-brand-700" : ""}`}
+              >
+                <div className="space-y-2">
+                  {recommended && topRecommendation && (
+                    <div className="rounded border border-brand-600 bg-brand-50 px-2.5 py-1.5 text-xs font-semibold text-brand-800">
+                      {topRecommendation.reasonLabel}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    {domain && (
+                      <Badge colorHex={domain.colorHex}>
+                        {domain.icon} {domain.name}
+                      </Badge>
+                    )}
+                    <span className="rounded border border-border-passive bg-surface-sunken px-2 py-0.5 text-xs font-semibold text-ink-700">
+                      {kindLabel}
+                    </span>
+                  </div>
+                  <h3 className="text-base font-semibold leading-snug text-ink-900">{task.title}</h3>
+                  <p className="text-xs leading-relaxed text-ink-600">{task.coreFriction}</p>
+                </div>
 
-        return (
-          <Card
-            key={`${task.id}_v${task.version}`}
-            className={`space-y-4 p-5 ${isRecommended ? "border-brand-700" : ""}`}
-          >
-            {isRecommended && topRecommendation && (
-              <div className="rounded border border-brand-600 bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-800">
-                {topRecommendation.reasonLabel}
-              </div>
-            )}
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              {domain && (
-                <Badge colorHex={domain.colorHex}>
-                  {domain.icon} {domain.name}
-                </Badge>
-              )}
-              <span className={`rounded border px-2.5 py-1 text-xs font-semibold ${statusClass}`}>
-                {statusLabel}
-              </span>
-            </div>
-
-            <div>
-              <CardTitle>{task.title}</CardTitle>
-              <p className="nums mt-1 text-xs font-semibold text-ink-500">
-                {task.steps.length} bước thực hành · ~{task.estimatedMinutes} phút ·{" "}
-                {task.track === "academic_only"
-                  ? "Lộ trình bắt buộc THPT + CĐ/ĐH"
-                  : "Có cả hệ nghề 9+ & THPT"}
-              </p>
-            </div>
-
-            <div className="rounded border border-border-passive bg-surface-page p-3.5">
-              <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-500">
-                Phần việc thực tế em sẽ thử
-              </p>
-              <p className="mt-1 text-sm leading-relaxed text-ink-800">{task.coreFriction}</p>
-            </div>
-
-            <ol className="space-y-1.5 text-sm font-medium text-ink-700">
-              {task.steps.map((s) => (
-                <li key={s.id} className="flex items-start gap-2">
-                  <span className="nums mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand-100 text-xs font-semibold text-brand-800">
-                    {s.order}
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <span className="text-xs font-medium text-ink-500">
+                    {localState === "pending_sync"
+                      ? "Đang chờ gửi"
+                      : serverDone
+                        ? "Đã thử"
+                        : "Chưa thử"}
                   </span>
-                  <span>{s.title}</span>
-                </li>
-              ))}
-            </ol>
+                  <LinkButton
+                    href={recHref(task, recommended)}
+                    variant={serverDone ? "secondary" : "primary"}
+                    className="px-3 py-1.5 text-sm"
+                  >
+                    {serverDone ? "Làm lại" : "Thử ngay →"}
+                  </LinkButton>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      </section>
 
-            <LinkButton
-              href={ctaHref}
-              variant="primary"
-              className="w-full"
-            >
-              {ctaLabel} →
-            </LinkButton>
-          </Card>
-        );
-      })}
+      {/* 2) Bai chot sau: deep (10-12 phut, cong giao vien mo) */}
+      <section className="space-y-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-500">
+            Bài chốt sâu · 10–12 phút · Đối chiếu theo lớp
+          </p>
+          <h2 className="mt-0.5 text-lg font-semibold text-ink-900">
+            Trải nghiệm nghề sâu ({activeDeepByDomain.size}/{DOMAINS.length} nhóm)
+          </h2>
+        </div>
 
-      {/* Ban do 8 nhom linh vuc */}
+        <div className="space-y-3">
+          {orderedDeep.map((task) => {
+            const domain = DOMAINS.find((d) => d.code === task.domainCode);
+            const serverDone = completedSet.has(`${task.id}@v${task.version}`);
+            const localState = localStateByTask[task.id] ?? "none";
+            const recommended = isTaskRec(task, serverDone, localState);
+
+            let statusLabel = "Chưa thử";
+            let statusClass = "bg-surface-sunken text-ink-600 border-border-passive";
+            let ctaLabel = "Bắt đầu làm thử";
+
+            if (localState === "pending_sync") {
+              statusLabel = "Đã lưu trên máy — chưa gửi";
+              statusClass = "bg-status-warning-wash text-status-warning border-status-warning";
+              ctaLabel = "Xem phiếu cảnh báo";
+            } else if (serverDone || localState === "debrief_cached") {
+              statusLabel =
+                localState === "debrief_cached" ? "Đã nộp · Có đối chiếu offline" : "Đã nộp bài";
+              statusClass = "bg-status-success-wash text-status-success-deep border-status-success";
+              ctaLabel = "Xem phiếu & đối chiếu";
+            } else if (localState === "draft") {
+              statusLabel = "Đang làm dở trên máy";
+              statusClass = "bg-status-warning-wash text-status-warning border-status-warning";
+              ctaLabel = "Làm tiếp bản nháp";
+            }
+
+            return (
+              <Card
+                key={`${task.id}_v${task.version}`}
+                className={`space-y-3 p-5 ${recommended ? "border-brand-700" : ""}`}
+              >
+                {recommended && topRecommendation && (
+                  <div className="rounded border border-brand-600 bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-800">
+                    {topRecommendation.reasonLabel}
+                  </div>
+                )}
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  {domain && (
+                    <Badge colorHex={domain.colorHex}>
+                      {domain.icon} {domain.name}
+                    </Badge>
+                  )}
+                  <span className={`rounded border px-2.5 py-1 text-xs font-semibold ${statusClass}`}>
+                    {statusLabel}
+                  </span>
+                </div>
+
+                <div>
+                  <CardTitle>{task.title}</CardTitle>
+                  <p className="nums mt-1 text-xs font-semibold text-ink-500">
+                    {task.steps.length} bước thực hành · ~{task.estimatedMinutes} phút ·{" "}
+                    {task.track === "academic_only"
+                      ? "Lộ trình bắt buộc THPT + CĐ/ĐH"
+                      : "Có cả hệ nghề 9+ & THPT"}
+                  </p>
+                </div>
+
+                <p className="text-sm leading-relaxed text-ink-700">{task.coreFriction}</p>
+
+                <LinkButton
+                  href={recHref(task, recommended)}
+                  variant={serverDone ? "secondary" : "primary"}
+                  className="w-full"
+                >
+                  {ctaLabel} →
+                </LinkButton>
+              </Card>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 3) Ban do bang chung 8 nhom */}
       <Card className="space-y-3 p-5">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-500">
-            Bản đồ 8 nhóm nghề thực tế
+            Bản đồ 8 nhóm lĩnh vực
           </p>
-          <CardTitle className="mt-0.5">
-            Tiến độ mở bài mô phỏng ({activeByDomain.size}/{DOMAINS.length})
-          </CardTitle>
+          <CardTitle className="mt-0.5">Mức độ kiểm chứng trải nghiệm</CardTitle>
           <p className="mt-1 text-sm text-ink-600">
-            {activeByDomain.size >= DOMAINS.length
-              ? "Đã mở đủ cả 8 nhóm lĩnh vực nghề nghiệp."
-              : `Hiện đã mở ${activeByDomain.size}/${DOMAINS.length} nhóm lĩnh vực; ${DOMAINS.length - activeByDomain.size} nhóm còn lại sẽ mở sau khi hoàn thiện nội dung.`}
+            Chỉ nhóm có từ 2 nguồn trải nghiệm khác nhau (đánh đổi / bắt lỗi / so sánh cặp / bài sâu) đồng thuận cùng chiều mới điều chỉnh điểm hồ sơ.
           </p>
         </div>
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {DOMAINS.map((d) => {
-            const activeTask = activeByDomain.get(d.code);
+            const ev = evidenceLedger[d.code];
             return (
               <div
                 key={d.code}
-                className={`flex items-center justify-between gap-2 rounded border p-3 ${
-                  activeTask
-                    ? "border-brand-600 bg-brand-50"
-                    : "border-border-passive bg-surface-page opacity-80"
-                }`}
+                className="flex items-center justify-between gap-2 rounded border border-border-passive bg-surface-page p-3"
               >
                 <span className="min-w-0 truncate text-sm font-semibold text-ink-900">
                   {d.icon} {d.name}
                 </span>
                 <span
-                  className={`shrink-0 rounded px-2 py-0.5 text-xs font-semibold ${
-                    activeTask ? "bg-brand-600 text-white" : "bg-surface-sunken text-ink-500"
-                  }`}
+                  className={`shrink-0 rounded border px-2 py-0.5 text-xs font-semibold ${evidenceBadgeClass(
+                    ev.status
+                  )}`}
                 >
-                  {activeTask ? "Đang mở" : "Sắp mở"}
+                  {ev.label}
                 </span>
               </div>
             );

@@ -87,7 +87,9 @@ import type {
 // Diem v4 va v5 KHONG so sanh truc tiep - phan tich theo tung scoringVersion.
 // ============================================================================
 
-export const SCORING_VERSION = "v5-2026-11";
+import type { DomainEvidenceSummary } from "../work-samples/types";
+
+export const SCORING_VERSION = "v6-2026-12";
 
 /** Ty le nguoi tra loi BUA bi gan nhan luong (khong phai DUAL) o hoc ky chot - nguong chenh lech dat theo muc nay. */
 export const TRACK_ALPHA = 0.2;
@@ -199,7 +201,8 @@ export function computePotentialProfile(
   responses: ScoringResponseInput[],
   activityLogs: ScoringActivityLogInput[],
   ratingStats?: RatingStats,
-  params: ScoringParams = {}
+  params: ScoringParams = {},
+  evidenceLedger?: Record<DomainCode, DomainEvidenceSummary>
 ): ScoringResult {
   const shiftMax = params.shiftMax ?? SHIFT_MAX;
   const shiftK = params.shiftK ?? SHIFT_K;
@@ -227,38 +230,28 @@ export function computePotentialProfile(
     trackTotals.academic += option.trackWeights?.academic ?? 0;
   }
 
-  // ---- 2) Hoat dong ----
-  const mu = ratingStats?.globalMean ?? NEUTRAL_RATING;
-  const activityEffect = (id: string) => {
-    const s = ratingStats?.byActivity.get(id);
-    return s ? (s.sum - s.n * mu) / (s.n + ACTIVITY_PRIOR_N) : 0;
-  };
-  const valid = activityLogs.filter((l) => activityById.has(l.activityId));
-  const skippedLogs = activityLogs.length - valid.length;
-  const residuals = valid.map((l) => l.interestRating - mu - activityEffect(l.activityId));
-  const byDomain = new Map<DomainCode, { sum: number; n: number }>();
-  valid.forEach((l, i) => {
-    const d = activityById.get(l.activityId)!.domain;
-    const acc = byDomain.get(d) ?? { sum: 0, n: 0 };
-    acc.sum += residuals[i]!;
-    acc.n++;
-    byDomain.set(d, acc);
-  });
-  const domainMeans = [...byDomain.values()].map((x) => x.sum / x.n);
-  const studentEffect = domainMeans.reduce((a, b) => a + b, 0) / (domainMeans.length + STUDENT_PRIOR_N);
+  // ---- 2) Bang chung hanh vi thuc te (TaskAttempt + Pairwise qua cong >= 2 nguon) ----
+  // activity_logs cu da duoc luu tru (archive chi doc), khong con cong/tru vao diem 0-100.
+  void activityById;
+  void activityLogs;
+  void ratingStats;
+  const skippedLogs = 0;
 
   const evidence = emptyTotals();
   const weightSum = emptyTotals();
-  valid.forEach((l, i) => {
-    const a = activityById.get(l.activityId)!;
-    const centered = Math.max(-1, Math.min(1, (residuals[i]! - studentEffect) / 2));
-    evidence[a.domain] += centered;
-    weightSum[a.domain] += 1;
-    if (a.secondaryDomain && a.secondaryDomain !== a.domain) {
-      evidence[a.secondaryDomain] += SECONDARY_DOMAIN_WEIGHT * centered;
-      weightSum[a.secondaryDomain] += SECONDARY_DOMAIN_WEIGHT;
+
+  // Neu co `evidenceLedger` (Exploration Spec v3.0): CHI nhom da qua cong >= 2 nguon
+  // dong thuan cung chieu (netWeight !== 0) moi duoc cong/tru theo co SHIFT_MAX / SHIFT_K.
+  let confirmedEvidenceDomains = 0;
+  if (evidenceLedger) {
+    for (const d of DOMAINS) {
+      const entry = evidenceLedger[d.code];
+      if (!entry || entry.netWeight === 0) continue;
+      confirmedEvidenceDomains += Math.abs(entry.netWeight);
+      evidence[d.code] += entry.netWeight;
+      weightSum[d.code] += Math.abs(entry.netWeight);
     }
-  });
+  }
 
   // ---- 3) Ket hop ----
   const components: DomainScoreComponents[] = DOMAINS.map((d) => ({
@@ -274,7 +267,7 @@ export function computePotentialProfile(
     .map((c) => ({ domain: c.domain, value: c.surveyScore + c.activityShift }))
     .sort((a, b) => b.value - a.value || tieBreak(a.domain) - tieBreak(b.domain));
 
-  const threshold = notableThreshold(valid.length);
+  const threshold = notableThreshold(confirmedEvidenceDomains);
   const scores = ranked.map((s, idx) => ({
     domain: s.domain,
     score: Math.round(Math.min(100, Math.max(0, s.value))),

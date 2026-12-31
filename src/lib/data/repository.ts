@@ -33,7 +33,9 @@ import type {
   CalibrationOutcome,
   ExplorationTask,
   NewTaskAttempt,
+  PairwiseComparison,
   TaskAttempt,
+  TaskInteractionEvent,
 } from "../work-samples/types";
 import type { WorkSampleDebriefGate } from "../work-samples/contracts";
 
@@ -195,6 +197,13 @@ export interface Repository {
     isUnlocked: boolean;
     unlockedBy: string;
   }): Promise<WorkSampleDebriefGate>;
+
+  // --- Nhat ky su kien chi tiet (append-only, KHKT) & so sanh cap dinh ky ---
+  saveTaskInteractionEvents(events: TaskInteractionEvent[]): Promise<void>;
+  listTaskInteractionEventsByAttempt(attemptId: string): Promise<TaskInteractionEvent[]>;
+  savePairwiseComparison(comparison: PairwiseComparison): Promise<PairwiseComparison>;
+  listPairwiseComparisonsByUser(userId: string): Promise<PairwiseComparison[]>;
+  listPairwiseComparisonsByUsers(userIds: string[]): Promise<PairwiseComparison[]>;
 }
 
 /** Cac truong hoc sinh duoc SUA trong ngay (khong doi ngay/hoat dong/isExtra). */
