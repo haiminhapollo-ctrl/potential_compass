@@ -6,7 +6,7 @@ Potential Compass helps students explore what they enjoy and test those interest
 
 The project addresses a limitation of conventional career surveys: what a student says they like does not always show how they respond to the practical demands of a task. Potential Compass therefore keeps two kinds of evidence separate: **stated interests** and **observed responses to work samples**. It combines these signals to help teachers decide what a student might explore next—not to assign a career or make an irreversible decision on the student's behalf.
 
-- **Live application:** [potential-compass.vercel.app](https://potential-compass.vercel.app)
+- **Live application:** [potential-compass-phi.vercel.app](https://potential-compass-phi.vercel.app/)
 - **Data Science validation report (v2.0):** [`docs/reports/nus_data_science_validation.md`](./docs/reports/nus_data_science_validation.md)
 - **Data dictionary:** [`docs/data-dictionary.md`](./docs/data-dictionary.md)
 - **Data governance and methodology:** [`docs/data-governance.md`](./docs/data-governance.md)
