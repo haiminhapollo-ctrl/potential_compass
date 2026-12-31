@@ -257,6 +257,9 @@ export interface TaskAttempt {
   revisionCount?: number;
   dropoffStep?: number | null;
   returnLatencySec?: number | null;
+  offlineEventCount?: number;
+  visibilityHiddenCount?: number;
+  abandonLocalHour?: number | null;
   lowConfidence?: boolean;
   hintSeparation?: boolean;
   softDisconfirmation?: boolean;
@@ -341,6 +344,9 @@ export const taskAttemptSchema = z.object({
   revisionCount: z.number().int().min(0).optional(),
   dropoffStep: z.number().int().min(1).nullable().optional(),
   returnLatencySec: z.number().int().min(0).nullable().optional(),
+  offlineEventCount: z.number().int().min(0).optional(),
+  visibilityHiddenCount: z.number().int().min(0).optional(),
+  abandonLocalHour: z.number().int().min(0).max(23).nullable().optional(),
   lowConfidence: z.boolean().optional(),
   hintSeparation: z.boolean().optional(),
   softDisconfirmation: z.boolean().optional(),

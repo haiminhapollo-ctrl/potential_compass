@@ -544,6 +544,20 @@ function simulateWorkSample(s: Sim, date: string, week: number) {
   ) as 1 | 2 | 3 | 4 | 5;
   const wouldTryAgain = frictionTolerance >= 4 ? rnd() < 0.88 : frictionTolerance <= 2 ? rnd() < 0.15 : rnd() < 0.5;
 
+  // Simulate objective corroboration telemetry (including partial excuse-making: claiming network issue while online)
+  let offlineEventCount = rnd() < s.offline * 0.5 ? 1 : 0;
+  let visibilityHiddenCount = rnd() < 0.25 ? 1 + (rnd() < 0.3 ? 1 : 0) : 0;
+  let abandonLocalHour: number | null = null;
+  if (status === "abandoned") {
+    abandonLocalHour = new Date(tsMs).getUTCHours();
+    if (abandonReason === "technical_or_network_issue") {
+      // ~60% corroborated offline; ~40% uncorroborated (student clicked network issue as excuse)
+      offlineEventCount = rnd() < 0.6 ? Math.max(1, offlineEventCount) : 0;
+    } else if (abandonReason === "interrupted_or_no_time") {
+      visibilityHiddenCount = rnd() < 0.65 ? Math.max(1, visibilityHiddenCount) : 0;
+    }
+  }
+
   const baseAttempt: TaskAttempt = {
     attemptId: generateId("ws"),
     userId: s.student.id,
@@ -566,6 +580,9 @@ function simulateWorkSample(s: Sim, date: string, week: number) {
     revisionCount,
     dropoffStep,
     returnLatencySec,
+    offlineEventCount,
+    visibilityHiddenCount,
+    abandonLocalHour,
     recPolicy: chosen.policy,
     recPropensity: chosen.propensity,
     syncedAt: tsIso,

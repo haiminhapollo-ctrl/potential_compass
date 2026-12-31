@@ -257,6 +257,8 @@ export function WorkSampleRunner({
     hintClicksPerStep: number[];
     hintTimeToClickMs: (number | null)[];
     revisionCount: number;
+    offlineEventCount: number;
+    visibilityHiddenCount: number;
     stepTouched: Record<string, boolean>;
     lastTextEditMs: Record<string, number>;
     lastTickNowMs: number | null;
@@ -267,12 +269,15 @@ export function WorkSampleRunner({
     hintClicksPerStep: initHintClicks(attempt),
     hintTimeToClickMs: initHintLatency(attempt),
     revisionCount: attempt.revisionCount ?? 0,
+    offlineEventCount: attempt.offlineEventCount ?? 0,
+    visibilityHiddenCount: attempt.visibilityHiddenCount ?? 0,
     stepTouched: {},
     lastTextEditMs: {},
     lastTickNowMs: null,
   });
 
   useEffect(() => {
+    const initiallyOffline = typeof navigator !== "undefined" && navigator.onLine === false ? 1 : 0;
     timingRef.current = {
       totalActiveSec: attempt.totalActiveSec,
       timeSpentPerStepSec: { ...attempt.timeSpentPerStepSec },
@@ -280,6 +285,8 @@ export function WorkSampleRunner({
       hintClicksPerStep: initHintClicks(attempt),
       hintTimeToClickMs: initHintLatency(attempt),
       revisionCount: attempt.revisionCount ?? 0,
+      offlineEventCount: Math.max(attempt.offlineEventCount ?? 0, initiallyOffline),
+      visibilityHiddenCount: attempt.visibilityHiddenCount ?? 0,
       stepTouched: {},
       lastTextEditMs: {},
       lastTickNowMs: null,
@@ -303,6 +310,8 @@ export function WorkSampleRunner({
         typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.round(v) : null
       ),
       revisionCount: Math.max(0, Math.round(tr.revisionCount)),
+      offlineEventCount: Math.max(0, Math.round(tr.offlineEventCount)),
+      visibilityHiddenCount: Math.max(0, Math.round(tr.visibilityHiddenCount)),
     };
   };
 
@@ -382,17 +391,24 @@ export function WorkSampleRunner({
 
     const onVisibility = () => {
       if (document.visibilityState === "hidden") {
+        timingRef.current.visibilityHiddenCount += 1;
         flushDraft();
         timingRef.current.lastTickNowMs = null;
       } else {
         timingRef.current.lastTickNowMs = getNow();
       }
     };
+    const onOffline = () => {
+      timingRef.current.offlineEventCount += 1;
+      flushDraft();
+    };
     document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("offline", onOffline);
     return () => {
       accumulateDelta();
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("offline", onOffline);
       flushDraft();
     };
   }, [currentStep.id, currentStep.inputType, currentStepIdx, hydrated, normalizedCode, phase]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -518,6 +534,9 @@ export function WorkSampleRunner({
             hintTimeToClickMs: finalAttempt.hintTimeToClickMs,
             revisionCount: finalAttempt.revisionCount,
             dropoffStep: finalAttempt.dropoffStep,
+            offlineEventCount: finalAttempt.offlineEventCount,
+            visibilityHiddenCount: finalAttempt.visibilityHiddenCount,
+            abandonLocalHour: finalAttempt.abandonLocalHour,
             recPolicy: finalAttempt.recPolicy,
             recPropensity: finalAttempt.recPropensity,
           }),
@@ -573,6 +592,7 @@ export function WorkSampleRunner({
       ...telemetry,
       status: "completed",
       dropoffStep: null,
+      abandonLocalHour: null,
       calibrationResults: {},
       rubricCheckResults: {},
       reflection: {
@@ -607,6 +627,7 @@ export function WorkSampleRunner({
       abandonedAtStepId: currentStep.id,
       dropoffStep: currentStep.order,
       abandonReason: reason,
+      abandonLocalHour: new Date().getHours(),
       calibrationResults: {},
       recPolicy: attempt.recPolicy ?? recPolicy,
       recPropensity: attempt.recPropensity ?? recPropensity,

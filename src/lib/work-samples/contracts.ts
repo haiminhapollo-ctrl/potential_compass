@@ -334,6 +334,9 @@ export const workSampleAttemptPayloadSchema = z.object({
   hintTimeToClickMs: z.array(z.number().int().min(0).nullable()).optional(),
   revisionCount: z.number().int().min(0).optional(),
   dropoffStep: z.number().int().min(1).nullable().optional(),
+  offlineEventCount: z.number().int().min(0).optional(),
+  visibilityHiddenCount: z.number().int().min(0).optional(),
+  abandonLocalHour: z.number().int().min(0).max(23).nullable().optional(),
   recPolicy: z.string().max(40).nullable().optional(),
   recPropensity: z.number().gt(0).lte(1).nullable().optional(),
 });

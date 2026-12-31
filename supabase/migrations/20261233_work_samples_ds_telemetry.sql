@@ -20,6 +20,10 @@ alter table task_attempts add column if not exists hint_time_to_click_ms integer
 alter table task_attempts add column if not exists revision_count integer not null default 0 check (revision_count >= 0);
 alter table task_attempts add column if not exists dropoff_step smallint check (dropoff_step is null or dropoff_step >= 1);
 alter table task_attempts add column if not exists return_latency_sec integer check (return_latency_sec is null or return_latency_sec >= 0);
+-- Log ky thuat khach quan doi chieu abandon_reason (kiem chung non-informative censoring)
+alter table task_attempts add column if not exists offline_event_count integer not null default 0 check (offline_event_count >= 0);
+alter table task_attempts add column if not exists visibility_hidden_count integer not null default 0 check (visibility_hidden_count >= 0);
+alter table task_attempts add column if not exists abandon_local_hour smallint check (abandon_local_hour is null or abandon_local_hour between 0 and 23);
 
 -- Co chan doan & kiem tra chat luong (server tinh tu evaluateScoringSignals)
 alter table task_attempts add column if not exists low_confidence boolean not null default false;

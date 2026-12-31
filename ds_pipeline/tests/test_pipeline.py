@@ -100,13 +100,40 @@ def test_monte_carlo_bandit_beats_survey_only() -> None:
 
 def test_survival_mnar_pipeline() -> None:
     tasks, attempts, _ = _synthetic_frames(n_students=70, seed=11)
-    summary = run_survival_mnar_analysis(attempts, tasks)
+    # Inject 3 uncorroborated network drop-offs at step 2-3 (offline_event_count=0)
+    extra = attempts.iloc[:3].copy()
+    extra["status"] = "abandoned"
+    extra["abandon_reason"] = "technical_or_network_issue"
+    extra["dropoff_step"] = 3.0
+    extra["soft_disconfirmation"] = 0
+    extra["offline_event_count"] = 0
+    extra["visibility_hidden_count"] = 0
+    attempts_ext = pd.concat([attempts, extra], ignore_index=True)
+
+    summary = run_survival_mnar_analysis(attempts_ext, tasks)
     assert summary.n_total > 100
     assert summary.n_events > 10
+    assert summary.n_events_upper_bound >= summary.n_events + 3
     assert not summary.km_overall.empty
+    assert not summary.km_upper_bound.empty
+    assert len(summary.sensitivity_bounds) == 2
+    corr = summary.corroboration_summary.set_index("declared_reason")
+    assert corr.loc["technical_or_network_issue", "uncorroborated"] >= 3
     # Informative MNAR Bayes should reduce absolute mean bias vs complete-case deletion
     mb = summary.mnar_bias.set_index("strategy")
     assert abs(mb.loc["informative_mnar_bayes", "mean_bias"]) < abs(mb.loc["complete_case_deletion", "mean_bias"])
+
+
+def test_cox_guard_skips_when_events_below_20() -> None:
+    tasks, attempts, _ = _synthetic_frames(n_students=25, seed=31)
+    # Cap intentional drop-offs to 5 (< 20 threshold)
+    ab_idx = attempts[attempts["status"] == "abandoned"].index
+    if len(ab_idx) > 5:
+        attempts = attempts.drop(index=ab_idx[5:]).reset_index(drop=True)
+    summary = run_survival_mnar_analysis(attempts, tasks)
+    assert summary.n_events < 20
+    assert summary.cox_results.empty
+    assert not summary.km_overall.empty
 
 
 def test_mixed_effects_recovers_task_friction_order() -> None:
@@ -120,8 +147,11 @@ def test_mixed_effects_recovers_task_friction_order() -> None:
 
 def test_behavioral_clustering_dense_and_bootstrap_ari() -> None:
     tasks, attempts, profiles = _synthetic_frames(n_students=75, seed=23)
-    res = run_behavioral_clustering(attempts, profiles, tasks, k_range=(2, 4), n_bootstraps=20, seed=23)
-    assert 2 <= res.optimal_k <= 4
+    res = run_behavioral_clustering(attempts, profiles, tasks, k_range=(2, 7), n_bootstraps=20, seed=23)
+    # Small-sample guard must activate for N=75 < 150
+    assert res.small_sample_mode is True
+    assert res.covariance_type == "diag"
+    assert 2 <= res.optimal_k <= 3
     assert not res.features[FEATURE_COLS].isna().any().any()
     assert len(res.bootstrap_ari) == 20
     assert -1.0 <= res.ari_median <= 1.0

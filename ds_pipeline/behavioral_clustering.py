@@ -49,6 +49,8 @@ class ClusteringSummary:
     ari_ci_hi: float
     gmm_vs_lca_ari: float
     n_students: int
+    small_sample_mode: bool = False
+    covariance_type: str = "full"
 
 
 def extract_dense_behavioral_features(
@@ -182,14 +184,19 @@ def run_behavioral_clustering(
     scaler = StandardScaler()
     X_std = scaler.fit_transform(feat_df[FEATURE_COLS].values.astype(float))
 
+    # Small-sample anti-overfitting guard for pilot scale (N < 150)
+    small_sample_mode = n_students < 150
+    cov_type = "diag" if small_sample_mode else "full"
     k_lo, k_hi = k_range
+    if small_sample_mode:
+        k_hi = min(k_hi, 3)
     k_hi = min(k_hi, max(k_lo, n_students // 5))
     bic_rows: list[dict[str, Any]] = []
     models: dict[int, GaussianMixture] = {}
     for k in range(k_lo, k_hi + 1):
         gm = GaussianMixture(
             n_components=k,
-            covariance_type="full",
+            covariance_type=cov_type,
             reg_covar=1e-4,
             n_init=10,
             random_state=seed,
@@ -232,7 +239,7 @@ def run_behavioral_clustering(
         try:
             gm_b = GaussianMixture(
                 n_components=optimal_k,
-                covariance_type="full",
+                covariance_type=cov_type,
                 reg_covar=1e-4,
                 n_init=3,
                 random_state=seed + b + 1,
@@ -256,4 +263,6 @@ def run_behavioral_clustering(
         ari_ci_hi=float(np.percentile(ari_arr, 97.5)),
         gmm_vs_lca_ari=gmm_vs_lca_ari,
         n_students=n_students,
+        small_sample_mode=small_sample_mode,
+        covariance_type=cov_type,
     )
