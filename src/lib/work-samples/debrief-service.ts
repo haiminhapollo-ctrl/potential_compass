@@ -157,12 +157,24 @@ export function gradeAttemptOnServer(
   });
 
   const revisionCount = Math.max(0, Math.round(payload.revisionCount ?? 0));
+  const offlineEventCount = Math.max(0, Math.round(payload.offlineEventCount ?? 0));
+  const visibilityHiddenCount = Math.max(0, Math.round(payload.visibilityHiddenCount ?? 0));
 
   const dropoffStep =
     payload.status === "abandoned"
       ? task.steps.find((s) => s.id === payload.abandonedAtStepId)?.order ??
         payload.dropoffStep ??
         1
+      : null;
+
+  const rawHour = payload.abandonLocalHour;
+  const abandonLocalHour =
+    payload.status === "abandoned" &&
+    typeof rawHour === "number" &&
+    Number.isInteger(rawHour) &&
+    rawHour >= 0 &&
+    rawHour <= 23
+      ? rawHour
       : null;
 
   const nowMs = Date.now();
@@ -200,6 +212,9 @@ export function gradeAttemptOnServer(
     revisionCount,
     dropoffStep,
     returnLatencySec,
+    offlineEventCount,
+    visibilityHiddenCount,
+    abandonLocalHour,
     recPolicy: payload.recPolicy ?? null,
     recPropensity: payload.recPropensity ?? null,
     syncedAt: new Date(nowMs).toISOString(),

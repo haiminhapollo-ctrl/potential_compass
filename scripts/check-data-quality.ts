@@ -88,11 +88,14 @@ async function main() {
   );
   report(
     "LOI",
-    "Work Sample telemetry co gia tri am (stepDurationsMs / hintClicksPerStep)",
+    "Work Sample telemetry co gia tri am (stepDurationsMs / hintClicksPerStep / offlineEventCount / visibilityHiddenCount)",
     d.taskAttempts.filter((a) =>
       (a.stepDurationsMs ?? []).some((v) => v < 0) ||
       (a.hintClicksPerStep ?? []).some((v) => v < 0) ||
-      (a.revisionCount ?? 0) < 0
+      (a.revisionCount ?? 0) < 0 ||
+      (a.offlineEventCount ?? 0) < 0 ||
+      (a.visibilityHiddenCount ?? 0) < 0 ||
+      (a.abandonLocalHour !== null && a.abandonLocalHour !== undefined && (a.abandonLocalHour < 0 || a.abandonLocalHour > 23))
     ).map((a) => a.attemptId),
     d.taskAttempts.length
   );

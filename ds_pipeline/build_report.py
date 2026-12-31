@@ -105,20 +105,30 @@ def _plot_fig1_monte_carlo(curves: pd.DataFrame, out_path: Path) -> None:
     plt.close(fig)
 
 
-def _plot_fig2_survival(km_overall: pd.DataFrame, km_by_domain: dict[str, pd.DataFrame], mnar_bias: pd.DataFrame, out_path: Path) -> None:
+def _plot_fig2_survival(
+    km_overall: pd.DataFrame,
+    km_upper_bound: pd.DataFrame,
+    km_by_domain: dict[str, pd.DataFrame],
+    mnar_bias: pd.DataFrame,
+    out_path: Path,
+) -> None:
     fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.4))
 
     if not km_overall.empty:
         xs = np.concatenate(([0.0], km_overall["step"].values))
         ys = np.concatenate(([1.0], km_overall["surv_prob"].values))
-        axes[0].step(xs, ys, where="post", color="#1E3A5F", linewidth=2.6, label="Overall (Kaplan-Meier)")
-        domain_colors = ["#0F766E", "#64748B", "#B45309", "#334155", "#0284C7", "#7C3AED"]
-        for i, (dom, df_d) in enumerate(sorted(km_by_domain.items())[:4]):
+        axes[0].step(xs, ys, where="post", color="#1E3A5F", linewidth=2.6, label="Declared Intentional (Lower Drop Bound)")
+    if not km_upper_bound.empty:
+        xu = np.concatenate(([0.0], km_upper_bound["step"].values))
+        yu = np.concatenate(([1.0], km_upper_bound["surv_prob"].values))
+        axes[0].step(xu, yu, where="post", color="#B45309", linewidth=2.2, linestyle="--", label="All-Cause Step 2+ Uncorroborated (Upper)")
+        domain_colors = ["#0F766E", "#64748B", "#334155", "#0284C7"]
+        for i, (dom, df_d) in enumerate(sorted(km_by_domain.items())[:3]):
             xd = np.concatenate(([0.0], df_d["step"].values))
             yd = np.concatenate(([1.0], df_d["surv_prob"].values))
             short = dom.replace("_", " ").title()[:18]
-            axes[0].step(xd, yd, where="post", color=domain_colors[i % len(domain_colors)], linewidth=1.2, alpha=0.8, label=short)
-    axes[0].set_title("A. Step-Level Survival (Intentional Drop-off)", fontweight="bold", color="#0F172A")
+            axes[0].step(xd, yd, where="post", color=domain_colors[i % len(domain_colors)], linewidth=1.0, alpha=0.65, label=short)
+    axes[0].set_title("A. Step-Level Survival Sensitivity Bounds", fontweight="bold", color="#0F172A")
     axes[0].set_xlabel("Task Step (1–4)")
     axes[0].set_ylabel("P(Still Active)")
     axes[0].set_xlim(0, 4.2)
@@ -252,7 +262,13 @@ def build_report(data_dir: Path, out_dir: Path, bootstraps: int = 200) -> Path:
     )
 
     _plot_fig1_monte_carlo(mc.curves, fig_dir / "fig1_monte_carlo_convergence.svg")
-    _plot_fig2_survival(surv.km_overall, surv.km_by_domain, surv.mnar_bias, fig_dir / "fig2_survival_mnar_steps.svg")
+    _plot_fig2_survival(
+        surv.km_overall,
+        surv.km_upper_bound,
+        surv.km_by_domain,
+        surv.mnar_bias,
+        fig_dir / "fig2_survival_mnar_steps.svg",
+    )
     _plot_fig3_mixed_effects(lme.task_effects, lme.icc, fig_dir / "fig3_mixed_effects_calibration.svg")
     _plot_fig4_clustering(clust.bic_table, clust.optimal_k, clust.bootstrap_ari, fig_dir / "fig4_gmm_bic_bootstrap_ari.svg")
 
@@ -273,11 +289,11 @@ def build_report(data_dir: Path, out_dir: Path, bootstraps: int = 200) -> Path:
 - **Data source:** {source_note}
 - **Dataset size:** {len(ds.students)} students · {len(ds.tasks)} exploration tasks · {len(ds.attempts)} Work Sample attempts
 
-> **Design Goal:** Replace heuristic weight-blending and cargo-cult ML with an orthogonal **Two-Axis Measurement Model** (`Interest × Friction Fit`), conjugate **Bayesian Updating**, an **Information-Gain Multi-Armed Bandit**, **MNAR Step-Level Survival Modeling**, **Hierarchical Mixed-Effects Calibration**, and **Domain-Agnostic Behavioral Clustering** validated via **Bootstrap ARI**.
+> **Design Goal:** Replace heuristic weight-blending and cargo-cult ML with an orthogonal **Two-Axis Measurement Model** (`Interest × Friction Fit`), conjugate **Bayesian Updating**, an **Information-Gain Multi-Armed Bandit**, **MNAR Step-Level Survival Modeling** (with Sensitivity Bounds & Telemetry Corroboration), **Hierarchical Mixed-Effects Calibration**, and **Domain-Agnostic Behavioral Clustering** validated via **Bootstrap ARI**.
 
 ---
 
-## 1. Monte Carlo Simulation & Bandit Convergence
+## 1. Monte Carlo Simulation & Bandit Convergence *(Synthetic Estimator Sanity Check)*
 
 Benchmarks 5 policies across `N = 600` simulated students spanning 4 behavioral archetypes (`low_confidence`, `hint_separation`, `ultra_sparse`, `mnar_dropoff`) over `T = 6` Work Sample attempts.
 
@@ -291,19 +307,29 @@ Benchmarks 5 policies across `N = 600` simulated students spanning 4 behavioral 
 
 ---
 
-## 2. Step-Level Survival Analysis & MNAR Handling
+## 2. Step-Level Survival Analysis, Sensitivity Bounds & MNAR Handling
 
-Models Work Sample drop-offs (`steps 1–4`) as **Missing Not At Random (MNAR)**:
-- `event = 1`: intentional drop-off (`lost_interest_or_too_hard` / `soft_disconfirmation`)
-- `event = 0` (right-censored): task completed or interrupted by network/time constraints.
-- Analyzed attempts (excluding `low_confidence`): **{surv.n_total}** total, **{surv.n_events}** intentional drop-off events.
+Models Work Sample drop-offs (`steps 1–4`) under **two sensitivity regimes** so conclusions do not rely blindly on uncorroborated self-reported `abandon_reason`:
+- **Declared intentional (lower drop bound):** `event = 1` only for `lost_interest_or_too_hard` / `soft_disconfirmation`; declared objective interruptions right-censored.
+- **All-cause step 2+ uncorroborated (upper drop bound):** `event = 1` for ANY step 2+ abandonment unless corroborated by objective browser telemetry (`offline_event_count > 0` for network claims; `visibility_hidden_count > 0` for time/interruption claims).
+- Analyzed attempts (excluding `low_confidence`): **{surv.n_total}** total · **{surv.n_events}** declared events · **{surv.n_events_upper_bound}** upper-bound events.
+- **EPV >= 10 Guard:** 2-feature Cox PH (`ties='efron'`) runs only when `n_events >= 20`; otherwise falls back cleanly to Kaplan–Meier.
 
 ![Step-Level Survival & MNAR Bias](figures/fig2_survival_mnar_steps.svg)
 
-### Cox Proportional Hazards (`ties='efron'`)
+### Censoring Sensitivity Bounds (Declared vs. All-Cause Step 2+)
+{_df_to_markdown(surv.sensitivity_bounds)}
+
+### Objective Telemetry Corroboration Audit (`abandon_reason` vs. Browser Events)
+{_df_to_markdown(surv.corroboration_summary)}
+
+### Cox Proportional Hazards — Declared Intentional (`ties='efron'`, requires `n_events >= 20`)
 {_df_to_markdown(surv.cox_results)}
 
-### Controlled MNAR Bias Comparison
+### Cox Proportional Hazards — Upper Drop Bound (`ties='efron'`, requires `n_events >= 20`)
+{_df_to_markdown(surv.cox_upper_bound)}
+
+### Controlled MNAR Bias Comparison *(Synthetic Sanity Check)*
 {_df_to_markdown(surv.mnar_bias)}
 
 ---
@@ -331,7 +357,8 @@ Rather than imputing zeros into a 60–80% sparse `student × 8-domain` matrix, 
 3. `hint_dependency_rate` — total hint clicks per attempted step
 4. `intentional_abandonment_rate` — share of `soft_disconfirmation` attempts
 
-- **BIC-selected optimal clusters:** `K* = {clust.optimal_k}`
+- **Small-sample anti-overfitting guard (`N < 150`):** `{"ACTIVE (covariance_type='diag', K in 2..3)" if clust.small_sample_mode else "OFF (covariance_type='full', K in 2..7)"}`
+- **BIC-selected optimal clusters:** `K* = {clust.optimal_k}` (`covariance_type = {clust.covariance_type}`)
 - **GMM vs. Bernoulli EM LCA concordance (ARI):** `{clust.gmm_vs_lca_ari:.3f}`
 - **Bootstrap stability (`B = {len(clust.bootstrap_ari)}`):** Mean ARI = `{clust.ari_mean:.3f}`, Median ARI = `{clust.ari_median:.3f}`, 95% CI = `[{clust.ari_ci_lo:.3f}, {clust.ari_ci_hi:.3f}]`
 

@@ -1,14 +1,14 @@
 # Potential Compass — Data Science & Statistical Validation Report (v2.0)
 
-- **Generated:** 2026-12-30 04:50 UTC
+- **Generated:** 2026-12-31 05:02 UTC
 - **Data source:** **SIMULATION BENCHMARK** (`sim-pilot/data` — synthetic data generated through real app logic for methodological validation, NOT real student outcomes).
-- **Dataset size:** 140 students · 7 exploration tasks · 253 Work Sample attempts
+- **Dataset size:** 140 students · 7 exploration tasks · 275 Work Sample attempts
 
-> **Design Goal:** Replace heuristic weight-blending and cargo-cult ML with an orthogonal **Two-Axis Measurement Model** (`Interest × Friction Fit`), conjugate **Bayesian Updating**, an **Information-Gain Multi-Armed Bandit**, **MNAR Step-Level Survival Modeling**, **Hierarchical Mixed-Effects Calibration**, and **Domain-Agnostic Behavioral Clustering** validated via **Bootstrap ARI**.
+> **Design Goal:** Replace heuristic weight-blending and cargo-cult ML with an orthogonal **Two-Axis Measurement Model** (`Interest × Friction Fit`), conjugate **Bayesian Updating**, an **Information-Gain Multi-Armed Bandit**, **MNAR Step-Level Survival Modeling** (with Sensitivity Bounds & Telemetry Corroboration), **Hierarchical Mixed-Effects Calibration**, and **Domain-Agnostic Behavioral Clustering** validated via **Bootstrap ARI**.
 
 ---
 
-## 1. Monte Carlo Simulation & Bandit Convergence
+## 1. Monte Carlo Simulation & Bandit Convergence *(Synthetic Estimator Sanity Check)*
 
 Benchmarks 5 policies across `N = 600` simulated students spanning 4 behavioral archetypes (`low_confidence`, `hint_separation`, `ultra_sparse`, `mnar_dropoff`) over `T = 6` Work Sample attempts.
 
@@ -33,22 +33,41 @@ Benchmarks 5 policies across `N = 600` simulated students spanning 4 behavioral 
 
 ---
 
-## 2. Step-Level Survival Analysis & MNAR Handling
+## 2. Step-Level Survival Analysis, Sensitivity Bounds & MNAR Handling
 
-Models Work Sample drop-offs (`steps 1–4`) as **Missing Not At Random (MNAR)**:
-- `event = 1`: intentional drop-off (`lost_interest_or_too_hard` / `soft_disconfirmation`)
-- `event = 0` (right-censored): task completed or interrupted by network/time constraints.
-- Analyzed attempts (excluding `low_confidence`): **222** total, **37** intentional drop-off events.
+Models Work Sample drop-offs (`steps 1–4`) under **two sensitivity regimes** so conclusions do not rely blindly on uncorroborated self-reported `abandon_reason`:
+- **Declared intentional (lower drop bound):** `event = 1` only for `lost_interest_or_too_hard` / `soft_disconfirmation`; declared objective interruptions right-censored.
+- **All-cause step 2+ uncorroborated (upper drop bound):** `event = 1` for ANY step 2+ abandonment unless corroborated by objective browser telemetry (`offline_event_count > 0` for network claims; `visibility_hidden_count > 0` for time/interruption claims).
+- Analyzed attempts (excluding `low_confidence`): **251** total · **39** declared events · **39** upper-bound events.
+- **EPV >= 10 Guard:** 2-feature Cox PH (`ties='efron'`) runs only when `n_events >= 20`; otherwise falls back cleanly to Kaplan–Meier.
 
 ![Step-Level Survival & MNAR Bias](figures/fig2_survival_mnar_steps.svg)
 
-### Cox Proportional Hazards (`ties='efron'`)
+### Censoring Sensitivity Bounds (Declared vs. All-Cause Step 2+)
+| regime | n_events | event_rate | km_step4_survival | cox_fitted |
+| --- | --- | --- | --- | --- |
+| declared_intentional (lower_drop_bound) | 39 | 0.155 | 0.840 | 1 |
+| all_cause_step2plus_uncorroborated (upper_drop_bound) | 39 | 0.155 | 0.840 | 1 |
+
+### Objective Telemetry Corroboration Audit (`abandon_reason` vs. Browser Events)
+| declared_reason | total_claims | corroborated | uncorroborated | corroboration_rate |
+| --- | --- | --- | --- | --- |
+| technical_or_network_issue | 4 | 4 | 0 | 1.000 |
+| interrupted_or_no_time | 6 | 6 | 0 | 1.000 |
+
+### Cox Proportional Hazards — Declared Intentional (`ties='efron'`, requires `n_events >= 20`)
 | covariate | coef | hazard_ratio | ci_lo | ci_hi | p_value |
 | --- | --- | --- | --- | --- | --- |
-| mean_step_sec | -1.188 | 0.305 | 0.197 | 0.471 | 0.000 |
-| hint_rate | 1.021 | 2.775 | 1.937 | 3.975 | 0.000 |
+| mean_step_sec | -1.122 | 0.326 | 0.204 | 0.521 | 0.000 |
+| hint_rate | 0.634 | 1.884 | 1.292 | 2.749 | 0.001 |
 
-### Controlled MNAR Bias Comparison
+### Cox Proportional Hazards — Upper Drop Bound (`ties='efron'`, requires `n_events >= 20`)
+| covariate | coef | hazard_ratio | ci_lo | ci_hi | p_value |
+| --- | --- | --- | --- | --- | --- |
+| mean_step_sec | -1.122 | 0.326 | 0.204 | 0.521 | 0.000 |
+| hint_rate | 0.634 | 1.884 | 1.292 | 2.749 | 0.001 |
+
+### Controlled MNAR Bias Comparison *(Synthetic Sanity Check)*
 | strategy | estimated_mean | mean_bias | rmse_vs_truth | drop_rate |
 | --- | --- | --- | --- | --- |
 | complete_case_deletion | 0.486 | 0.506 | 0.490 | 0.473 |
@@ -59,59 +78,54 @@ Models Work Sample drop-offs (`steps 1–4`) as **Missing Not At Random (MNAR)**
 
 ## 3. Hierarchical Linear Mixed-Effects Calibration (IRT / Alpha–Beta)
 
-Fits `friction_tolerance ~ 0 + C(task_id) + (1 | student)` on valid completed attempts (`n_obs = 169`, `n_students = 89`, `n_tasks = 7`):
-- **Student rating severity variance** (`Var(b_s)`): `0.179`
-- **Residual variance** (`Var(eps)`): `0.929`
-- **Intraclass Correlation (ICC):** `0.162`
-- **Ground-truth task friction correlation:** `0.678`
+Fits `friction_tolerance ~ 0 + C(task_id) + (1 | student)` on valid completed attempts (`n_obs = 202`, `n_students = 101`, `n_tasks = 7`):
+- **Student rating severity variance** (`Var(b_s)`): `0.312`
+- **Residual variance** (`Var(eps)`): `0.753`
+- **Intraclass Correlation (ICC):** `0.293`
+- **Ground-truth task friction correlation:** `0.866`
 
 ![Mixed-Effects Task Friction Offsets](figures/fig3_mixed_effects_calibration.svg)
 
 ### Task Friction Estimates
 | task_id | estimated_mean | friction_effect | centered_effect | se | ci_lo | ci_hi | n_attempts |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| task_nong_lam_o_nhiem_kenh | 3.227 | 0.408 | -0.408 | 0.227 | -0.854 | 0.038 | 21 |
-| task_xa_hoi_hoa_giai_san | 3.235 | 0.400 | -0.400 | 0.233 | -0.857 | 0.057 | 20 |
-| task_suc_khoe_phong_y_te | 3.610 | 0.025 | -0.025 | 0.229 | -0.473 | 0.423 | 21 |
-| task_kinh_doanh_du_toan_hoi_trai | 3.712 | -0.077 | 0.077 | 0.188 | -0.291 | 0.445 | 31 |
-| task_khoa_hoc_rain_log | 3.782 | -0.147 | 0.147 | 0.188 | -0.222 | 0.516 | 31 |
-| task_ky_thuat_cb_xuong_may | 3.828 | -0.193 | 0.193 | 0.200 | -0.199 | 0.585 | 27 |
-| task_nghe_thuat_to_roi_den_trang | 4.051 | -0.416 | 0.416 | 0.245 | -0.064 | 0.896 | 18 |
+| task_nong_lam_o_nhiem_kenh | 3.162 | 0.578 | -0.578 | 0.206 | -0.982 | -0.175 | 23 |
+| task_xa_hoi_hoa_giai_san | 3.594 | 0.146 | -0.146 | 0.196 | -0.529 | 0.238 | 26 |
+| task_ky_thuat_cb_xuong_may | 3.745 | -0.004 | 0.004 | 0.196 | -0.379 | 0.388 | 26 |
+| task_nghe_thuat_to_roi_den_trang | 3.806 | -0.066 | 0.066 | 0.191 | -0.308 | 0.440 | 27 |
+| task_kinh_doanh_du_toan_hoi_trai | 3.821 | -0.081 | 0.081 | 0.166 | -0.245 | 0.407 | 36 |
+| task_suc_khoe_phong_y_te | 3.997 | -0.257 | 0.257 | 0.176 | -0.088 | 0.602 | 32 |
+| task_khoa_hoc_rain_log | 4.055 | -0.315 | 0.315 | 0.176 | -0.029 | 0.660 | 32 |
 
 ---
 
 ## 4. Domain-Agnostic Behavioral Clustering (GMM + BIC + LCA + Bootstrap ARI)
 
-Rather than imputing zeros into a 60–80% sparse `student × 8-domain` matrix, clustering uses a **4D dense, domain-agnostic vector** (`n_students = 99`):
+Rather than imputing zeros into a 60–80% sparse `student × 8-domain` matrix, clustering uses a **4D dense, domain-agnostic vector** (`n_students = 107`):
 1. `mean_expectation_gap` — standardized survey prior minus standardized `frictionTolerance`
 2. `persistence_index` — `log1p(mean pre-hint struggle latency in seconds)`
 3. `hint_dependency_rate` — total hint clicks per attempted step
 4. `intentional_abandonment_rate` — share of `soft_disconfirmation` attempts
 
-- **BIC-selected optimal clusters:** `K* = 5`
-- **GMM vs. Bernoulli EM LCA concordance (ARI):** `0.403`
-- **Bootstrap stability (`B = 200`):** Mean ARI = `0.506`, Median ARI = `0.448`, 95% CI = `[0.312, 0.894]`
+- **Small-sample anti-overfitting guard (`N < 150`):** `ACTIVE (covariance_type='diag', K in 2..3)`
+- **BIC-selected optimal clusters:** `K* = 3` (`covariance_type = diag`)
+- **GMM vs. Bernoulli EM LCA concordance (ARI):** `0.002`
+- **Bootstrap stability (`B = 200`):** Mean ARI = `0.766`, Median ARI = `0.824`, 95% CI = `[0.422, 1.000]`
 
 ![GMM BIC & Bootstrap ARI](figures/fig4_gmm_bic_bootstrap_ari.svg)
 
 ### BIC Model Selection Table
 | k | bic | aic | log_lik |
 | --- | --- | --- | --- |
-| 2.00 | 581.55 | 506.29 | -224.15 |
-| 3.00 | 605.61 | 491.43 | -201.71 |
-| 4.00 | 603.91 | 450.79 | -166.40 |
-| 5.00 | 538.86 | 346.82 | -99.41 |
-| 6.00 | 574.76 | 343.79 | -82.89 |
-| 7.00 | 579.51 | 309.62 | -50.81 |
+| 2.00 | 626.92 | 581.48 | -273.74 |
+| 3.00 | 576.63 | 507.14 | -227.57 |
 
 ### Cluster Behavioral Profiles (Raw Feature Means)
 | cluster | mean_expectation_gap | persistence_index | hint_dependency_rate | intentional_abandonment_rate | n_attempts | n_students |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0.000 | 0.356 | 3.331 | 0.785 | 0.000 | 1.881 | 42.000 |
-| 1.000 | 0.907 | 3.809 | 0.133 | 0.000 | 2.069 | 29.000 |
-| 2.000 | 0.000 | 2.878 | 0.700 | 1.000 | 1.000 | 5.000 |
-| 3.000 | -0.392 | 3.609 | 0.412 | 0.296 | 4.250 | 8.000 |
-| 4.000 | 1.182 | 3.177 | 0.535 | 0.503 | 2.933 | 15.000 |
+| 0.000 | 0.385 | 3.386 | 0.273 | 0.000 | 1.982 | 56.000 |
+| 1.000 | 0.084 | 3.642 | 1.119 | 0.000 | 2.095 | 21.000 |
+| 2.000 | 0.262 | 3.484 | 0.498 | 0.497 | 3.200 | 30.000 |
 
 ---
 

@@ -141,6 +141,9 @@ Tách biệt hoàn toàn với `activities` / `activity_logs` legacy (chỉ đ�
 | `task_attempts.revision_count` | meta | integer ≥ 0 | Số lần sửa đáp án (đã debounce cho text/số) |
 | `task_attempts.dropoff_step` | meta | smallint 1..4 hoặc `null` | Bước chính xác học sinh dừng bài (đầu vào Survival / MNAR) |
 | `task_attempts.return_latency_sec` | derived | integer ≥ 0 hoặc `null` | Giây kể từ lượt `TaskAttempt` liền trước đến khi bắt đầu lượt này |
+| `task_attempts.offline_event_count` | meta | integer ≥ 0 | Số lần trình duyệt ghi nhận mất mạng (`window` event `offline`) trong phiên làm bài — dùng đối chiếu lý do `technical_or_network_issue` |
+| `task_attempts.visibility_hidden_count` | meta | integer ≥ 0 | Số lần chuyển tab/ẩn màn hình (`visibilitychange`) trong phiên — dùng đối chiếu lý do `interrupted_or_no_time` |
+| `task_attempts.abandon_local_hour` | meta | smallint 0..23 hoặc `null` | Giờ cục bộ lúc dừng bài (`null` nếu hoàn thành) — dùng phát hiện dừng đồng loạt cuối tiết học |
 | `task_attempts.low_confidence` | derived | boolean | Cờ bấm lướt (`totalActiveSec < 60s` hoặc `>50%` bước `<10s`) — lọc bỏ hoàn toàn khi cập nhật Bayesian |
 | `task_attempts.hint_separation` | derived | boolean | Tố chất cao nhưng thiếu kiến thức nền — không trừ điểm, báo bổ trợ |
 | `task_attempts.soft_disconfirmation` | derived | boolean | Bỏ dở bước 2–4 do `lost_interest_or_too_hard` — tín hiệu mềm MNAR |

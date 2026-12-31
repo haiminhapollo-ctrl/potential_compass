@@ -77,6 +77,9 @@ export async function submitTaskAttemptAction(
     hintTimeToClickMs: rawAttempt.hintTimeToClickMs,
     revisionCount: rawAttempt.revisionCount,
     dropoffStep: rawAttempt.dropoffStep,
+    offlineEventCount: rawAttempt.offlineEventCount,
+    visibilityHiddenCount: rawAttempt.visibilityHiddenCount,
+    abandonLocalHour: rawAttempt.abandonLocalHour,
     recPolicy: rawAttempt.recPolicy,
     recPropensity: rawAttempt.recPropensity,
   });

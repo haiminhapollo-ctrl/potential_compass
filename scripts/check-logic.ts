@@ -1627,12 +1627,19 @@ async function workSampleChecks() {
     hintTimeToClickMs: [null, 28500, null, 19000],
     revisionCount: 3,
     dropoffStep: null,
+    offlineEventCount: 1,
+    visibilityHiddenCount: 2,
+    abandonLocalHour: null,
     recPolicy: "thompson",
     recPropensity: 0.25,
   };
   assert(
     workSampleAttemptPayloadSchema.safeParse(fullV2Payload).success,
     "workSampleAttemptPayloadSchema chap nhan day du telemetry v2.0 (co null cho buoc khong bam goi y)"
+  );
+  assert(
+    !workSampleAttemptPayloadSchema.safeParse({ ...fullV2Payload, abandonLocalHour: 25 }).success,
+    "workSampleAttemptPayloadSchema tu choi abandonLocalHour ngoai mien 0-23"
   );
 
   // 2) normalCdf & Thurstonian/Luce single-student prior
