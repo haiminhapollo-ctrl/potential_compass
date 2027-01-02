@@ -786,7 +786,7 @@ export function WorkSampleRunner({
               {domainIcon} {domainName}
             </Badge>
             {workstation && (
-              <span className="rounded-full border border-[#0071E3]/30 bg-[#0071E3]/[0.06] px-2.5 py-0.5 text-xs font-semibold text-[#0071E3]">
+              <span className="rounded-full border border-[#1E3A5F]/30 bg-[#1E3A5F]/[0.06] px-2.5 py-0.5 text-xs font-semibold text-[#1E3A5F]">
                 {workstation.rhythmLabel}
               </span>
             )}
@@ -838,7 +838,7 @@ export function WorkSampleRunner({
                       key={sp.label}
                       className={`rounded-xl border px-2.5 py-2 text-xs ${
                         isCurrent
-                          ? "border-[#0071E3] bg-[#0071E3]/[0.07] text-[#1D1D1F]"
+                          ? "border-[#1E3A5F] bg-[#1E3A5F]/[0.07] text-[#1D1D1F]"
                           : isDone
                             ? "border-status-success/40 bg-status-success-wash text-status-success-deep"
                             : "border-[#D2D2D7]/80 bg-[#F5F5F7] text-[#6E6E73]"
@@ -882,7 +882,7 @@ export function WorkSampleRunner({
                   onClick={() => setDeskTab("workbench")}
                   className={`focus-ring min-h-[44px] rounded-xl px-2 py-2 text-xs font-semibold ${
                     deskTab === "workbench"
-                      ? "bg-white text-[#0071E3] shadow-sm"
+                      ? "bg-white text-[#1E3A5F] shadow-sm"
                       : "text-[#6E6E73]"
                   }`}
                 >
@@ -893,7 +893,7 @@ export function WorkSampleRunner({
                   onClick={handleOpenInboxTab}
                   className={`focus-ring relative min-h-[44px] rounded-xl px-2 py-2 text-xs font-semibold ${
                     deskTab === "inbox"
-                      ? "bg-white text-[#0071E3] shadow-sm"
+                      ? "bg-white text-[#1E3A5F] shadow-sm"
                       : "text-[#6E6E73]"
                   }`}
                 >
@@ -907,7 +907,7 @@ export function WorkSampleRunner({
                   onClick={() => setDeskTab("dossier")}
                   className={`focus-ring min-h-[44px] rounded-xl px-2 py-2 text-xs font-semibold ${
                     deskTab === "dossier"
-                      ? "bg-white text-[#0071E3] shadow-sm"
+                      ? "bg-white text-[#1E3A5F] shadow-sm"
                       : "text-[#6E6E73]"
                   }`}
                 >
@@ -926,7 +926,7 @@ export function WorkSampleRunner({
               {deskTab === "inbox" && (
                 <Card className="space-y-3 p-4">
                   <div className="flex items-center justify-between">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#0071E3]">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#1E3A5F]">
                       Hộp thư công việc ca trực
                     </p>
                     <span className="text-xs text-[#6E6E73]">
@@ -1019,7 +1019,7 @@ export function WorkSampleRunner({
                       done
                         ? "bg-brand-600"
                         : active
-                          ? "bg-[#0071E3]/40"
+                          ? "bg-[#1E3A5F]/40"
                           : "bg-chart-track"
                     }`}
                   />
@@ -1027,7 +1027,7 @@ export function WorkSampleRunner({
               })}
               <span
                 className={`h-2 rounded-xl ${
-                  phase === "reflection" ? "bg-[#0071E3]/40" : "bg-chart-track"
+                  phase === "reflection" ? "bg-[#1E3A5F]/40" : "bg-chart-track"
                 }`}
               />
             </div>
@@ -1166,7 +1166,7 @@ export function WorkSampleRunner({
                         }}
                         className={`focus-ring flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm font-semibold ${
                           selected
-                            ? "border-[#0071E3] bg-[#0071E3]/[0.06] text-[#1D1D1F]"
+                            ? "border-[#1E3A5F] bg-[#1E3A5F]/[0.06] text-[#1D1D1F]"
                             : "border-[#D2D2D7] bg-surface-card text-ink-800"
                         }`}
                       >
@@ -1185,7 +1185,7 @@ export function WorkSampleRunner({
                         onClick={() => setFrictionTolerance(opt.value)}
                         className={`focus-ring flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm font-semibold ${
                           selected
-                            ? "border-[#0071E3] bg-[#0071E3]/[0.06] text-[#1D1D1F]"
+                            ? "border-[#1E3A5F] bg-[#1E3A5F]/[0.06] text-[#1D1D1F]"
                             : "border-[#D2D2D7] bg-surface-card text-ink-800"
                         }`}
                       >
@@ -1200,7 +1200,7 @@ export function WorkSampleRunner({
               {workstation && (
                 <div className="space-y-4 rounded-2xl border border-[#D2D2D7]/80 bg-[#F5F5F7] p-4">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#0071E3]">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#1E3A5F]">
                       Phân rã cảm xúc theo từng khâu (tách khỏi kết quả thắng/thua)
                     </p>
                     <p className="mt-1 text-sm font-semibold text-[#1D1D1F]">
@@ -1216,7 +1216,7 @@ export function WorkSampleRunner({
                             onClick={() => setMostEnergizingFacet(f.id)}
                             className={`focus-ring flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-left text-xs font-semibold ${
                               selected
-                                ? "border-[#0071E3] bg-[#0071E3]/[0.08] text-[#1D1D1F]"
+                                ? "border-[#1E3A5F] bg-[#1E3A5F]/[0.08] text-[#1D1D1F]"
                                 : "border-[#D2D2D7] bg-white text-[#1D1D1F]"
                             }`}
                           >
@@ -1270,7 +1270,7 @@ export function WorkSampleRunner({
                         onClick={() => setPerceivedDifficulty(opt.value)}
                         className={`focus-ring rounded-xl border px-3 py-2.5 text-xs font-semibold ${
                           selected
-                            ? "border-[#0071E3] bg-[#0071E3]/[0.06] text-[#1D1D1F]"
+                            ? "border-[#1E3A5F] bg-[#1E3A5F]/[0.06] text-[#1D1D1F]"
                             : "border-[#D2D2D7] bg-surface-card text-ink-700"
                         }`}
                       >
@@ -1294,7 +1294,7 @@ export function WorkSampleRunner({
                     }}
                     className={`focus-ring flex-1 rounded-xl border px-4 py-3 text-sm font-semibold ${
                       wouldTryAgain === true
-                        ? "border-[#0071E3] bg-[#0071E3]/[0.06] text-[#1D1D1F]"
+                        ? "border-[#1E3A5F] bg-[#1E3A5F]/[0.06] text-[#1D1D1F]"
                         : "border-[#D2D2D7] bg-surface-card text-ink-800"
                     }`}
                   >
@@ -1332,7 +1332,7 @@ export function WorkSampleRunner({
                           onClick={() => setCompletionExitReason(opt.value)}
                           className={`focus-ring rounded-xl border px-3 py-2.5 text-left text-xs font-semibold ${
                             selected
-                              ? "border-[#0071E3] bg-[#0071E3]/[0.06] text-[#1D1D1F]"
+                              ? "border-[#1E3A5F] bg-[#1E3A5F]/[0.06] text-[#1D1D1F]"
                               : "border-[#D2D2D7] bg-surface-card text-ink-800"
                           }`}
                         >
@@ -1358,7 +1358,7 @@ export function WorkSampleRunner({
                         onClick={() => setNextStepChoice(opt.value)}
                         className={`focus-ring flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm font-semibold ${
                           selected
-                            ? "border-[#0071E3] bg-[#0071E3]/[0.06] text-[#1D1D1F]"
+                            ? "border-[#1E3A5F] bg-[#1E3A5F]/[0.06] text-[#1D1D1F]"
                             : "border-[#D2D2D7] bg-surface-card text-ink-800"
                         }`}
                       >
@@ -1517,14 +1517,14 @@ function StepInputControl({
               onClick={() => toggle(opt.id)}
               className={`focus-ring flex w-full items-start gap-3 rounded-xl border p-3 text-left text-sm font-semibold leading-relaxed ${
                 checked
-                  ? "border-[#0071E3] bg-[#0071E3]/[0.06] text-[#1D1D1F]"
+                  ? "border-[#1E3A5F] bg-[#1E3A5F]/[0.06] text-[#1D1D1F]"
                   : "border-[#D2D2D7] bg-surface-card text-ink-800"
               } disabled:opacity-70`}
             >
               <span
                 className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-xl border text-xs font-semibold ${
                   checked
-                    ? "border-[#0071E3] bg-[#0071E3] text-white"
+                    ? "border-[#1E3A5F] bg-[#1E3A5F] text-white"
                     : "border-[#D2D2D7] bg-surface-page text-transparent"
                 }`}
                 aria-hidden
@@ -1551,14 +1551,14 @@ function StepInputControl({
               onClick={() => onChange(opt.id)}
               className={`focus-ring flex w-full items-start gap-3 rounded-xl border p-3.5 text-left text-sm font-semibold leading-relaxed ${
                 selected
-                  ? "border-[#0071E3] bg-[#0071E3]/[0.06] text-[#1D1D1F]"
+                  ? "border-[#1E3A5F] bg-[#1E3A5F]/[0.06] text-[#1D1D1F]"
                   : "border-[#D2D2D7] bg-surface-card text-ink-800"
               }`}
             >
               <span
                 className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border text-xs font-semibold ${
                   selected
-                    ? "border-[#0071E3] bg-[#0071E3] text-white"
+                    ? "border-[#1E3A5F] bg-[#1E3A5F] text-white"
                     : "border-[#D2D2D7] bg-surface-page text-transparent"
                 }`}
                 aria-hidden
@@ -1591,14 +1591,14 @@ function StepInputControl({
               onClick={() => toggle(opt.id)}
               className={`focus-ring flex w-full items-start gap-3 rounded-xl border p-3.5 text-left text-sm font-semibold leading-relaxed ${
                 checked
-                  ? "border-[#0071E3] bg-[#0071E3]/[0.06] text-[#1D1D1F]"
+                  ? "border-[#1E3A5F] bg-[#1E3A5F]/[0.06] text-[#1D1D1F]"
                   : "border-[#D2D2D7] bg-surface-card text-ink-800"
               }`}
             >
               <span
                 className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-xl border text-xs font-semibold ${
                   checked
-                    ? "border-[#0071E3] bg-[#0071E3] text-white"
+                    ? "border-[#1E3A5F] bg-[#1E3A5F] text-white"
                     : "border-[#D2D2D7] bg-surface-page text-transparent"
                 }`}
                 aria-hidden

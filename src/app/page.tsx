@@ -27,9 +27,7 @@ export default function HomePage() {
       <header className="apple-navbar">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3.5 sm:px-6">
           <Link href="/" className="focus-ring flex items-center gap-2.5 rounded-full">
-            <span className="grid h-8 w-8 shrink-0 place-items-center" aria-hidden="true">
-              <BrandLogo className="h-8 w-8" />
-            </span>
+            <BrandLogo className="h-9 w-9 shrink-0 lg:h-11 lg:w-11" />
             <span className="text-base font-semibold tracking-tight text-[#1D1D1F]">
               Potential Compass
             </span>
@@ -37,7 +35,7 @@ export default function HomePage() {
           <div className="flex items-center gap-3">
             <Link
               href="/giao-vien/dang-nhap"
-              className="focus-ring hidden rounded-full px-4 py-2 text-sm font-normal text-[#1D1D1F] transition-colors duration-200 hover:text-[#0071E3] sm:inline-flex"
+              className="focus-ring hidden rounded-full px-4 py-2 text-sm font-normal text-[#1D1D1F] transition-colors duration-200 hover:text-[#1E3A5F] sm:inline-flex"
             >
               Giáo viên
             </Link>
@@ -80,7 +78,7 @@ export default function HomePage() {
                 key={step.order}
                 className="rounded-3xl border border-[#D2D2D7]/60 bg-[#FFFFFF] p-6 md:p-8"
               >
-                <span className="nums inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#F5F5F7] text-xs font-semibold text-[#1D1D1F]">
+                <span className="nums inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#B45309]/30 bg-[#FFFBEB] text-xs font-semibold text-[#92400E]">
                   {step.order}
                 </span>
                 <h2 className="mt-4 text-lg font-semibold tracking-tight text-[#1D1D1F]">

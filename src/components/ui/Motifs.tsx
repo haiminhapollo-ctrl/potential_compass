@@ -1,42 +1,37 @@
-// Restrained monochrome heritage marks (inline SVG, strictly under 1KB each).
-// LacArrow has been retired. BrocadeRule is strictly for landing and student home headers only.
+// Brand & UI vector marks (inline SVG, transparent background, zero blur/shadows).
+// BrandLogo (ShuttleLogo) uses extracted #1E3A5F navy + #B45309 burnt-orange with tight viewBox.
 
-const RAYS = 14;
-const STAR_POINTS = Array.from({ length: RAYS * 2 }, (_, i) => {
-  const r = i % 2 ? 4.4 : 10.6;
-  const a = (Math.PI * i) / RAYS - Math.PI / 2;
-  return `${(12 + r * Math.cos(a)).toFixed(2)},${(12 + r * Math.sin(a)).toFixed(2)}`;
-}).join(" ");
-
-export function SunStar({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
-      <circle cx="12" cy="12" r="11.2" fill="none" stroke="currentColor" strokeWidth="1" />
-      <polygon points={STAR_POINTS} />
-    </svg>
-  );
-}
-
-// Multi-color 8-pointed compass rose brand logo (inline SVG, under 1KB).
 export function BrandLogo({ className = "" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
-      {/* Diagonal rays */}
-      <polygon points="50,50 29.1,50 18.8,18.8 50,29.1" fill="#274c77" />
-      <polygon points="50,50 50,29.1 81.2,18.8 70.9,50" fill="#e11d74" />
-      <polygon points="50,50 70.9,50 81.2,81.2 50,70.9" fill="#881337" />
-      <polygon points="50,50 50,70.9 18.8,81.2 29.1,50" fill="#14532d" />
-      {/* Cardinal rays */}
-      <polygon points="50,6.2 65.4,34.6 50,50 34.6,34.6" fill="#0052cc" />
-      <polygon points="93.8,50 65.4,65.4 50,50 65.4,34.6" fill="#c81e1e" />
-      <polygon points="50,93.8 34.6,65.4 50,50 65.4,65.4" fill="#16a34a" />
-      <polygon points="6.2,50 34.6,34.6 50,50 34.6,65.4" fill="#1b263b" />
-      {/* Center diamonds */}
-      <polygon points="50,37.4 62.6,50 50,62.6 37.4,50" fill="#d97706" />
-      <polygon points="50,44.2 55.8,50 50,55.8 44.2,50" fill="#c2410c" />
+    <svg viewBox="2 2 98 96" fill="none" className={className} aria-hidden="true">
+      <g transform="rotate(-45 50 50)">
+        <path
+          fill="#1E3A5F"
+          fillRule="evenodd"
+          d="M-16 50 C8 36 30 35 50 35 C70 35 92 36 116 50 C92 64 70 65 50 65 C30 65 8 64 -16 50 Z M26 42 H74 A8 8 0 0 1 74 58 H26 A8 8 0 0 1 26 42 Z M47.5 60.8 A2.4 2.4 0 1 0 52.3 60.8 A2.4 2.4 0 1 0 47.5 60.8 Z"
+        />
+        <path d="M14 50 H86" stroke="#B45309" strokeWidth="2.6" strokeLinecap="round" />
+        <path d="M29 43.5 V56.5 M71 43.5 V56.5" stroke="#B45309" strokeWidth="4" strokeLinecap="round" />
+        <path d="M33 45.5 V54.5 M67 45.5 V54.5" stroke="#B45309" strokeWidth="2.2" strokeLinecap="round" />
+        <path
+          d="M37 44.5 L42.5 50 L37 55.5 M43 44.5 L48.5 50 L43 55.5 M49 44.5 L54.5 50 L49 55.5 M55 44.5 L60.5 50 L55 55.5 M61 44.5 L64.5 48 M61 55.5 L64.5 52"
+          stroke="#B45309"
+          strokeWidth="2.1"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </g>
+      <path
+        d="M52 54 C59 64 71 67 79 57 C85 49 89 37 98 33"
+        stroke="#B45309"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
+
+export const ShuttleLogo = BrandLogo;
 
 // Minimalist subtle hairline divider replacing legacy brocade pattern.
 export function BrocadeRule({ className = "" }: { className?: string }) {

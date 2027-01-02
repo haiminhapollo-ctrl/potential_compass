@@ -27,7 +27,7 @@ export function TeacherNav({ isAdmin }: { isAdmin: boolean }) {
               aria-current={active ? "page" : undefined}
               className={`focus-ring inline-flex min-h-[38px] items-center whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-all duration-200 ${
                 active
-                  ? "bg-[#0071E3] text-white hover:bg-[#0077ED]"
+                  ? "bg-[#1E3A5F] text-white hover:bg-[#162D4A]"
                   : "bg-[#1D1D1F] text-white hover:bg-[#333336]"
               }`}
             >

@@ -26,12 +26,7 @@ export default async function TeacherLoginPage({
       className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-8 px-5 py-16 md:py-24"
     >
       <header className="space-y-3 text-center">
-        <span
-          className="mx-auto grid h-12 w-12 place-items-center"
-          aria-hidden="true"
-        >
-          <BrandLogo className="h-12 w-12" />
-        </span>
+        <BrandLogo className="mx-auto h-16 w-16" />
         <h1 className="text-3xl font-semibold tracking-tight text-[#1D1D1F]">
           Đăng nhập Giáo viên
         </h1>

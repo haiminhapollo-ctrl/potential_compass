@@ -8,10 +8,10 @@
 // (xem src/lib/offline/queue.ts), KHONG lien quan file nay.
 // ============================================================================
 
-const CACHE_NAME = "potential-compass-v7"; // v7: DS v2.0 telemetry, 3-question reflection & two-axis bandit UI
+const CACHE_NAME = "potential-compass-v8"; // v8: ShuttleLogo transparent icons, #1E3A5F primary & #B45309 accent
 const OFFLINE_URL = "/offline";
 
-const PRECACHE_URLS = ["/", OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png"];
+const PRECACHE_URLS = ["/", OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png", "/icons/icon-maskable-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

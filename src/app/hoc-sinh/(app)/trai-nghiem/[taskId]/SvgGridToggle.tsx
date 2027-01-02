@@ -169,16 +169,16 @@ export function SvgGridToggle({
                 Boolean(defined?.id && !defined.locked));
 
             const fill = isSelected
-              ? "#0071E3"
+              ? "#1E3A5F"
               : staticFeat
                 ? staticFeat.blocked
                   ? "#D2D2D7"
                   : "#FEF3C7"
                 : legend?.fill ?? "#F5F5F7";
             const stroke = isSelected
-              ? "#0055B3"
+              ? "#0F2036"
               : defined?.id && !defined.locked
-                ? "#0071E3"
+                ? "#1E3A5F"
                 : "#D2D2D7";
             const textColor = isSelected ? "#FFFFFF" : "#18181B";
             const symbol = isSelected
@@ -265,8 +265,8 @@ export function SvgGridToggle({
                   width={pw - 2}
                   height={ph - 2}
                   rx={3}
-                  fill="#0071E3"
-                  stroke="#0055B3"
+                  fill="#1E3A5F"
+                  stroke="#0F2036"
                   strokeWidth={1.5}
                 />
                 <text
@@ -297,7 +297,7 @@ export function SvgGridToggle({
                 onClick={() => setActivePlaceItemId(item.itemId)}
                 className={`focus-ring rounded-xl border px-2.5 py-2 text-xs font-semibold ${
                   active
-                    ? "border-[#0071E3] bg-[#0071E3] text-white hover:bg-[#0077ED]"
+                    ? "border-[#1E3A5F] bg-[#1E3A5F] text-white hover:bg-[#162D4A]"
                     : "border-[#D2D2D7] bg-surface-card text-ink-800"
                 }`}
               >

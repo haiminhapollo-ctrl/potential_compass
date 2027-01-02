@@ -271,7 +271,7 @@ function ClassChip({ href, active, label }: { href: string; active: boolean; lab
       aria-current={active ? "page" : undefined}
       className={`focus-ring rounded-full px-4 py-1.5 text-xs font-medium transition-all duration-200 ${
         active
-          ? "bg-[#0071E3] text-white hover:bg-[#0077ED]"
+          ? "bg-[#1E3A5F] text-white hover:bg-[#162D4A]"
           : "bg-[#1D1D1F] text-white hover:bg-[#333336]"
       }`}
     >

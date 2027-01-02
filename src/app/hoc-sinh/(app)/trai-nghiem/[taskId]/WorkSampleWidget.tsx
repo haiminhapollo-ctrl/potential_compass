@@ -194,7 +194,7 @@ function DataTableSvgBarWidget({
                   isSelected
                     ? "#92400E"
                     : !hasInteractive || item.optionId
-                      ? "#0071E3"
+                      ? "#1E3A5F"
                       : "#94A3B8"
                 }
               />
@@ -341,7 +341,7 @@ function FilterCardsTableWidget({ config }: { config: FilterCardsTableWidgetConf
             onClick={() => setActiveFilters((prev) => ({ ...prev, [group.colIdx]: "" }))}
             className={`focus-ring rounded-full border px-2 py-1 text-xs font-semibold ${
               !activeFilters[group.colIdx]
-                ? "border-[#0071E3] bg-[#0071E3] text-white hover:bg-[#0077ED]"
+                ? "border-[#1E3A5F] bg-[#1E3A5F] text-white hover:bg-[#162D4A]"
                 : "border-[#D2D2D7] bg-surface-card text-ink-700"
             }`}
           >
@@ -361,7 +361,7 @@ function FilterCardsTableWidget({ config }: { config: FilterCardsTableWidgetConf
                 }
                 className={`focus-ring rounded-full border px-2 py-1 text-xs font-semibold ${
                   active
-                    ? "border-[#0071E3] bg-[#0071E3] text-white hover:bg-[#0077ED]"
+                    ? "border-[#1E3A5F] bg-[#1E3A5F] text-white hover:bg-[#162D4A]"
                     : "border-[#D2D2D7] bg-surface-card text-ink-700"
                 }`}
               >
@@ -462,7 +462,7 @@ function BudgetAllocatorWidget({
           width={spentW}
           height={14}
           rx={2}
-          fill={overTotal ? "#B91C1C" : overCeiling ? "#92400E" : "#0071E3"}
+          fill={overTotal ? "#B91C1C" : overCeiling ? "#92400E" : "#1E3A5F"}
         />
         <line x1={ceilingX} x2={ceilingX} y1={2} y2={24} stroke="#92400E" strokeWidth={1.5} strokeDasharray="3 2" />
       </svg>
@@ -486,7 +486,7 @@ function BudgetAllocatorWidget({
               onClick={() => item.optionId && toggleItem(item.optionId)}
               className={`focus-ring flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs ${
                 checked
-                  ? "border-[#0071E3] bg-[#0071E3]/[0.06] text-[#1D1D1F]"
+                  ? "border-[#1E3A5F] bg-[#1E3A5F]/[0.06] text-[#1D1D1F]"
                   : "border-[#D2D2D7]/80 bg-surface-card text-ink-800"
               }`}
             >
@@ -531,7 +531,7 @@ function DocRuleCompareWidget({ config }: { config: DocRuleCompareWidgetConfig }
               onClick={() => setActiveTabId(tab.id)}
               className={`focus-ring flex-1 rounded-xl border px-2.5 py-2 text-xs font-semibold ${
                 isActive
-                  ? "border-[#0071E3] bg-[#0071E3] text-white hover:bg-[#0077ED]"
+                  ? "border-[#1E3A5F] bg-[#1E3A5F] text-white hover:bg-[#162D4A]"
                   : "border-[#D2D2D7] bg-surface-card text-ink-800"
               }`}
             >

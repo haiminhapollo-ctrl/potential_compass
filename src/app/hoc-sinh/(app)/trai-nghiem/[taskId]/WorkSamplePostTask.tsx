@@ -197,9 +197,9 @@ export function WorkSamplePostTask({
       )}
 
       {/* San pham cam ve dong (HTML/CSS phang, dung truc tiep tu TaskAttempt cuc bo) */}
-      <Card className="space-y-4 rounded-3xl border-[#0071E3]/40">
+      <Card className="space-y-4 rounded-3xl border-[#1E3A5F]/40">
         <div className="border-b border-[#D2D2D7]/60 pb-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#0071E3]">
+          <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1E3A5F]">
             {deliverable.eyebrow}
           </p>
           <CardTitle className="mt-1">{deliverable.title}</CardTitle>
@@ -261,7 +261,7 @@ export function WorkSamplePostTask({
       {workstation && (
         <Card className="space-y-4 rounded-3xl border-[#1D1D1F]/15">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#0071E3]">
+            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1E3A5F]">
               Giải mã thực tế · 2 phút cuối ca
             </p>
             <CardTitle className="mt-1">Mặt khuất ngoài màn hình điện thoại</CardTitle>
@@ -307,7 +307,7 @@ export function WorkSamplePostTask({
           {energizedFacet && (
             <div className="space-y-2.5 border-t border-[#D2D2D7]/60 pt-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#0071E3]">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#1E3A5F]">
                   Bản đồ rẽ nhánh nghề lân cận
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-[#6E6E73]">
@@ -328,7 +328,7 @@ export function WorkSamplePostTask({
                 {energizedFacet.adjacentCareers.map((ac) => (
                   <div
                     key={ac.title}
-                    className="rounded-2xl border border-[#0071E3]/25 bg-[#0071E3]/[0.04] p-3.5"
+                    className="rounded-2xl border border-[#1E3A5F]/25 bg-[#1E3A5F]/[0.04] p-3.5"
                   >
                     <p className="text-xs font-bold text-[#1D1D1F]">{ac.title}</p>
                     <p className="mt-1 text-xs leading-relaxed text-[#6E6E73]">{ac.whyMatch}</p>
@@ -367,13 +367,13 @@ export function WorkSamplePostTask({
                     className="focus-ring flex min-h-[52px] w-full items-center justify-between gap-3 px-4 py-3 text-left"
                   >
                     <div>
-                      <span className="inline-block rounded-full bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#0071E3]">
+                      <span className="inline-block rounded-full bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#1E3A5F]">
                         {card.badge}
                       </span>
                       <p className="mt-1 text-sm font-semibold text-[#1D1D1F]">{card.title}</p>
                       <p className="text-xs text-[#6E6E73]">{card.subtitle}</p>
                     </div>
-                    <span className="shrink-0 text-xs font-semibold text-[#0071E3]">
+                    <span className="shrink-0 text-xs font-semibold text-[#1E3A5F]">
                       {opened ? "Thu gọn" : "Đọc thêm →"}
                     </span>
                   </button>
@@ -382,7 +382,7 @@ export function WorkSamplePostTask({
                     <div className="space-y-3 border-t border-[#D2D2D7]/60 bg-white px-4 py-3.5 text-xs leading-relaxed text-[#1D1D1F]">
                       {card.sections.map((sec, idx) => (
                         <div key={idx} className="space-y-1.5">
-                          <p className="font-bold text-[#0071E3]">{sec.heading}</p>
+                          <p className="font-bold text-[#1E3A5F]">{sec.heading}</p>
                           {sec.lines.map((line, lIdx) => (
                             <p key={lIdx}>• {line}</p>
                           ))}
@@ -396,7 +396,7 @@ export function WorkSamplePostTask({
                           className={`focus-ring min-h-[36px] rounded-full border px-3.5 py-1 text-xs font-semibold ${
                             completedPullIds.includes(card.id)
                               ? "border-status-success bg-status-success-wash text-status-success-deep"
-                              : "border-[#0071E3] bg-[#0071E3]/[0.06] text-[#0071E3]"
+                              : "border-[#1E3A5F] bg-[#1E3A5F]/[0.06] text-[#1E3A5F]"
                           }`}
                         >
                           {completedPullIds.includes(card.id)
@@ -426,7 +426,7 @@ export function WorkSamplePostTask({
 
       <Card className="space-y-5 rounded-3xl">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#0071E3]">
+          <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1E3A5F]">
             Tóm tắt kỹ năng & Lộ trình sau lớp 9
           </p>
           <CardTitle className="mt-1">Kỹ năng đã thực hành trong bài</CardTitle>

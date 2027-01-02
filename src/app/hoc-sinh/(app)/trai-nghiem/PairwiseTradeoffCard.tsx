@@ -62,9 +62,9 @@ export function PairwiseTradeoffCard({
   if (done) return null;
 
   return (
-    <Card className="space-y-4 rounded-3xl border-[#0071E3]/40">
+    <Card className="space-y-4 rounded-3xl border-[#1E3A5F]/40">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#0071E3]">
+        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1E3A5F]">
           So sánh nhanh · 15 giây
         </p>
         <CardTitle className="mt-1">
@@ -77,7 +77,7 @@ export function PairwiseTradeoffCard({
           type="button"
           disabled={isPending}
           onClick={() => submit("a")}
-          className="focus-ring flex flex-col items-start gap-2.5 rounded-2xl border border-[#D2D2D7]/80 bg-[#F5F5F7] p-4 text-left transition-all duration-200 hover:border-[#0071E3] hover:bg-[#0071E3]/[0.04]"
+          className="focus-ring flex flex-col items-start gap-2.5 rounded-2xl border border-[#D2D2D7]/80 bg-[#F5F5F7] p-4 text-left transition-all duration-200 hover:border-[#1E3A5F] hover:bg-[#1E3A5F]/[0.04]"
         >
           {domainA && (
             <Badge colorHex={domainA.colorHex}>
@@ -91,7 +91,7 @@ export function PairwiseTradeoffCard({
           type="button"
           disabled={isPending}
           onClick={() => submit("b")}
-          className="focus-ring flex flex-col items-start gap-2.5 rounded-2xl border border-[#D2D2D7]/80 bg-[#F5F5F7] p-4 text-left transition-all duration-200 hover:border-[#0071E3] hover:bg-[#0071E3]/[0.04]"
+          className="focus-ring flex flex-col items-start gap-2.5 rounded-2xl border border-[#D2D2D7]/80 bg-[#F5F5F7] p-4 text-left transition-all duration-200 hover:border-[#1E3A5F] hover:bg-[#1E3A5F]/[0.04]"
         >
           {domainB && (
             <Badge colorHex={domainB.colorHex}>

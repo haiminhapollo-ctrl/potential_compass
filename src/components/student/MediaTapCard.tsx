@@ -93,7 +93,7 @@ export function MediaTapCard({ kind, title, embedUrl, imageUrl, externalUrl }: M
       href={externalUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="focus-ring inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#0071E3] bg-transparent px-6 py-2.5 text-sm font-medium text-[#0071E3] transition-all duration-200 hover:bg-[#0071E3] hover:text-white"
+      className="focus-ring inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#1E3A5F] bg-transparent px-6 py-2.5 text-sm font-medium text-[#1E3A5F] transition-all duration-200 hover:bg-[#1E3A5F] hover:text-white"
     >
       <span>Mở tài liệu minh họa</span>
       <span aria-hidden="true">↗</span>

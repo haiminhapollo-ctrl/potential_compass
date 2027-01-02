@@ -152,11 +152,11 @@ export function WorkSampleHubClient({
             return (
               <Card
                 key={`${task.id}_v${task.version}`}
-                className={`flex flex-col justify-between gap-4 p-6 ${recommended ? "border-[#0071E3] ring-1 ring-[#0071E3]/20" : ""}`}
+                className={`flex flex-col justify-between gap-4 p-6 ${recommended ? "border-[#1E3A5F] ring-1 ring-[#1E3A5F]/20" : ""}`}
               >
                 <div className="space-y-3">
                   {recommended && topRecommendation && (
-                    <div className="inline-flex rounded-full bg-[#0071E3] px-3 py-1 text-xs font-medium text-white">
+                    <div className="inline-flex rounded-full bg-[#1E3A5F] px-3 py-1 text-xs font-medium text-white">
                       {topRecommendation.reasonLabel}
                     </div>
                   )}
@@ -238,7 +238,7 @@ export function WorkSampleHubClient({
                 onClick={() => setSelectedDeepDomain(d.code)}
                 className={`focus-ring min-h-[40px] rounded-full border px-3 py-1.5 text-xs font-semibold ${
                   active
-                    ? "border-[#0071E3] bg-[#0071E3] text-white"
+                    ? "border-[#1E3A5F] bg-[#1E3A5F] text-white"
                     : "border-[#D2D2D7] bg-white text-[#1D1D1F]"
                 }`}
               >
@@ -278,10 +278,10 @@ export function WorkSampleHubClient({
             return (
               <Card
                 key={`${task.id}_v${task.version}`}
-                className={`space-y-4 rounded-3xl p-6 md:p-8 ${recommended ? "border-[#0071E3] ring-1 ring-[#0071E3]/20" : ""}`}
+                className={`space-y-4 rounded-3xl p-6 md:p-8 ${recommended ? "border-[#1E3A5F] ring-1 ring-[#1E3A5F]/20" : ""}`}
               >
                 {recommended && topRecommendation && (
-                  <div className="inline-flex rounded-full bg-[#0071E3] px-3.5 py-1 text-xs font-medium text-white">
+                  <div className="inline-flex rounded-full bg-[#1E3A5F] px-3.5 py-1 text-xs font-medium text-white">
                     {topRecommendation.reasonLabel}
                   </div>
                 )}
@@ -293,7 +293,7 @@ export function WorkSampleHubClient({
                       </Badge>
                     )}
                     {workstation && (
-                      <span className="rounded-full border border-[#0071E3]/30 bg-[#0071E3]/[0.06] px-2.5 py-0.5 text-xs font-semibold text-[#0071E3]">
+                      <span className="rounded-full border border-[#1E3A5F]/30 bg-[#1E3A5F]/[0.06] px-2.5 py-0.5 text-xs font-semibold text-[#1E3A5F]">
                         {workstation.rhythmLabel}
                       </span>
                     )}

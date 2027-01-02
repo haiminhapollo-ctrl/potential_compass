@@ -19,13 +19,13 @@ export function ResourceList({ resources }: { resources: Resource[] }) {
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className="focus-ring block min-h-[44px] rounded-2xl border border-[#D2D2D7]/80 bg-[#FFFFFF] px-4 py-3.5 transition-all duration-200 hover:border-[#0071E3]"
+              className="focus-ring block min-h-[44px] rounded-2xl border border-[#D2D2D7]/80 bg-[#FFFFFF] px-4 py-3.5 transition-all duration-200 hover:border-[#1E3A5F]"
             >
               <p className="text-sm font-semibold text-[#1D1D1F]">{r.title}</p>
               <p className="mt-0.5 text-sm leading-relaxed text-[#6E6E73]">{r.description}</p>
               <p className="mt-1.5 text-xs font-medium text-[#6E6E73]">
                 {r.durationLabel} · {TYPE_LABEL[r.type]} ·{" "}
-                <span className="text-[#0066CC] hover:underline">
+                <span className="text-[#1E3A5F] hover:underline">
                   {r.url ? "Mở tài liệu ↗" : r.type === "video" ? "Tìm trên YouTube ↗" : "Tìm trên Google ↗"}
                 </span>
               </p>

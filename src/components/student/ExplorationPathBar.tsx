@@ -59,7 +59,7 @@ export function ExplorationPathBar({ summary }: { summary: ExplorationPathSummar
           {nextAction && (
             <Link
               href={nextAction.href}
-              className="focus-ring inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#0071E3] px-4 py-1.5 text-xs font-medium text-white transition-all duration-200 hover:bg-[#0077ED]"
+              className="focus-ring inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#1E3A5F] px-4 py-1.5 text-xs font-medium text-white transition-all duration-200 hover:bg-[#162D4A]"
             >
               <span>{nextAction.label}</span>
               <span aria-hidden="true">→</span>
@@ -78,9 +78,9 @@ export function ExplorationPathBar({ summary }: { summary: ExplorationPathSummar
         {steps.map((step) => {
           const segmentClass =
             step.isCurrent && !step.explored
-              ? "border-[#0071E3] bg-[#0071E3]/20"
+              ? "border-[#92400E] bg-[#B45309]"
               : step.explored
-                ? "border-[#0071E3] bg-[#0071E3]"
+                ? "border-[#1E3A5F] bg-[#1E3A5F]"
                 : "border-transparent bg-[#E8E8ED]";
           return (
             <span
@@ -109,7 +109,7 @@ export function ExplorationPathBar({ summary }: { summary: ExplorationPathSummar
       {open && (
         <div id={panelId} className="mt-4 border-t border-[#D2D2D7]/60 pt-4">
           <div className="panel-sunken px-4 py-3">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#0071E3]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#1E3A5F]">
               <span className="nums">
                 Chặng {termStepIndex}/{totalTerms}
               </span>{" "}
@@ -128,7 +128,7 @@ export function ExplorationPathBar({ summary }: { summary: ExplorationPathSummar
               const statusClass = step.explored
                 ? "text-status-success"
                 : step.isCurrent
-                  ? "text-[#0071E3]"
+                  ? "text-[#92400E]"
                   : "text-[#6E6E73]";
 
               const content = (
@@ -161,7 +161,7 @@ export function ExplorationPathBar({ summary }: { summary: ExplorationPathSummar
                       href={`/hoc-sinh/hoat-dong/${step.suggestedActivityId}`}
                       onClick={() => setOpen(false)}
                       className={`focus-ring flex min-h-[48px] items-center justify-between gap-3 px-4 py-3 transition-colors duration-200 hover:bg-[#F5F5F7] ${
-                        step.isCurrent ? "bg-[#0071E3]/[0.05]" : ""
+                        step.isCurrent ? "bg-[#1E3A5F]/[0.05]" : ""
                       }`}
                     >
                       {content}
@@ -174,7 +174,7 @@ export function ExplorationPathBar({ summary }: { summary: ExplorationPathSummar
                 <li
                   key={step.code}
                   className={`flex items-center justify-between gap-3 px-4 py-3 ${
-                    step.isCurrent ? "bg-[#0071E3]/[0.05]" : ""
+                    step.isCurrent ? "bg-[#1E3A5F]/[0.05]" : ""
                   }`}
                 >
                   {content}

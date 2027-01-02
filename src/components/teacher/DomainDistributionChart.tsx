@@ -49,7 +49,7 @@ export function DomainDistributionChart({ summaries, n }: { summaries: DomainSum
                   aria-hidden="true"
                 />
                 <div
-                  className="absolute inset-y-0 w-1 -translate-x-1/2 rounded-full bg-[#0071E3]"
+                  className="absolute inset-y-0 w-1 -translate-x-1/2 rounded-full bg-[#1E3A5F]"
                   style={{ left: `${s.median}%` }}
                   aria-hidden="true"
                 />

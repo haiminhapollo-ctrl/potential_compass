@@ -247,9 +247,9 @@ function ChoiceList({
             className="group flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border border-[#D2D2D7]/80 bg-[#FFFFFF] p-3.5
                        text-sm font-normal text-[#1D1D1F] transition-all duration-200
                        hover:border-[#1D1D1F]/40 hover:bg-[#F5F5F7]/60
-                       has-[:checked]:border-[#0071E3] has-[:checked]:bg-[#0071E3]/[0.05] has-[:checked]:font-medium
+                       has-[:checked]:border-[#1E3A5F] has-[:checked]:bg-[#1E3A5F]/[0.05] has-[:checked]:font-medium
                        has-[:checked]:text-[#1D1D1F]
-                       has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#0071E3]
+                       has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#1E3A5F]
                        has-[:focus-visible]:ring-offset-2"
           >
             <input
@@ -262,7 +262,7 @@ function ChoiceList({
             <span
               aria-hidden
               className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-[#D2D2D7] bg-[#FFFFFF] transition-colors duration-200
-                         group-has-[:checked]:border-[#0071E3] group-has-[:checked]:bg-[#0071E3]"
+                         group-has-[:checked]:border-[#1E3A5F] group-has-[:checked]:bg-[#1E3A5F]"
             >
               <span className="h-2 w-2 rounded-full bg-white opacity-0 transition-opacity duration-200 group-has-[:checked]:opacity-100" />
             </span>

@@ -96,7 +96,7 @@ export function ActivityLeaderboard({
           {data.currentStudentRow.totalCount > 0 ? (
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-semibold">
-                Vị trí của em: <span className="nums text-[#0071E3]">Hạng #{data.currentStudentRow.rank}</span>
+                Vị trí của em: <span className="nums text-[#1E3A5F]">Hạng #{data.currentStudentRow.rank}</span>
               </p>
               <p className="nums text-xs font-medium text-[#6E6E73]">
                 {data.currentStudentRow.totalCount} hoạt động ({data.currentStudentRow.dailyCount} hằng ngày ·{" "}
@@ -139,8 +139,8 @@ function PeriodTab({
       onClick={onClick}
       className={`focus-ring min-h-[34px] whitespace-nowrap rounded-full px-4 py-1 text-xs font-medium transition-all duration-200 ${
         active
-          ? "bg-[#0071E3] text-white"
-          : "text-[#1D1D1F] hover:text-[#0071E3]"
+          ? "bg-[#1E3A5F] text-white"
+          : "text-[#1D1D1F] hover:text-[#1E3A5F]"
       }`}
     >
       {label}
@@ -156,7 +156,7 @@ function LeaderboardTableRow({
   showClassName: boolean;
 }) {
   return (
-    <tr className={row.isCurrentStudent ? "bg-[#0071E3]/[0.05]" : undefined}>
+    <tr className={row.isCurrentStudent ? "bg-[#1E3A5F]/[0.05]" : undefined}>
       <td className="py-3 pr-2 align-middle">
         <RankBadge rank={row.rank} />
       </td>
@@ -166,17 +166,17 @@ function LeaderboardTableRow({
             {row.href ? (
               <Link
                 href={row.href}
-                className="focus-ring rounded-full font-medium text-[#1D1D1F] transition-colors duration-200 hover:text-[#0066CC] hover:underline"
+                className="focus-ring rounded-full font-medium text-[#1D1D1F] transition-colors duration-200 hover:text-[#1E3A5F] hover:underline"
               >
                 {row.displayName}
               </Link>
             ) : (
-              <span className={`font-medium ${row.isCurrentStudent ? "text-[#0071E3]" : "text-[#1D1D1F]"}`}>
+              <span className={`font-medium ${row.isCurrentStudent ? "text-[#1E3A5F]" : "text-[#1D1D1F]"}`}>
                 {row.displayName}
               </span>
             )}
             {row.isCurrentStudent && (
-              <span className="inline-flex items-center rounded-full bg-[#0071E3] px-2 py-0.5 text-[11px] font-medium leading-none text-white">
+              <span className="inline-flex items-center rounded-full bg-[#1E3A5F] px-2 py-0.5 text-[11px] font-medium leading-none text-white">
                 Em
               </span>
             )}
@@ -210,7 +210,7 @@ function LeaderboardTableRow({
 function RankBadge({ rank }: { rank: number }) {
   let tone = "border-[#D2D2D7]/80 bg-[#F5F5F7] text-[#1D1D1F]";
   if (rank === 1) {
-    tone = "border-transparent bg-[#0071E3] text-white";
+    tone = "border-transparent bg-[#1E3A5F] text-white";
   } else if (rank === 2) {
     tone = "border-transparent bg-[#1D1D1F] text-white";
   } else if (rank === 3) {

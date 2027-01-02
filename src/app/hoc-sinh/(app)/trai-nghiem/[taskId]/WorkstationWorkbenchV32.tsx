@@ -26,13 +26,13 @@ function LiveGaugesRow({
           <div key={g.label} className="rounded-xl border border-[#D2D2D7]/70 bg-white p-2.5">
             <div className="flex items-center justify-between gap-1 text-xs">
               <span className="truncate font-medium text-[#1D1D1F]">{g.label}</span>
-              <span className={`nums font-bold ${danger ? "text-[#B91C1C]" : "text-[#0071E3]"}`}>
+              <span className={`nums font-bold ${danger ? "text-[#B91C1C]" : "text-[#1E3A5F]"}`}>
                 {g.value}%
               </span>
             </div>
             <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#E5E5EA]">
               <div
-                className={`h-full rounded-full ${danger ? "bg-[#B91C1C]" : "bg-[#0071E3]"}`}
+                className={`h-full rounded-full ${danger ? "bg-[#B91C1C]" : "bg-[#1E3A5F]"}`}
                 style={{ width: `${g.value}%` }}
               />
             </div>
@@ -129,7 +129,7 @@ export function DiagnosticLabSim({
   return (
     <div className="space-y-4 rounded-2xl border border-[#D2D2D7]/80 bg-[#F5F5F7] p-4">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#0071E3]">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#1E3A5F]">
           Bàn kiểm tra &amp; chẩn đoán thực địa (100% chạm)
         </p>
         <h3 className="mt-1 text-base font-semibold text-[#1D1D1F]">{config.title}</h3>
@@ -175,7 +175,7 @@ export function DiagnosticLabSim({
                   className={`focus-ring min-h-[40px] shrink-0 rounded-full border px-3 py-1 text-xs font-semibold ${
                     isInspected
                       ? "border-status-success/50 bg-status-success-wash text-status-success-deep"
-                      : "border-[#0071E3] bg-[#0071E3]/[0.06] text-[#0071E3]"
+                      : "border-[#1E3A5F] bg-[#1E3A5F]/[0.06] text-[#1E3A5F]"
                   }`}
                 >
                   {isInspected ? "✓ Đã đo thông số" : "🔍 Đo / Kiểm tra"}
@@ -183,8 +183,8 @@ export function DiagnosticLabSim({
               </div>
 
               {isInspected && (
-                <div className="rounded-lg border border-[#0071E3]/25 bg-[#0071E3]/[0.04] px-3 py-2 text-xs font-medium text-[#1D1D1F]">
-                  <span className="font-bold text-[#0071E3]">Kết quả đo: </span>
+                <div className="rounded-lg border border-[#1E3A5F]/25 bg-[#1E3A5F]/[0.04] px-3 py-2 text-xs font-medium text-[#1D1D1F]">
+                  <span className="font-bold text-[#1E3A5F]">Kết quả đo: </span>
                   {unit.inspectionReading}
                 </div>
               )}
@@ -199,7 +199,7 @@ export function DiagnosticLabSim({
                       onClick={() => handleSelectAction(unit.id, act.id)}
                       className={`focus-ring min-h-[44px] rounded-xl border px-3 py-2 text-left text-xs font-semibold ${
                         active
-                          ? "border-[#0071E3] bg-[#0071E3] text-white"
+                          ? "border-[#1E3A5F] bg-[#1E3A5F] text-white"
                           : "border-[#D2D2D7] bg-[#F8F8F6] text-[#1D1D1F]"
                       }`}
                     >
@@ -307,7 +307,7 @@ export function RuleSchedulerSim({
   return (
     <div className="space-y-4 rounded-2xl border border-[#D2D2D7]/80 bg-[#F5F5F7] p-4">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#0071E3]">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#1E3A5F]">
           Bảng điều khiển &amp; Mô phỏng vận hành (100% chạm)
         </p>
         <h3 className="mt-1 text-base font-semibold text-[#1D1D1F]">{config.title}</h3>
@@ -351,7 +351,7 @@ export function RuleSchedulerSim({
                       }}
                       className={`focus-ring min-h-[44px] rounded-xl border px-3 py-2 text-left text-xs font-semibold ${
                         active
-                          ? "border-[#0071E3] bg-[#0071E3] text-white"
+                          ? "border-[#1E3A5F] bg-[#1E3A5F] text-white"
                           : "border-[#D2D2D7] bg-[#F8F8F6] text-[#1D1D1F]"
                       }`}
                     >
@@ -518,7 +518,7 @@ export function AudioMixerSim({
   return (
     <div className="space-y-4 rounded-2xl border border-[#D2D2D7]/80 bg-[#F5F5F7] p-4">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#0071E3]">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#1E3A5F]">
           Bàn Mixer 4 kênh · Web Audio offline
         </p>
         <h3 className="mt-1 text-base font-semibold text-[#1D1D1F]">{config.title}</h3>
@@ -608,7 +608,7 @@ export function AudioMixerSim({
           }}
           className={`focus-ring min-h-[44px] rounded-xl border px-3 py-2 text-left text-xs font-semibold ${
             highCutOn
-              ? "border-[#0071E3] bg-[#0071E3]/10 text-[#1D1D1F]"
+              ? "border-[#1E3A5F] bg-[#1E3A5F]/10 text-[#1D1D1F]"
               : "border-[#D2D2D7] bg-white text-[#1D1D1F]"
           }`}
         >
@@ -622,7 +622,7 @@ export function AudioMixerSim({
           }}
           className={`focus-ring min-h-[44px] rounded-xl border px-3 py-2 text-left text-xs font-semibold ${
             speakerSafeAngle
-              ? "border-[#0071E3] bg-[#0071E3]/10 text-[#1D1D1F]"
+              ? "border-[#1E3A5F] bg-[#1E3A5F]/10 text-[#1D1D1F]"
               : "border-[#D2D2D7] bg-white text-[#1D1D1F]"
           }`}
         >

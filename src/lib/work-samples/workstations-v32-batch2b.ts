@@ -257,7 +257,7 @@ export const WORKSTATION_SPECS_V32_BATCH2B: Record<string, WorkstationSpec> = {
         { x: 5, y: 1, label: "Cột" },
       ],
       pieces: [
-        { id: "b_exp", label: "Bàn trải nghiệm (3×2)", w: 3, h: 2, color: "#0071E3" },
+        { id: "b_exp", label: "Bàn trải nghiệm (3×2)", w: 3, h: 2, color: "#1E3A5F" },
         { id: "b_sign", label: "Vách Biển & Đèn rọi (3×1)", w: 3, h: 1, color: "#0F766E" },
         { id: "b_checkin", label: "Góc Check-in (2×2)", w: 2, h: 2, color: "#B45309" },
         { id: "b_shelf", label: "Kệ đạo cụ (2×1)", w: 2, h: 1, color: "#6D28D9" },

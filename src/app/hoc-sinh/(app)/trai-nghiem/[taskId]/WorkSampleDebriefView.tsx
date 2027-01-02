@@ -238,7 +238,7 @@ export function WorkSampleDebriefView({
           onClick={() => setActiveTab("all")}
           className={`focus-ring flex-1 rounded-xl border px-3 py-2 text-xs font-semibold ${
             activeTab === "all"
-              ? "border-[#0071E3] bg-[#0071E3] text-white hover:bg-[#0077ED]"
+              ? "border-[#1E3A5F] bg-[#1E3A5F] text-white hover:bg-[#162D4A]"
               : "border-[#D2D2D7] bg-surface-card text-ink-800"
           }`}
         >
@@ -251,7 +251,7 @@ export function WorkSampleDebriefView({
           onClick={() => setActiveTab("compare")}
           className={`focus-ring flex-1 rounded-xl border px-3 py-2 text-xs font-semibold ${
             activeTab === "compare"
-              ? "border-[#0071E3] bg-[#0071E3] text-white hover:bg-[#0077ED]"
+              ? "border-[#1E3A5F] bg-[#1E3A5F] text-white hover:bg-[#162D4A]"
               : "border-[#D2D2D7] bg-surface-card text-ink-800"
           }`}
         >
@@ -414,7 +414,7 @@ export function WorkSampleDebriefView({
                               onClick={() => handleToggleRubric(step.stepId, rc.id, true)}
                               className={`focus-ring flex-1 rounded-xl border px-2.5 py-2 text-xs font-semibold ${
                                 val === true
-                                  ? "border-[#0071E3] bg-[#0071E3] text-white hover:bg-[#0077ED]"
+                                  ? "border-[#1E3A5F] bg-[#1E3A5F] text-white hover:bg-[#162D4A]"
                                   : "border-[#D2D2D7] bg-surface-page text-ink-800"
                               }`}
                             >

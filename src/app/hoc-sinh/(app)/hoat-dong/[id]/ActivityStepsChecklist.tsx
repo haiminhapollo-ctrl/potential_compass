@@ -138,7 +138,7 @@ export function ActivityStepsChecklist({
             <button
               type="button"
               onClick={reset}
-              className="focus-ring rounded-full px-2.5 py-1 text-xs font-medium text-[#0066CC] transition-colors duration-200 hover:underline"
+              className="focus-ring rounded-full px-2.5 py-1 text-xs font-medium text-[#1E3A5F] transition-colors duration-200 hover:underline"
             >
               Đặt lại
             </button>
@@ -147,7 +147,7 @@ export function ActivityStepsChecklist({
       </div>
 
       <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#E8E8ED]" aria-hidden>
-        <div className="h-full rounded-full bg-[#0071E3] transition-[width] duration-200" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-[#1E3A5F] transition-[width] duration-200" style={{ width: `${pct}%` }} />
       </div>
 
       <p className="mt-2.5 text-sm text-[#6E6E73]">
@@ -162,11 +162,11 @@ export function ActivityStepsChecklist({
               <label
                 className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4
                             text-sm leading-relaxed transition-all duration-200
-                            has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#0071E3]
+                            has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#1E3A5F]
                             has-[:focus-visible]:ring-offset-2
                             ${
                               isChecked
-                                ? "border-[#0071E3] bg-[#0071E3]/[0.05] font-medium text-[#1D1D1F]"
+                                ? "border-[#1E3A5F] bg-[#1E3A5F]/[0.05] font-medium text-[#1D1D1F]"
                                 : "border-[#D2D2D7]/80 bg-[#FFFFFF] font-normal text-[#1D1D1F] hover:border-[#1D1D1F]/40 hover:bg-[#F5F5F7]/60"
                             }`}
               >
@@ -181,7 +181,7 @@ export function ActivityStepsChecklist({
                   className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border transition-colors duration-200
                               ${
                                 isChecked
-                                  ? "border-[#0071E3] bg-[#0071E3] text-white"
+                                  ? "border-[#1E3A5F] bg-[#1E3A5F] text-white"
                                   : "border-[#D2D2D7] bg-[#FFFFFF] text-transparent"
                               }`}
                 >
@@ -198,7 +198,7 @@ export function ActivityStepsChecklist({
                   </svg>
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="nums mr-1.5 font-semibold text-[#0071E3]">{idx + 1}.</span>
+                  <span className="nums mr-1.5 font-semibold text-[#1E3A5F]">{idx + 1}.</span>
                   {step}
                 </span>
               </label>

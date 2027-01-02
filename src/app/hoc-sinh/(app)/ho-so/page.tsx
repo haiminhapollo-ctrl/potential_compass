@@ -102,7 +102,7 @@ export default async function ProfilePage({
         </div>
       )}
       {riasecPending && !retestWave && (
-        <div className="rounded-3xl border border-[#0071E3]/40 bg-[#FFFFFF] p-6 md:p-8">
+        <div className="rounded-3xl border border-[#1E3A5F]/40 bg-[#FFFFFF] p-6 md:p-8">
           <p className="text-sm leading-relaxed text-[#1D1D1F]">
             Thầy cô mời em làm thêm một bài 30 câu (khoảng 5 phút) về những công việc em thích hoặc
             không thích. Không có đúng sai, bài này giúp thầy cô kiểm tra bộ câu hỏi của ứng dụng.
@@ -124,7 +124,7 @@ export default async function ProfilePage({
 
       {profile.lastInsight && (
         <Card className="rounded-3xl">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.1em] text-[#0071E3]">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.1em] text-[#1E3A5F]">
             Nhận xét dành cho em
           </p>
           <p className="text-base leading-relaxed text-[#1D1D1F]">{profile.lastInsight}</p>
@@ -246,20 +246,20 @@ export default async function ProfilePage({
       <div className="space-y-3">
         <Link
           href="/hoc-sinh/khao-sat/xem-lai"
-          className="focus-ring flex min-h-[52px] items-center justify-between gap-3 rounded-2xl border border-[#D2D2D7]/60 bg-[#FFFFFF] px-5 py-3.5 transition-all duration-200 hover:border-[#0071E3]"
+          className="focus-ring flex min-h-[52px] items-center justify-between gap-3 rounded-2xl border border-[#D2D2D7]/60 bg-[#FFFFFF] px-5 py-3.5 transition-all duration-200 hover:border-[#1E3A5F]"
         >
           <span>
             <span className="block text-sm font-medium text-[#1D1D1F]">Xem lại bài khảo sát</span>
             <span className="block text-xs text-[#6E6E73]">Đọc lại các câu và đáp án em đã chọn</span>
           </span>
-          <span className="shrink-0 text-sm font-medium text-[#0071E3]" aria-hidden="true">
+          <span className="shrink-0 text-sm font-medium text-[#1E3A5F]" aria-hidden="true">
             →
           </span>
         </Link>
 
         <Link
           href="/hoc-sinh/khao-sat?lam-lai=1"
-          className="focus-ring flex min-h-[52px] items-center justify-between gap-3 rounded-2xl border border-[#D2D2D7]/60 bg-[#FFFFFF] px-5 py-3.5 transition-all duration-200 hover:border-[#0071E3]"
+          className="focus-ring flex min-h-[52px] items-center justify-between gap-3 rounded-2xl border border-[#D2D2D7]/60 bg-[#FFFFFF] px-5 py-3.5 transition-all duration-200 hover:border-[#1E3A5F]"
         >
           <span>
             <span className="block text-sm font-medium text-[#1D1D1F]">Làm lại bài khảo sát</span>
@@ -267,7 +267,7 @@ export default async function ProfilePage({
               Đổi những câu chưa đúng với em, hồ sơ sẽ được tính lại
             </span>
           </span>
-          <span className="shrink-0 text-sm font-medium text-[#0071E3]" aria-hidden="true">
+          <span className="shrink-0 text-sm font-medium text-[#1E3A5F]" aria-hidden="true">
             →
           </span>
         </Link>

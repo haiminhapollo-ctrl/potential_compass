@@ -35,12 +35,7 @@ export default async function StudentAppLayout({ children }: { children: React.R
       <header className="apple-navbar">
         <div className={`${SHELL} flex items-center justify-between gap-3 px-4 py-3 sm:px-5`}>
           <div className="flex min-w-0 items-center gap-2.5">
-            <span
-              className="grid h-8 w-8 shrink-0 place-items-center"
-              aria-hidden="true"
-            >
-              <BrandLogo className="h-8 w-8" />
-            </span>
+            <BrandLogo className="h-9 w-9 shrink-0 lg:h-11 lg:w-11" />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold tracking-tight text-[#1D1D1F]">
                 Mã: <span className="nums">{student.studentCode}</span>

@@ -34,7 +34,7 @@ export default async function RiasecPage({ searchParams }: { searchParams: Promi
                 <label
                   key={label}
                   className="flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border border-[#D2D2D7] bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#1D1D1F] transition-all duration-200
-                              hover:border-[#0071E3] has-[:checked]:border-[#0071E3] has-[:checked]:bg-[#0071E3] has-[:checked]:text-white"
+                              hover:border-[#1E3A5F] has-[:checked]:border-[#1E3A5F] has-[:checked]:bg-[#1E3A5F] has-[:checked]:text-white"
                 >
                   <input type="radio" name={`r_${item.id}`} value={i + 1} required className="sr-only" />
                   {label}

@@ -34,7 +34,7 @@ export default async function WeeklyReviewPage() {
       </div>
 
       <Card className="rounded-3xl">
-        <p className="nums text-5xl font-bold tracking-tight text-[#0071E3]">
+        <p className="nums text-5xl font-bold tracking-tight text-[#1E3A5F]">
           {currentReview.activitiesCompleted}
         </p>
         <p className="mt-2 text-base font-medium text-[#1D1D1F]">

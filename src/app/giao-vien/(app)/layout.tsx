@@ -16,12 +16,7 @@ export default async function TeacherAppLayout({ children }: { children: React.R
         <div className="mx-auto max-w-6xl px-5 py-3.5 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
             <div className="flex min-w-0 flex-1 basis-60 items-center gap-3">
-              <span
-                className="grid h-9 w-9 shrink-0 place-items-center"
-                aria-hidden="true"
-              >
-                <BrandLogo className="h-9 w-9" />
-              </span>
+              <BrandLogo className="h-9 w-9 shrink-0 lg:h-11 lg:w-11" />
               <div className="min-w-0">
                 <p className="text-sm font-semibold tracking-tight text-[#1D1D1F]">
                   Potential Compass
@@ -34,7 +29,7 @@ export default async function TeacherAppLayout({ children }: { children: React.R
             <div className="ml-auto flex shrink-0 items-center gap-2">
               <Link
                 href="/giao-vien/doi-mat-khau"
-                className="focus-ring inline-flex min-h-[38px] items-center rounded-full px-4 py-1.5 text-xs font-normal text-[#1D1D1F] transition-colors duration-200 hover:text-[#0071E3]"
+                className="focus-ring inline-flex min-h-[38px] items-center rounded-full px-4 py-1.5 text-xs font-normal text-[#1D1D1F] transition-colors duration-200 hover:text-[#1E3A5F]"
               >
                 Đổi mật khẩu
               </Link>

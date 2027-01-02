@@ -10,20 +10,20 @@
   --text-primary: #1D1D1F;
   --text-secondary: #6E6E73;
   --border-subtle: #D2D2D7;
-  --accent-blue: #0071E3;
-  --accent-blue-hover: #0077ED;
-  --accent-link: #0066CC;
+  --accent-blue: #1E3A5F;
+  --accent-blue-hover: #162D4A;
+  --accent-link: #1E3A5F;
 }
 
 html {
   font-size: 16px;
-  accent-color: #0071E3;
-  caret-color: #0071E3;
+  accent-color: #1E3A5F;
+  caret-color: #1E3A5F;
   scroll-behavior: smooth;
 }
 
 ::selection {
-  background-color: rgba(0, 113, 227, 0.14);
+  background-color: rgba(30, 58, 95, 0.14);
   color: #1D1D1F;
 }
 
@@ -66,7 +66,7 @@ body {
 
   /* High-contrast accessible focus ring in Apple Blue */
   :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 2px solid #0071E3;
+    outline: 2px solid #1E3A5F;
     outline-offset: 2px;
   }
 }
@@ -90,14 +90,14 @@ body {
 
   /* Inline Apple text link */
   .apple-link {
-    @apply text-[#0066CC] transition-colors duration-200 hover:underline;
+    @apply text-[#1E3A5F] transition-colors duration-200 hover:underline;
   }
 
   /* Clean text input with 44px touch target and Apple Blue focus ring */
   .field-input {
     @apply min-h-[44px] w-full rounded-xl border border-[#D2D2D7] bg-[#FFFFFF] px-4 py-2.5
            text-base text-[#1D1D1F] placeholder:text-[#6E6E73] transition-all duration-200
-           focus-visible:border-[#0071E3] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[#0071E3];
+           focus-visible:border-[#1E3A5F] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[#1E3A5F];
   }
 
   /* Non-fatal warning banner for offline, retry, and unsaved draft notices */
@@ -118,7 +118,7 @@ body {
 
 @layer utilities {
   .focus-ring {
-    @apply outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071E3];
+    @apply outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A5F];
   }
 
   .nums {

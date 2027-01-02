@@ -193,7 +193,7 @@ export default async function ActivityDetailPage({
 
         {activity.example && (
           <div className="panel-sunken mt-5 px-5 py-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#0071E3]">
+            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#1E3A5F]">
               Ví dụ tham khảo
             </p>
             <p className="mt-1.5 text-sm leading-relaxed text-[#1D1D1F]">
@@ -210,7 +210,7 @@ export default async function ActivityDetailPage({
               href={youtubeSearchUrl(activity.title)}
               target="_blank"
               rel="noopener noreferrer"
-              className="focus-ring inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#0071E3] bg-transparent px-6 py-2.5 text-sm font-medium text-[#0071E3] transition-all duration-200 hover:bg-[#0071E3] hover:text-white"
+              className="focus-ring inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#1E3A5F] bg-transparent px-6 py-2.5 text-sm font-medium text-[#1E3A5F] transition-all duration-200 hover:bg-[#1E3A5F] hover:text-white"
             >
               Tìm video hướng dẫn trên YouTube ↗
             </a>
@@ -244,7 +244,7 @@ export default async function ActivityDetailPage({
 
       {logToday ? (
         <>
-          <div className="rounded-2xl border border-[#0071E3]/40 bg-[#FFFFFF] p-5">
+          <div className="rounded-2xl border border-[#1E3A5F]/40 bg-[#FFFFFF] p-5">
             <p className="text-sm leading-relaxed text-[#1D1D1F]">
               Em đã làm hoạt động này hôm nay. Em có thể sửa phần trả lời, bài cũ sẽ được cập nhật
               chứ không tính thành lần làm mới.
@@ -275,7 +275,7 @@ export default async function ActivityDetailPage({
         <>
           {lastPastLog && <PastRecord log={lastPastLog} />}
           {logsToday.length > 0 && (
-            <div className="rounded-2xl border border-[#0071E3]/40 bg-[#FFFFFF] p-5">
+            <div className="rounded-2xl border border-[#1E3A5F]/40 bg-[#FFFFFF] p-5">
               <p className="text-sm leading-relaxed text-[#1D1D1F]">
                 Đây là hoạt động <strong className="font-semibold">khám phá thêm</strong> của em hôm
                 nay (còn {extrasLeft} lượt).

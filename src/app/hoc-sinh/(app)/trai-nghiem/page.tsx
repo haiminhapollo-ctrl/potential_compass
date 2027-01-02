@@ -122,24 +122,24 @@ export default async function WorkSamplesHubPage({
       <nav aria-label="Điều hướng nhanh" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Link
           href="/hoc-sinh/ho-so"
-          className="focus-ring flex min-h-[48px] items-center justify-between rounded-2xl border border-[#D2D2D7]/60 bg-[#FFFFFF] px-5 py-3 text-sm font-medium text-[#1D1D1F] transition-all duration-200 hover:border-[#0071E3] hover:text-[#0071E3]"
+          className="focus-ring flex min-h-[48px] items-center justify-between rounded-2xl border border-[#D2D2D7]/60 bg-[#FFFFFF] px-5 py-3 text-sm font-medium text-[#1D1D1F] transition-all duration-200 hover:border-[#1E3A5F] hover:text-[#1E3A5F]"
         >
           <span>Hồ sơ sở thích</span>
-          <span className="text-[#0071E3]" aria-hidden="true">→</span>
+          <span className="text-[#1E3A5F]" aria-hidden="true">→</span>
         </Link>
         <Link
           href="/hoc-sinh/tong-ket-tuan"
-          className="focus-ring flex min-h-[48px] items-center justify-between rounded-2xl border border-[#D2D2D7]/60 bg-[#FFFFFF] px-5 py-3 text-sm font-medium text-[#1D1D1F] transition-all duration-200 hover:border-[#0071E3] hover:text-[#0071E3]"
+          className="focus-ring flex min-h-[48px] items-center justify-between rounded-2xl border border-[#D2D2D7]/60 bg-[#FFFFFF] px-5 py-3 text-sm font-medium text-[#1D1D1F] transition-all duration-200 hover:border-[#1E3A5F] hover:text-[#1E3A5F]"
         >
           <span>Tổng kết tuần</span>
-          <span className="text-[#0071E3]" aria-hidden="true">→</span>
+          <span className="text-[#1E3A5F]" aria-hidden="true">→</span>
         </Link>
         <Link
           href="/hoc-sinh/bang-xep-hang"
-          className="focus-ring flex min-h-[48px] items-center justify-between rounded-2xl border border-[#D2D2D7]/60 bg-[#FFFFFF] px-5 py-3 text-sm font-medium text-[#1D1D1F] transition-all duration-200 hover:border-[#0071E3] hover:text-[#0071E3]"
+          className="focus-ring flex min-h-[48px] items-center justify-between rounded-2xl border border-[#D2D2D7]/60 bg-[#FFFFFF] px-5 py-3 text-sm font-medium text-[#1D1D1F] transition-all duration-200 hover:border-[#1E3A5F] hover:text-[#1E3A5F]"
         >
           <span>Bảng xếp hạng lớp</span>
-          <span className="text-[#0071E3]" aria-hidden="true">→</span>
+          <span className="text-[#1E3A5F]" aria-hidden="true">→</span>
         </Link>
         <Link
           href="/hoc-sinh/hoat-dong"

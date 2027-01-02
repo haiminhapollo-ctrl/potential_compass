@@ -35,8 +35,8 @@ export function StarRating({ name, defaultValue = 0 }: { name: string; defaultVa
               onClick={() => setValue(star)}
               className={`focus-ring inline-flex h-11 w-11 items-center justify-center rounded-full border text-sm font-medium transition-all duration-200 ${
                 filled
-                  ? "border-[#0071E3] bg-[#0071E3] text-white hover:bg-[#0077ED]"
-                  : "border-[#D2D2D7] bg-[#FFFFFF] text-[#1D1D1F] hover:border-[#0071E3] hover:text-[#0071E3]"
+                  ? "border-[#1E3A5F] bg-[#1E3A5F] text-white hover:bg-[#162D4A]"
+                  : "border-[#D2D2D7] bg-[#FFFFFF] text-[#1D1D1F] hover:border-[#1E3A5F] hover:text-[#1E3A5F]"
               }`}
             >
               {star}

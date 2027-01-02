@@ -211,7 +211,7 @@ function WoodGridStressLab({
   return (
     <div className="space-y-4 rounded-2xl border border-[#D2D2D7]/80 bg-[#F5F5F7] p-4">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#0071E3]">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#1E3A5F]">
           Bàn thao tác · Chạm để đặt (không cần kéo thả)
         </p>
         <h3 className="mt-1 text-base font-semibold text-[#1D1D1F]">{config.title}</h3>
@@ -236,7 +236,7 @@ function WoodGridStressLab({
           <button
             type="button"
             onClick={() => setRotated((r) => !r)}
-            className="focus-ring min-h-[36px] rounded-full border border-[#0071E3] bg-white px-3 py-1 text-xs font-semibold text-[#0071E3]"
+            className="focus-ring min-h-[36px] rounded-full border border-[#1E3A5F] bg-white px-3 py-1 text-xs font-semibold text-[#1E3A5F]"
           >
             ↻ Xoay 90° ({activeW}×{activeH})
           </button>
@@ -256,7 +256,7 @@ function WoodGridStressLab({
                 }}
                 className={`focus-ring flex min-h-[44px] items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold ${
                   isSelected
-                    ? "border-[#0071E3] bg-[#0071E3]/10 text-[#1D1D1F]"
+                    ? "border-[#1E3A5F] bg-[#1E3A5F]/10 text-[#1D1D1F]"
                     : isPlaced
                       ? "border-status-success/50 bg-status-success-wash text-status-success-deep"
                       : "border-[#D2D2D7] bg-white text-[#1D1D1F]"
@@ -438,7 +438,7 @@ function CircuitLoadLab({
   return (
     <div className="space-y-4 rounded-2xl border border-[#D2D2D7]/80 bg-[#F5F5F7] p-4">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#0071E3]">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#1E3A5F]">
           Bàn mô phỏng vận hành thực tế
         </p>
         <h3 className="mt-1 text-base font-semibold text-[#1D1D1F]">{config.title}</h3>
@@ -453,7 +453,7 @@ function CircuitLoadLab({
             <div key={dev.id} className="rounded-xl border border-[#D2D2D7]/80 bg-white p-3">
               <div className="flex flex-wrap items-baseline justify-between gap-1">
                 <p className="text-sm font-semibold text-[#1D1D1F]">{dev.label}</p>
-                <span className="nums text-xs font-semibold text-[#0071E3]">
+                <span className="nums text-xs font-semibold text-[#1E3A5F]">
                   {dev.watts.toLocaleString("vi-VN")} {config.unit}
                 </span>
               </div>
@@ -471,7 +471,7 @@ function CircuitLoadLab({
                       }}
                       className={`focus-ring min-h-[40px] flex-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold ${
                         active
-                          ? "border-[#0071E3] bg-[#0071E3] text-white"
+                          ? "border-[#1E3A5F] bg-[#1E3A5F] text-white"
                           : "border-[#D2D2D7] bg-[#F5F5F7] text-[#1D1D1F]"
                       }`}
                     >
@@ -522,7 +522,7 @@ function CircuitLoadLab({
                   <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-[#E5E5EA]">
                     <div
                       className={`h-full rounded-full ${
-                        info?.overloaded ? "bg-[#B91C1C]" : "bg-[#0071E3]"
+                        info?.overloaded ? "bg-[#B91C1C]" : "bg-[#1E3A5F]"
                       }`}
                       style={{ width: `${pct}%` }}
                     />
@@ -596,13 +596,13 @@ function DocumentForensicsLab({
     <div className="space-y-4 rounded-2xl border border-[#D2D2D7]/80 bg-[#F5F5F7] p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#0071E3]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#1E3A5F]">
             Bàn soi chứng cứ · Đối chiếu 2 nguồn
           </p>
           <h3 className="mt-1 text-base font-semibold text-[#1D1D1F]">{config.title}</h3>
           <p className="mt-1 text-xs leading-relaxed text-[#6E6E73]">{config.subtitle}</p>
         </div>
-        <span className="nums rounded-full border border-[#0071E3]/30 bg-white px-3 py-1 text-xs font-semibold text-[#0071E3]">
+        <span className="nums rounded-full border border-[#1E3A5F]/30 bg-white px-3 py-1 text-xs font-semibold text-[#1E3A5F]">
           Đã bắt: {foundGroups.length}/{config.targetContradictions}
         </span>
       </div>
@@ -625,7 +625,7 @@ function DocumentForensicsLab({
                   matched
                     ? "border-status-success bg-status-success-wash text-status-success-deep"
                     : active
-                      ? "border-[#0071E3] bg-[#0071E3]/10 text-[#1D1D1F]"
+                      ? "border-[#1E3A5F] bg-[#1E3A5F]/10 text-[#1D1D1F]"
                       : "border-[#D2D2D7] bg-white text-[#1D1D1F]"
                 }`}
               >
@@ -653,7 +653,7 @@ function DocumentForensicsLab({
                   matched
                     ? "border-status-success bg-status-success-wash text-status-success-deep"
                     : active
-                      ? "border-[#0071E3] bg-[#0071E3]/10 text-[#1D1D1F]"
+                      ? "border-[#1E3A5F] bg-[#1E3A5F]/10 text-[#1D1D1F]"
                       : "border-[#D2D2D7] bg-white text-[#1D1D1F]"
                 }`}
               >
@@ -751,7 +751,7 @@ function HumanDialogueLab({
   return (
     <div className="space-y-4 rounded-2xl border border-[#D2D2D7]/80 bg-[#F5F5F7] p-4">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#0071E3]">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#1E3A5F]">
           Mô phỏng hội thoại nghề nghiệp · Nhịp lắng nghe ({Math.min(turnIdx + 1, config.turns.length)}/{config.turns.length})
         </p>
         <h3 className="mt-1 text-base font-semibold text-[#1D1D1F]">{config.title}</h3>
@@ -767,11 +767,11 @@ function HumanDialogueLab({
           <div key={g.label} className="rounded-xl border border-[#D2D2D7]/70 bg-white p-2.5">
             <div className="flex items-center justify-between text-xs">
               <span className="font-medium text-[#1D1D1F]">{g.label}</span>
-              <span className="nums font-semibold text-[#0071E3]">{g.val}%</span>
+              <span className="nums font-semibold text-[#1E3A5F]">{g.val}%</span>
             </div>
             <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#E5E5EA]">
               <div
-                className={`h-full rounded-full ${g.val < 40 ? "bg-[#B91C1C]" : "bg-[#0071E3]"}`}
+                className={`h-full rounded-full ${g.val < 40 ? "bg-[#B91C1C]" : "bg-[#1E3A5F]"}`}
                 style={{ width: `${g.val}%` }}
               />
             </div>
@@ -784,7 +784,7 @@ function HumanDialogueLab({
         <div className="space-y-2">
           {history.map((h, i) => (
             <div key={i} className="space-y-1.5 rounded-xl border border-[#D2D2D7]/70 bg-white p-3 text-xs">
-              <p className="font-semibold text-[#0071E3]">Lượt {i + 1} · Em đã nói:</p>
+              <p className="font-semibold text-[#1E3A5F]">Lượt {i + 1} · Em đã nói:</p>
               <p className="text-[#1D1D1F]">“{h.chosen}”</p>
               <p className="rounded-lg bg-[#F5F5F7] p-2 text-[#1D1D1F]">
                 <span className="font-semibold">Phản ứng ({h.speaker}): </span>
@@ -798,9 +798,9 @@ function HumanDialogueLab({
 
       {/* Luot hoi thoai hien tai */}
       {!done && currentTurn ? (
-        <div className="space-y-3 rounded-xl border border-[#0071E3]/40 bg-white p-3.5">
+        <div className="space-y-3 rounded-xl border border-[#1E3A5F]/40 bg-white p-3.5">
           <div>
-            <p className="text-xs font-semibold text-[#0071E3]">{currentTurn.speaker}</p>
+            <p className="text-xs font-semibold text-[#1E3A5F]">{currentTurn.speaker}</p>
             <p className="text-[11px] text-[#6E6E73]">{currentTurn.role}</p>
             <p className="mt-2 rounded-xl bg-[#F5F5F7] p-3 text-sm font-medium leading-relaxed text-[#1D1D1F]">
               “{currentTurn.message}”
@@ -813,7 +813,7 @@ function HumanDialogueLab({
                 key={opt.id}
                 type="button"
                 onClick={() => handlePickOption(idx)}
-                className="focus-ring flex min-h-[46px] w-full items-start rounded-xl border border-[#D2D2D7] bg-[#F8F8F6] px-3.5 py-2.5 text-left text-xs font-semibold leading-relaxed text-[#1D1D1F] hover:border-[#0071E3]"
+                className="focus-ring flex min-h-[46px] w-full items-start rounded-xl border border-[#D2D2D7] bg-[#F8F8F6] px-3.5 py-2.5 text-left text-xs font-semibold leading-relaxed text-[#1D1D1F] hover:border-[#1E3A5F]"
               >
                 {opt.label}
               </button>
@@ -929,15 +929,15 @@ function Cashflow3DayLab({
     <div className="space-y-4 rounded-2xl border border-[#D2D2D7]/80 bg-[#F5F5F7] p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#0071E3]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#1E3A5F]">
             Mô phỏng dòng tiền &amp; tồn kho 3 ngày
           </p>
           <h3 className="mt-1 text-base font-semibold text-[#1D1D1F]">{config.title}</h3>
           <p className="mt-1 text-xs leading-relaxed text-[#6E6E73]">{config.subtitle}</p>
         </div>
-        <div className="rounded-xl border border-[#0071E3]/30 bg-white px-3 py-1.5 text-right">
+        <div className="rounded-xl border border-[#1E3A5F]/30 bg-white px-3 py-1.5 text-right">
           <p className="text-[11px] text-[#6E6E73]">Tiền mặt hiện có</p>
-          <p className="nums text-sm font-bold text-[#0071E3]">{cashK}k</p>
+          <p className="nums text-sm font-bold text-[#1E3A5F]">{cashK}k</p>
         </div>
       </div>
 
@@ -992,7 +992,7 @@ function Cashflow3DayLab({
                       onClick={() => setPriceK(p)}
                       className={`focus-ring min-h-[44px] flex-1 rounded-xl border text-xs font-semibold ${
                         active
-                          ? "border-[#0071E3] bg-[#0071E3] text-white"
+                          ? "border-[#1E3A5F] bg-[#1E3A5F] text-white"
                           : "border-[#D2D2D7] bg-[#F5F5F7] text-[#1D1D1F]"
                       }`}
                     >
@@ -1116,7 +1116,7 @@ function PrintStudioLab({
     <div className="space-y-4 rounded-2xl border border-[#D2D2D7]/80 bg-[#F5F5F7] p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#0071E3]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#1E3A5F]">
             Xưởng chế bản · Xem trước máy Photocopy
           </p>
           <h3 className="mt-1 text-base font-semibold text-[#1D1D1F]">{config.title}</h3>
@@ -1190,7 +1190,7 @@ function PrintStudioLab({
           }}
           className={`focus-ring min-h-[44px] rounded-xl border px-3 py-2 text-left text-xs font-semibold ${
             highContrast
-              ? "border-[#0071E3] bg-[#0071E3]/10 text-[#1D1D1F]"
+              ? "border-[#1E3A5F] bg-[#1E3A5F]/10 text-[#1D1D1F]"
               : "border-[#D2D2D7] bg-white text-[#1D1D1F]"
           }`}
         >
@@ -1205,7 +1205,7 @@ function PrintStudioLab({
           }}
           className={`focus-ring min-h-[44px] rounded-xl border px-3 py-2 text-left text-xs font-semibold ${
             topHierarchy
-              ? "border-[#0071E3] bg-[#0071E3]/10 text-[#1D1D1F]"
+              ? "border-[#1E3A5F] bg-[#1E3A5F]/10 text-[#1D1D1F]"
               : "border-[#D2D2D7] bg-white text-[#1D1D1F]"
           }`}
         >
@@ -1220,7 +1220,7 @@ function PrintStudioLab({
           }}
           className={`focus-ring min-h-[44px] rounded-xl border px-3 py-2 text-left text-xs font-semibold ${
             conciseCopy
-              ? "border-[#0071E3] bg-[#0071E3]/10 text-[#1D1D1F]"
+              ? "border-[#1E3A5F] bg-[#1E3A5F]/10 text-[#1D1D1F]"
               : "border-[#D2D2D7] bg-white text-[#1D1D1F]"
           }`}
         >
@@ -1235,7 +1235,7 @@ function PrintStudioLab({
           }}
           className={`focus-ring min-h-[44px] rounded-xl border px-3 py-2 text-left text-xs font-semibold ${
             updatedTwistInfo
-              ? "border-[#0071E3] bg-[#0071E3]/10 text-[#1D1D1F]"
+              ? "border-[#1E3A5F] bg-[#1E3A5F]/10 text-[#1D1D1F]"
               : "border-[#D2D2D7] bg-white text-[#1D1D1F]"
           }`}
         >

@@ -66,14 +66,14 @@ export default async function SurveyReviewPage() {
                     key={opt.id}
                     className={`flex items-start gap-3 rounded-xl border p-4 text-sm leading-relaxed ${
                       isPicked
-                        ? "border-[#0071E3] bg-[#0071E3]/[0.05] font-medium text-[#1D1D1F]"
+                        ? "border-[#1E3A5F] bg-[#1E3A5F]/[0.05] font-medium text-[#1D1D1F]"
                         : "border-[#D2D2D7]/60 bg-[#F5F5F7] font-normal text-[#6E6E73]"
                     }`}
                   >
                     <span
                       aria-hidden
                       className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border ${
-                        isPicked ? "border-[#0071E3] bg-[#0071E3]" : "border-[#D2D2D7] bg-[#FFFFFF]"
+                        isPicked ? "border-[#1E3A5F] bg-[#1E3A5F]" : "border-[#D2D2D7] bg-[#FFFFFF]"
                       }`}
                     >
                       {isPicked && <span className="h-2 w-2 rounded-full bg-white" />}

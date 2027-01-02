@@ -1,7 +1,7 @@
 import { getDomain } from "@/lib/domains";
 import type { DomainScore } from "@/lib/types";
 
-// Apple-inspired horizontal bar chart using Apple Blue (#0071E3) for notable domains
+// Apple-inspired horizontal bar chart using Apple Blue (#1E3A5F) for notable domains
 // and neutral gray (#6E6E73) for remaining domains.
 export function DomainScoreChart({
   scores,
@@ -57,7 +57,7 @@ export function DomainScoreChart({
                 </span>
                 <span className="flex shrink-0 items-center gap-2">
                   {isTop && (
-                    <span className="rounded-full bg-[#0071E3] px-2.5 py-0.5 text-[11px] font-medium text-white">
+                    <span className="rounded-full border border-[#B45309]/30 bg-[#FFFBEB] px-2.5 py-0.5 text-[11px] font-semibold text-[#92400E]">
                       Nổi bật
                     </span>
                   )}
@@ -73,7 +73,7 @@ export function DomainScoreChart({
               >
                 <div
                   className={`h-full rounded-full transition-all duration-200 ${
-                    isTop ? "bg-[#0071E3]" : "bg-[#6E6E73]"
+                    isTop ? "bg-[#B45309]" : "bg-[#1E3A5F]"
                   }`}
                   style={{ width: `${Math.max(s.score, 2)}%` }}
                 />

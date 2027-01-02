@@ -1954,7 +1954,7 @@ export const WORKSTATION_SPECS: Record<string, WorkstationSpec> = {
         { x: 5, y: 1, label: "Nứt" },
       ],
       pieces: [
-        { id: "p_mat", label: "Mặt bàn thao tác (3×2)", w: 3, h: 2, color: "#0071E3" },
+        { id: "p_mat", label: "Mặt bàn thao tác (3×2)", w: 3, h: 2, color: "#1E3A5F" },
         { id: "p_vach", label: "Vách chắn gió (2×2)", w: 2, h: 2, color: "#0F766E" },
         { id: "p_ke", label: "Thanh kệ dài (4×1)", w: 4, h: 1, color: "#B45309" },
         { id: "p_banma", label: "Bản mã giằng (2×1)", w: 2, h: 1, color: "#6D28D9" },

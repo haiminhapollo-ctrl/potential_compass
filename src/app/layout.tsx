@@ -30,7 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a
           href="#noi-dung"
           className="focus-ring sr-only z-50 focus:not-sr-only focus:fixed focus:left-4 focus:top-4
-                     focus:rounded-full focus:bg-[#0071E3] focus:px-5 focus:py-2.5
+                     focus:rounded-full focus:bg-[#1E3A5F] focus:px-5 focus:py-2.5
                      focus:text-sm focus:font-medium focus:text-white"
         >
           Bỏ qua, tới nội dung chính

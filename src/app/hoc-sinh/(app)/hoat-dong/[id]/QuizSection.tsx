@@ -211,12 +211,12 @@ export function QuizSection({
                         onClick={() => handleSelect(q.id, oi)}
                         className="focus-ring group flex min-h-[44px] w-full items-start gap-3 rounded-xl border border-[#D2D2D7]/80
                                    bg-[#FFFFFF] p-4 text-left text-sm font-normal text-[#1D1D1F] transition-all duration-200
-                                   hover:border-[#0071E3] hover:bg-[#0071E3]/[0.04]"
+                                   hover:border-[#1E3A5F] hover:bg-[#1E3A5F]/[0.04]"
                       >
                         <span
                           aria-hidden
                           className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-[#D2D2D7]
-                                     bg-[#FFFFFF] transition-colors duration-200 group-hover:border-[#0071E3]"
+                                     bg-[#FFFFFF] transition-colors duration-200 group-hover:border-[#1E3A5F]"
                         />
                         <span className="leading-relaxed">{q.options[oi]}</span>
                       </button>
@@ -271,8 +271,8 @@ export function QuizSection({
           })}
 
           {allAnswered && (
-            <div className="mt-4 rounded-2xl border border-[#0071E3]/40 bg-[#FFFFFF] p-5" aria-live="polite">
-              <p className="nums text-lg font-semibold text-[#0071E3]">
+            <div className="mt-4 rounded-2xl border border-[#1E3A5F]/40 bg-[#FFFFFF] p-5" aria-live="polite">
+              <p className="nums text-lg font-semibold text-[#1E3A5F]">
                 Em đúng {nCorrect}/{quiz.length} câu
               </p>
               <p className="mt-0.5 text-sm font-medium text-[#1D1D1F]">
@@ -322,7 +322,7 @@ function QuizResult({ activity, studentId, attempt }: { activity: Activity; stud
   const chosenOf = new Map(attempt.answers.map((a) => [a.questionId, a.chosen] as const));
   return (
     <div className="mt-4">
-      <p className="nums text-lg font-semibold text-[#0071E3]">
+      <p className="nums text-lg font-semibold text-[#1E3A5F]">
         Em đúng {nCorrect}/{nQuestions} câu
       </p>
       <p className="mt-0.5 text-sm text-[#6E6E73]">{message}</p>

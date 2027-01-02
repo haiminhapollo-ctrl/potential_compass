@@ -33,7 +33,7 @@ export function WorkSampleFramingAndData({
       )}
 
       <Card className="rounded-3xl p-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#0071E3]">
+        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1E3A5F]">
           Không chấm điểm đậu / trượt
         </p>
         <p className="mt-1.5 text-sm font-medium leading-relaxed text-[#1D1D1F]">
@@ -133,7 +133,7 @@ function DataBlockView({ block }: { block: DataBlock }) {
                         cIdx === 0
                           ? "whitespace-nowrap font-semibold text-[#1D1D1F]"
                           : cIdx === 1
-                            ? "nums whitespace-nowrap font-semibold text-[#0071E3]"
+                            ? "nums whitespace-nowrap font-semibold text-[#1E3A5F]"
                             : "text-[#1D1D1F]"
                       }`}
                     >
