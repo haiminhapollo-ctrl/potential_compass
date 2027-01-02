@@ -2,7 +2,7 @@
   "name": "potential-compass",
   "version": "0.1.0",
   "private": true,
-  "description": "Potential Compass - He thong ho tro hoc sinh lop 9 kham pha nang luc & dinh huong",
+  "description": "Career exploration web app for Grade 8-9 students in Vietnam, pairing short interest surveys with hands-on mini-tasks.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

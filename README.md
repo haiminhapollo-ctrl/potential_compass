@@ -1,241 +1,163 @@
 # Potential Compass
 
-**An evidence-informed career exploration platform for Grade 8–9 students, with a focus on underserved and mountainous communities in Vietnam.**
+**A career exploration web app for Grade 8–9 students in underserved and mountainous areas of Vietnam.**
 
-Potential Compass helps students explore what they enjoy and test those interests through short, realistic work simulations. It is designed to support informed conversations about the pathways available after Grade 9 in Vietnam, including vocational education (the 9+ pathway) and upper-secondary school.
+Choosing what to study after Grade 9—such as high school or vocational training (the 9+ pathway)—is hard when you have only seen a few jobs up close. Standard career quizzes only ask what you *think* you like, which can be skewed by unfamiliar job names or what others expect of you.
 
-The project addresses a limitation of conventional career surveys: what a student says they like does not always show how they respond to the practical demands of a task. Potential Compass therefore keeps two kinds of evidence separate: **stated interests** and **observed responses to work samples**. It combines these signals to help teachers decide what a student might explore next—not to assign a career or make an irreversible decision on the student's behalf.
+Potential Compass keeps two kinds of clues separate: **what you say you enjoy** (short situational surveys) and **how you actually feel trying realistic mini-tasks** (hands-on work samples). Together, these clues help students and teachers have better conversations about what to explore next—never to lock a student into one career.
 
-- **Live application:** [potential-compass-phi.vercel.app](https://potential-compass-phi.vercel.app/)
+- **Live app:** [potential-compass-phi.vercel.app](https://potential-compass-phi.vercel.app/)
+- **Product overview (Vietnamese):** [`PRODUCT.md`](./PRODUCT.md)
 - **Data Science validation report (v2.0):** [`docs/reports/nus_data_science_validation.md`](./docs/reports/nus_data_science_validation.md)
-- **Data dictionary:** [`docs/data-dictionary.md`](./docs/data-dictionary.md)
-- **Data governance and methodology:** [`docs/data-governance.md`](./docs/data-governance.md)
-- **Post-Grade-9 pathways and semester content:** [`docs/phan-luong-hoc-ky.md`](./docs/phan-luong-hoc-ky.md)
-- **Additional user and operating guides:** [`docs/`](./docs/)
+- **Data dictionary & governance:** [`docs/data-dictionary.md`](./docs/data-dictionary.md) · [`docs/data-governance.md`](./docs/data-governance.md)
+- **Post-Grade-9 pathways & guides:** [`docs/phan-luong-hoc-ky.md`](./docs/phan-luong-hoc-ky.md) · [`docs/`](./docs/)
 
-## Why this project exists
+## How the app works
 
-Career guidance based only on self-reported questionnaires can be affected by limited exposure to different occupations, unfamiliar vocabulary, social expectations, and a student's confidence in describing their own abilities. These constraints can be especially relevant for students who have had fewer opportunities to encounter different kinds of work.
+The app has two separate parts that measure different things (they are never mixed into a single raw score):
 
-Potential Compass adds short, structured work samples to the process. A student might report an interest in a field, then try a task that reflects some of its practical demands. The platform records how the student approaches the task—such as time spent, revisions, and use of hints—and uses that evidence to guide further exploration.
+### 1. Interest surveys & short activities (legacy archive)
 
-The intended outcome is not an automated career verdict. It is a more informed discussion between a student and a teacher about interests, current task fit, uncertainty, and possible next steps.
+- **Situational surveys:** Short multiple-choice scenarios across `G8_HK1`–`G9_HK2` (`SCORING_VERSION = v5-2026-11`), with question and option orders shuffled for every student to reduce bias.
+- **Fair scoring:** `scoring.ts` compares each student's choices against a simulated random guesser (a score of 50 means no strong lean yet) and flags standout interests using a calibrated threshold (`NOTABLE_ALPHA = 0.2`).
+- **Teacher-only pathway hints:** Suggests possible post-Grade-9 routes for teachers to discuss (healthcare and teaching always stay on the upper-secondary track).
+- **Safe AI summaries:** The Gemini API only turns existing numbers into readable explanations—it never calculates scores and never sees student names or IDs.
+- In the newer Data Science v2.0 pipeline, old `activity_logs` stay read-only and are never merged into `task_attempts`.
 
-## How the platform works
+### 2. Hands-on work samples (Data Science v2.0)
 
-The application contains two deliberately separate components. They represent different kinds of measurement and are not treated as interchangeable sources of evidence.
+Students try **seven 10–12 minute mini-simulations** of real work—using interactive steps like info look-ups (`info_probe`), trade-off choices (`tradeoff`), and visual grids (`svg_grid_toggle`). It works **offline** on shared school phones or computers, and keeps each student's local drafts separated by `studentCode`.
 
-### 1. Interest surveys and short activities — legacy component
+- **Teacher-controlled reveal:** After finishing, students see their own work; the sample answer (`modelAnswer`) stays hidden until the teacher opens class discussion.
+- **Quick 3-tap reflection:** Instead of long essays, students tap three quick ratings: how well they handled the challenge (`frictionTolerance`), how hard it felt (`perceivedDifficulty`), and whether they would try again (`wouldTryAgain`).
+- **9 behind-the-scenes signals:**
+  - *6 behavior signals:* time per step (`step_durations_ms`), hint clicks (`hint_clicks_per_step`), time before clicking a hint (`hint_time_to_click_ms`, or `NULL` if no hint was used), edits (`revision_count`), where a student stopped (`dropoff_step`), and return delay (`return_latency_sec`).
+  - *3 technical check signals:* offline moments (`offline_event_count`), tab switches/minimizes (`visibility_hidden_count`), and local hour when exiting (`abandon_local_hour`, `0–23` or `NULL` when finished). These help tell a real Wi-Fi drop or class bell apart from an intentional quit.
+- **Quality checks for teachers:** Automatic flags spot rushed attempts, missing background knowledge, or early quits so teachers know when to check in. These are never shown as negative labels to students.
 
-With respect to the **DS v2.0 work-sample modeling pipeline**, `activity_logs` are treated as a **read-only archive** and are never merged into `task_attempts` (the existing `/hoc-sinh/hoat-dong` routes remain available separately).
+## How the math & recommendations work
 
-- Semester-based situational surveys cover `G8_HK1` through `G9_HK2` (`SCORING_VERSION = v5-2026-11`).
-- Question and answer orders are shuffled for each student to reduce order effects.
-- `scoring.ts` calculates percentile-based scores from a randomized reference distribution. The notable-result threshold is calibrated with `NOTABLE_ALPHA = 0.2`.
-- The system produces eight interest-related scores and a suggested post-Grade-9 pathway. The pathway suggestion is visible to teachers only. Healthcare and teacher-training pathways are constrained to the upper-secondary route in the current rules.
-- The Gemini API is used only to turn existing scores into written explanations. It does not calculate scores and does not receive student names, student codes, or other direct identifiers.
-
-### 2. High-friction work samples — Data Science v2.0
-
-The work-sample component asks students to complete **seven short simulations of practical work**. Each activity takes approximately 10–12 minutes and is designed to expose students to task demands they may not have encountered before.
-
-The activities include interactive elements such as `info_probe`, `tradeoff`, and `svg_grid_toggle`. The student experience is offline-first and can run on shared mobile devices. Local storage is isolated by `studentCode` so that one student's work is not presented as another student's work on the same device.
-
-Key design features:
-
-- **Teacher-gated debrief:** after submitting an activity, a student sees their own practice record. The reference answer (`modelAnswer`) remains hidden until a teacher opens the debrief for the class.
-- **Low-burden feedback:** students answer three one-tap questions about friction tolerance, perceived difficulty, and willingness to try again. These are stored as `frictionTolerance`, `perceivedDifficulty`, and `wouldTryAgain`.
-- **Behavioral and corroboration telemetry:** the platform records nine telemetry fields—six behavioral interaction fields (`step_durations_ms`, `hint_clicks_per_step`, `hint_time_to_click_ms`, `revision_count`, `dropoff_step`, and `return_latency_sec`, where `hint_time_to_click_ms` is `NULL` when no hint is requested at that step) plus three objective abandonment-corroboration fields (`offline_event_count` from browser `offline` events, `visibility_hidden_count` from `visibilitychange` to `hidden`, and `abandon_local_hour` in `0–23` or `NULL` when completed) to cross-check self-reported drop-off reasons against network or schedule interruptions.
-- **Server-side quality checks:** automated flags identify low-confidence attempts, possible separation between task aptitude and prior knowledge, and potentially informative drop-off patterns. These flags are intended to help teachers decide when to follow up; they are not diagnoses or negative labels for students.
-
-## Data and recommendation architecture
-
-Potential Compass uses a **two-axis framework** to keep interest and practical task experience distinct:
-
-1. **Interest:** what a student tends to choose or express a preference for.
-2. **Work-sample fit:** how the student responds to the demands and friction of selected tasks.
-
-These are conceptually different dimensions. A strong score on one does not automatically imply a strong score on the other.
+Potential Compass tracks **two separate axes**:
+1. **Interest:** What a student says they prefer in surveys.
+2. **Work-sample fit:** How the student actually responds to the demands of hands-on mini-tasks.
 
 ```mermaid
 flowchart TD
-    S["Ipsative survey responses (T1 / T2)"] --> P["Thurstonian / Luce MAP prior (mu_0, sigma_0^2) - Interest axis: 0-100"]
-    W["Work-sample attempts (task_attempts) - 9 telemetry fields (6 behavioral + 3 corroboration) + 3-item feedback"] --> QC["Telemetry and quality checks - filter low_confidence, protect hint_separation, model MNAR drop-off"]
-    P --> B["Conjugate Bayesian posterior update (mu_post, sigma_post^2, 90% CI)"]
+    S["Interest surveys (T1 / T2)"] --> P["Starting estimate (Interest: 0-100)"]
+    W["Mini-task attempts (9 signals + 3-tap reflection)"] --> QC["Quality checks (filter rushed tries, separate hints, check early exits)"]
+    P --> B["Bayesian update (updated estimate + 90% certainty range)"]
     QC --> B
-    B --> M["Teacher-facing 2x2 Reality Check view - Interest x Work-sample fit"]
-    B --> MAB["Multi-Armed Bandit (next-task recommendation) - thompson / ucb / contrasting + rec_propensity"]
+    B --> M["Teacher 2x2 map (Interest vs. Hands-on fit)"]
+    B --> MAB["Smart next-task picker (Bandit: thompson / ucb / contrasting)"]
 ```
 
-### Bayesian updating and uncertainty
+- **Bayesian updating & certainty range:** Think of this like updating a weather forecast as new clouds appear. The survey gives a starting estimate (a *Thurstonian / Luce MAP prior*), and each completed work sample updates the student's fit score while keeping a **90% credible interval** (a range showing how confident or uncertain the estimate still is).
+- **Smart quality guards:**
+  - `low_confidence` (e.g., rushed clicking) is excluded from score updates.
+  - `hint_separation` protects students who needed hints due to missing school material rather than low aptitude.
+  - `soft_disconfirmation` treats intentional early exits (steps 2–4) as **MNAR** (*Missing Not At Random*—meaning quitting on purpose can be a real clue that a task didn't feel right, rather than just random missing data).
+- **Next-task picker (Multi-Armed Bandit):** A *bandit algorithm* (`thompson`, `ucb`, or `contrasting`) balances trying new areas with confirming promising ones to learn the most from each extra task, while logging its choice odds (`rec_propensity`) so the team can audit fairness later. It only suggests what to *try next*—never which career to pick.
+- **Teacher 2×2 Reality Check:** Helps teachers guide four kinds of conversations: dig deeper into a clear strength, revisit a topic where background knowledge was missing, explore a hidden strength, or pause an option until more evidence comes in.
 
-Survey responses provide an initial estimate of interest. Work-sample evidence is then used to update the estimate of task fit through a conjugate Bayesian model. The system retains posterior uncertainty and displays a 90% credible interval rather than treating every estimate as equally reliable.
+## Testing the models (`ds_pipeline/`)
 
-Before an attempt contributes to an update, the pipeline applies quality checks. For example, `low_confidence` attempts are excluded from score updates. `hint_separation` is used to flag cases where performance may reflect missing prerequisite knowledge rather than low underlying aptitude. The `soft_disconfirmation` mechanism treats some early, intentional drop-off patterns (steps 2–4) as potentially informative missing data under a Missing Not At Random (MNAR) assumption, rather than automatically interpreting every incomplete attempt as a low score.
+Before testing on real students, the Python suite in [`ds_pipeline/`](./ds_pipeline/) runs on **synthetic ("practice") student data** from `sim-pilot/data/`. It separates **simulator sanity checks** (`monte_carlo.py`, MNAR bias check) from **label-free diagnostics** (`survival_mnar.py`, `psychometrics_irt.py`, `behavioral_clustering.py`) that also run on real pilot exports without needing a "correct career" label.
 
-These flags are safeguards and modelling assumptions, not definitive conclusions about an individual student. Their interpretation requires teacher context and further validation with real-world data.
+> **Important limit:** Every number below comes from computer simulations, not real students. They verify that the math works as intended—not that the app already predicts real-life career success.
 
-### Adaptive task recommendation
-
-A Multi-Armed Bandit selects a possible next activity using one of three configurable policies: `thompson`, `ucb`, or `contrasting`. The objective is to select tasks that are expected to provide useful additional information (Information Gain), while recording recommendation propensities in `rec_propensity` for subsequent evaluation.
-
-The bandit recommends what to explore next; it does **not** assign a student to an educational or occupational track.
-
-The teacher-facing 2×2 view supports four broad discussion paths: explore an apparent strength further, revisit a task where prerequisite knowledge may be missing, investigate a possible under-recognized strength, or temporarily deprioritize an option pending more evidence. These are prompts for guidance, not fixed student categories.
-
-## What this project explores in Data Science
-
-Potential Compass is an end-to-end applied Data Science project, not just a prediction model. It brings together several stages of a real data workflow:
-
-- **Measurement:** designing tasks and signals that represent interests and responses to practical work, while keeping the two constructs distinct.
-- **Data engineering and quality:** collecting structured event data, supporting offline use, checking incomplete or inconsistent records, and deciding when an observation is reliable enough to use.
-- **Statistical inference:** updating estimates as new evidence arrives and representing uncertainty instead of returning a score without context.
-- **Missing-data analysis:** testing how task abandonment may differ from ordinary random missingness, and how that assumption changes estimates.
-- **Adaptive experimentation:** choosing a next task that may reduce uncertainty, while logging recommendation probabilities so the policy can be evaluated later.
-- **Responsible AI:** limiting personal data, using consent controls, and keeping consequential educational decisions under teacher and student oversight.
-
-For students considering Data Science, the project illustrates how statistics, machine learning, software engineering, and domain knowledge interact when a model is used in a real setting. A technically sophisticated model is only one part of the work; the quality of the measurements, assumptions, evaluation design, and safeguards matters just as much.
-
-## Data Science validation
-
-The Python validation suite in [`ds_pipeline/`](./ds_pipeline/) separates **synthetic estimator sanity checks** (`monte_carlo.py` and the MNAR bias test in `survival_mnar.py`) from **label-free diagnostics runnable on real pseudonymized pilot exports** (`survival_mnar.py`, `psychometrics_irt.py`, and `behavioral_clustering.py`, none of which require a ground-truth career-outcome label `y`). The table below benchmarks the pipeline on synthetic pilot data generated in `sim-pilot/data/` before relying on a larger real-world pilot.
-
-**Important limitation:** the figures below are simulation results, not outcomes observed from real students. They verify algorithm behavior under the simulator's assumptions and do not establish real-world predictive validity, fairness across student groups, or improved educational outcomes.
-
-| Module | Method and safeguards | Result on simulated data |
+| Module | What it checks (in plain terms) | Simulated result |
 |---|---|---|
-| Monte Carlo and Bandit (`monte_carlo.py`) | Synthetic sanity check comparing five policies across 600 simulated students and four scenarios: `low_confidence`, `hint_separation`, `ultra_sparse`, and `mnar_dropoff`. | `bayesian_thompson` achieved an RMSE of **0.761**, vs. 0.914 (`survey_only`) and 0.907 (`naive_heuristic`). Top-1 accuracy rose from **38.7% to 50.8%**; Top-3 from **72.5% to 81.0%**. |
-| Survival and MNAR (`survival_mnar.py`) | Label-free Kaplan–Meier across steps 1–4 under two censoring sensitivity bounds (`declared_intentional` lower drop bound vs. `all_cause_step2plus_uncorroborated` upper drop bound), objective telemetry corroboration audit (`offline_event_count`, `visibility_hidden_count`, `abandon_local_hour`), and Cox PH (`ties='efron'`) guarded by `MIN_COX_EVENTS = 20` (EPV ≥ 10 for 2 covariates; falls back to KM when `n_events < 20`), plus a synthetic MNAR bias check. | On `n = 251` attempts (`39` events on both bounds): KM step-4 survival = **0.840**, `mean_step_sec` HR = `0.326`, `hint_rate` HR = `1.884`. Synthetic MNAR check: `informative_mnar_bayes` reduced mean absolute bias from `0.506` (`complete_case_deletion`) to **0.019**. |
-| Psychometrics / IRT (`psychometrics_irt.py`) | Label-free hierarchical linear mixed-effects model (`MixedLM`) separating task-level friction from student-level variance (`n_obs = 202`, `n_students = 101`, `n_tasks = 7`). | Estimated **ICC = 0.293**; correlation between estimated task-friction effects and simulated ground-truth friction was **r = 0.866**. |
-| Behavioral clustering (`behavioral_clustering.py`) | Label-free GMM selected by BIC on a dense 4D feature vector with an automatic small-sample anti-overfitting guard (`N < 150` → `covariance_type="diag"`, `K ∈ {2, 3}` instead of `full`, `K ∈ 2..7`); compared with Bernoulli EM LCA and 200 bootstrap resamples (ARI). | On `n = 107` students (small-sample guard active): selected **K\* = 3** (`BIC = 576.63`, `diag`); bootstrap stability (`B = 200`) **Mean ARI = 0.766**, **Median ARI = 0.824** (95% CI `[0.422, 1.000]`); GMM–LCA agreement **ARI = 0.002**. |
+| **Monte Carlo & Bandit** (`monte_carlo.py`) | Tests 5 recommendation strategies on 600 simulated students across 4 tough scenarios (`low_confidence`, `hint_separation`, `ultra_sparse`, `mnar_dropoff`). | `bayesian_thompson` cut prediction error (**RMSE**) to **0.761** (vs. `0.914` survey-only, `0.907` naive). Top-1 match rose **38.7% → 50.8%**; Top-3 rose **72.5% → 81.0%**. |
+| **Drop-off & Missing Data** (`survival_mnar.py`) | Tracks how many students stay through steps 1–4 (*Kaplan–Meier survival*) under two bounds (`declared_intentional` vs. `all_cause_step2plus_uncorroborated`), audits exit reasons against technical logs, and runs a *Cox model* only if there are at least `MIN_COX_EVENTS = 20` drop-offs (prevents overfitting on small samples). | On `n = 251` tries (`39` drop-offs): step-4 completion = **0.840** (`mean_step_sec` HR `0.326`, `hint_rate` HR `1.884`). MNAR Bayesian handling cut average bias from `0.506` to **0.019**. |
+| **Task Difficulty** (`psychometrics_irt.py`) | Uses a hierarchical model (*MixedLM*) to separate "this task is hard" from "this student struggled" (`n_obs = 202`, `101` students, `7` tasks). | **ICC = 0.293** (share of score variation from group structure); estimated task difficulty matched true simulated friction at **r = 0.866**. |
+| **Behavior Grouping** (`behavioral_clustering.py`) | Groups similar work styles using a *Gaussian Mixture Model* (GMM). When `N < 150`, an anti-overfitting guard automatically switches to simpler diagonal clusters (`K ∈ {2, 3}`), checked across 200 resamples (*bootstrap ARI*, where 1.0 = identical groups). | On `n = 107` students (guard active): picked **K\* = 3** (`BIC = 576.63`, `diag`); Mean bootstrap **ARI = 0.766**, Median **ARI = 0.824** (95% CI `[0.422, 1.000]`); GMM vs. LCA agreement **ARI = 0.002**. |
 
-The clustering results are exploratory. High bootstrap stability under the small-sample diagonal GMM guard on synthetic data does not establish that three fixed student types exist in a real population, and the near-zero GMM–LCA concordance (`ARI = 0.002`) underscores sensitivity to continuous versus binarized feature representations.
+*Note on grouping:* Clustering is strictly exploratory. Stable clusters in a simulation do not prove that real students fall into three fixed "types," and the low GMM–LCA overlap (`ARI = 0.002`) shows results depend heavily on how features are encoded. Full methodology and 4 SVG charts: [`docs/reports/nus_data_science_validation.md`](./docs/reports/nus_data_science_validation.md).
 
-The full report includes methodology, interpretation, and four SVG figures: [`docs/reports/nus_data_science_validation.md`](./docs/reports/nus_data_science_validation.md).
+## Tech stack
 
-## Technology stack
-
-| Layer | Technologies |
+| Part | Tools & what they do |
 |---|---|
-| Web application | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, Zod |
-| Offline experience | PWA service worker, IndexedDB, and isolated `localStorage` storage |
-| Database and access control | Supabase, PostgreSQL, Row Level Security (RLS) |
-| Language-model integration | Google Gemini API (`@google/genai`), used only to explain existing scores |
-| Data Science pipeline | Python 3.12, NumPy, SciPy, pandas, scikit-learn, statsmodels, Matplotlib, pytest |
-| CI/CD and hosting | GitHub Actions, Vercel (deployment region: `syd1`) |
+| Web app | Next.js 15, React 19, TypeScript, Tailwind CSS, Zod (input validation) |
+| Offline support | **PWA** (web app that works offline like a mobile app), IndexedDB, and per-student `localStorage` |
+| Database & security | Supabase, PostgreSQL, **RLS** (*Row Level Security*—database rules so users only see data they are allowed to see) |
+| Text explanations | Google Gemini API (`@google/genai`), used only to explain existing scores |
+| Data Science suite | Python 3.12, NumPy, SciPy, pandas, scikit-learn, statsmodels, Matplotlib, pytest |
+| Hosting & CI | GitHub Actions (automated tests), Vercel (hosted in `syd1`) |
 
 ## Run locally
 
-### 1. Start the web application
-
-The local JSON backend allows the application to run without configuring Supabase.
+### 1. Start the web app (no cloud account needed)
 
 ```bash
 npm install
-cp .env.example .env.local   # DATA_BACKEND defaults to local
-npm run seed:local
+cp .env.example .env.local   # Uses local JSON files by default (DATA_BACKEND=local)
+npm run seed:local           # Creates 1 sample school, 1 class, 1 admin, and 3 students
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000). Sample student codes are `hs001`, `hs002`, and `hs003`. The admin login is `quantri@truong.local` (the temporary password is printed by `npm run seed:local` and must be changed on first sign-in; reset anytime with `npm run teacher:account -- reset quantri@truong.local`). Local data lives in `data/` (ignored by Git) and is **for development only—never use `DATA_BACKEND=local` on Vercel**.
 
-The local seed creates one school, one class, one administrator, and three sample students. Sample student accounts use `hs001`, `hs002`, and `hs003`. The administrator account is `quantri@truong.local`; the temporary password is printed by the seed command and must be changed on first login.
+### 2. Useful test & analysis commands
 
-To reset the local administrator account:
-
-```bash
-npm run teacher:account -- reset quantri@truong.local
-```
-
-Local JSON data is stored in `data/`, which is excluded from Git. **Do not use the local JSON backend for a Vercel deployment.**
-
-### 2. Run tests and Data Science analyses
-
-| Command | Purpose |
+| Command | What it does |
 |---|---|
-| `npm run check:logic` | Unit and property checks for scoring, work samples, Bayesian updates, bandit logic, and authentication. |
-| `npm run typecheck && npm run lint` | TypeScript type checking and ESLint. |
-| `npm run check:data` | Checks missing or duplicate records, invalid telemetry, and missing parent-consent confirmation. |
-| `npm run export:dataset` | Exports a pseudonymized CSV dataset; requires `EXPORT_SALT` and excludes raw free-text responses. |
-| `npm run analyze:survey` | Survey EDA, position bias, test–retest analysis, CLR/PCA, and response-time analysis. |
-| `npm run analyze:metrics` | Retention, Kaplan–Meier analysis, follow-up rules, quiz metrics, and A/B sample-size analysis. |
-| `npm run analyze:models` | Cox PH, dropout prediction, GroupKFold and time-based splits, IPS/SNIPS, and an approximate Thurstonian model. |
-| `npm run analyze:scoring` | Sensitivity analysis for scoring parameters and calibration of the “notable” threshold. |
-| `npm run recompute:profiles` | Recomputes survey profiles after changes to scoring or survey content. |
-| `npm run simulate:pilot` | Generates a synthetic pilot dataset (140 simulated students over 10 weeks, including work samples). |
-| `npm run analyze:sim` | Runs the simulation and TypeScript analysis scripts. |
-| `npm run ds:test` | Runs `pytest -q ds_pipeline/tests`. |
-| `npm run ds:report` | Regenerates the Markdown validation report and four SVG figures. |
+| `npm run check:logic` | Tests scoring, work samples, Bayesian updates, bandit logic, and login. |
+| `npm run typecheck && npm run lint` | Checks TypeScript types and code style. |
+| `npm run check:data` | Checks for missing/duplicate records, bad telemetry, or missing parent consent. |
+| `npm run export:dataset` | Exports pseudonymized CSVs (needs `EXPORT_SALT`; strips raw free-text notes). |
+| `npm run simulate:pilot` | Generates a synthetic 10-week pilot dataset (140 simulated students). |
+| `npm run analyze:sim` | Runs the TypeScript survey, retention, and model analysis scripts on simulated data. |
+| `npm run ds:test` | Runs Python unit tests (`pytest -q ds_pipeline/tests`). |
+| `npm run ds:report` | Regenerates the Markdown validation report and 4 SVG charts. |
 
-## Privacy and responsible use with minors
+## Privacy & student safety
 
-Because the platform is designed for children, data minimization and teacher oversight are core design requirements.
+Because this app is built for minors, protecting student data comes first:
 
-- **Data minimization:** the platform does not collect students' email addresses, phone numbers, gender, or ethnicity for the described workflow.
-- **Parental consent:** dataset export includes only records with `parent_consent_confirmed = true`.
-- **Pseudonymized exports:** student identifiers are replaced with HMAC-SHA256-derived IDs using `EXPORT_SALT`. Raw `activity_logs.note`, `optionalNote`, and `short_text` values are excluded; only the character count (`short_text_chars`) may be exported. Hashing is pseudonymization, not a guarantee of irreversible anonymization.
-- **No deficit labels for students:** flags such as `low_confidence`, `hint_separation`, `soft_disconfirmation`, “follow-up recommended,” and “not yet differentiated” are teacher-facing support signals. They are not displayed as negative judgments to students.
-- **Retention controls:** `npm run data:retention -- --class <id>` or `--inactive-before <YYYY-MM-DD>` previews records that meet the retention criteria. Deletion requires the additional `--apply` flag.
-- **Human oversight:** the platform is intended to support teacher–student conversations. It should not be used as the sole basis for determining a student's educational pathway.
-
-See [`docs/data-governance.md`](./docs/data-governance.md) for the fuller governance and methodology documentation.
+- **Minimal personal info:** Does not collect student emails, phone numbers, gender, or ethnicity.
+- **Parent consent:** Only records with `parent_consent_confirmed = true` are included in research exports.
+- **Pseudonymized exports:** Student IDs are scrambled using **HMAC-SHA256** (a keyed one-way hash using `EXPORT_SALT`) and raw text notes are removed (only character counts are kept). Scrambling reduces risk but is not a guarantee of irreversible anonymization.
+- **No negative labels:** Quality flags (`low_confidence`, `hint_separation`, `soft_disconfirmation`, "follow-up recommended") are teacher check-in prompts, never judgments shown to students.
+- **Retention & human oversight:** `npm run data:retention -- --class <id>` (or `--inactive-before <YYYY-MM-DD>`) previews old records before deletion (`--apply`). Teachers and students—not the app—always make educational decisions.
 
 ## Production deployment overview
 
-A production deployment uses Supabase for persistent storage and Vercel for hosting. The local JSON backend is for development only.
+Production runs on **Supabase** (database) + **Vercel** (web hosting, live at [potential-compass-phi.vercel.app](https://potential-compass-phi.vercel.app/)).
 
-1. **Prepare Supabase (run outside school hours).**
-   - **New project:** apply `supabase/schema.sql`, then `supabase/policies.sql`, and seed content with `npm run seed:supabase`.
-   - **Existing project:** check `schema_migrations` and apply any missing work-sample migrations in chronological order:
-     1. `20261229_exploration_work_samples.sql`
-     2. `20261230_work_sample_debrief_gates.sql`
-     3. `20261231_seed_5_exploration_tasks.sql` & `20261231b_fix_friction_prompts.sql`
-     4. `20261232_work_samples_v2_schema.sql`
-     5. `20261233_work_samples_ds_telemetry.sql` *(zero-downtime: `ADD COLUMN IF NOT EXISTS` only)*
-   - Run `npm run recompute:profiles` if upgrading from a scoring version earlier than `v5-2026-11`.
-2. **Create the first school administrator.** The account-management script supports school and administrator creation:
-
+1. **Database setup (outside school hours):**
+   - *New Supabase project:* run `supabase/schema.sql`, then `supabase/policies.sql`, then `npm run seed:supabase`.
+   - *Existing project:* apply any missing work-sample migrations in order (`20261229` → `20261230` → `20261231` & `20261231b` → `20261232` → `20261233_work_samples_ds_telemetry.sql`, which only adds columns with zero downtime). Run `npm run recompute:profiles` if upgrading from before `v5-2026-11`.
+2. **Create the first school admin:**
    ```bash
    npm run teacher:account -- school "<School name>" "<Province>"
    npm run teacher:account -- create <email> "<Full name>" <schoolId> --admin
    ```
+3. **Set Vercel environment variables:** `DATA_BACKEND=supabase`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SESSION_SECRET`, and `CRON_SECRET`. Optional rollout flags: `NEXT_PUBLIC_ENABLE_WORK_SAMPLES=true` and `NEXT_PUBLIC_WS_REC_POLICY` (`thompson`, `ucb`, or `contrasting`). Keep `NEXT_PUBLIC_*` non-sensitive and secrets server-side.
+4. **Verify:** Ensure both CI jobs in `.github/workflows/ci.yml` pass (`check` and `python-ds`), test online/offline student submission (verifying all 9 telemetry fields and quality flags), check the teacher 2×2 view, and run `npm run check:data`. Daily snapshots run at `/api/cron/snapshot` (23:17 Vietnam time, protected by `CRON_SECRET`).
 
-3. **Configure Vercel environment variables.** Required variables are `DATA_BACKEND=supabase`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SESSION_SECRET`, and `CRON_SECRET`.
-4. **Configure the work-sample rollout if needed.** `NEXT_PUBLIC_ENABLE_WORK_SAMPLES=true` enables the component. `NEXT_PUBLIC_WS_REC_POLICY` accepts `thompson`, `ucb`, or `contrasting`. Setting the feature flag to `false` disables work samples; `contrasting` is the available alternative recommendation policy for rollback.
-5. **Verify CI and the deployment.** Both jobs in `.github/workflows/ci.yml` should pass: `check` (typecheck, lint, logic checks, and build) and `python-ds` (pytest). Then test a student account online and offline, confirm that all nine telemetry fields (six behavioral + three corroboration) and quality-control flags are handled as expected, inspect the teacher-facing two-axis view, and run `npm run check:data`.
-
-Variables prefixed with `NEXT_PUBLIC_` are exposed to the browser and should contain only values intended to be public. On Vercel, do not mark these public variables as Sensitive (`vercel env add <NAME> production --no-sensitive`). Keep service-role keys and other secrets server-side.
-
-The daily snapshot endpoint is `/api/cron/snapshot`. It is scheduled for 23:17 Vietnam time and requires `CRON_SECRET`.
-
-## Repository structure
+## Repository map
 
 ```text
 src/
-  app/
-    hoc-sinh/             Student experience: surveys, activities, and work samples
-    giao-vien/            Teacher and admin experience: classes, two-axis view, debrief gate
-    api/                  API routes for work samples, teachers, and scheduled snapshots
-  components/             UI components and offline-sync indicators
-  lib/
-    content/              Question banks, activities, resources, and exploration tasks
-    recommendation/       Scoring, daily task selection, and score explanations
-    work-samples/         Work-sample engine, contracts, offline storage, Bayesian profile, bandit
-    data/                 Repository layer for local JSON and Supabase backends
-    auth/                 Signed sessions and teacher password handling
-ds_pipeline/              Python validation: Monte Carlo, survival/MNAR, mixed models, clustering
-supabase/                 Database schema, RLS policies, and migrations
-scripts/                  Seeding, checks, exports, analysis, and simulation scripts
-docs/                     Data documentation, governance, validation report, and figures
+  app/hoc-sinh/           Student pages (surveys, activities, work samples)
+  app/giao-vien/          Teacher & admin pages (classes, 2x2 view, debrief gate)
+  app/api/                Backend API routes and nightly snapshot endpoint
+  components/             Shared UI and offline-sync indicators
+  lib/                    Scoring, work-sample engine, Bayesian & bandit math, DB layer
+ds_pipeline/              Python validation suite (Monte Carlo, survival, MixedLM, clustering)
+supabase/                 Database schema, security policies, and migrations
+scripts/                  Seeding, data checks, exports, and simulation tools
+docs/                     Data dictionary, governance, guides, validation report & charts
 ```
 
-## Current status and known limitations
+## Current status & known limits
 
-- **Work Samples v2.0:** seven activities, six micro-widgets, nine telemetry fields (six behavioral + three objective abandonment-corroboration), the two-axis model, and bandit-based recommendations are implemented. Before a production release, verify that the required Supabase migrations have been applied to the target project.
-- **O*NET Interest Profiler comparison:** the O*NET Mini-IP comparison has been paused since 18 October 2026 because the 30-item Vietnamese translation is not complete. The mapping from the platform's eight groups to RIASEC has been reviewed by a subject-matter expert, but the feature remains disabled. This product includes content from the O*NET Interest Profiler (Mini-IP) by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA), used under the [O*NET Tools Developer License](https://www.onetcenter.org/license_toolsdev.html).
-- **Learning resources:** some recorded-video links and local admissions information still require teacher or project-team review before wider use with students.
-- **Evidence boundary:** the reported model benchmarks are based on synthetic data. Real-world pilot evaluation is still needed to assess measurement quality, subgroup performance, recommendation effects, and educational usefulness.
+- **Work Samples v2.0:** All 7 mini-tasks, 6 interactive widgets, 9 telemetry fields, the two-axis Bayesian model, and bandit recommendations are built. Confirm Supabase migrations are applied before turning on in production.
+- **O\*NET Interest Profiler comparison:** Paused since October 2026 while the 30-item Vietnamese translation is unfinished (includes USDOL/ETA content under the [O\*NET Tools Developer License](https://www.onetcenter.org/license_toolsdev.html)).
+- **Learning resources:** Some video links and local school admissions pages still need teacher review before broad student rollout.
+- **Real-world evidence:** All model benchmarks so far come from simulated data; a real school pilot is still needed to measure real-world usefulness and fairness.
 
 ---
 
-Potential Compass is an ongoing applied Data Science and software engineering project. Its central design principle is to use data to broaden students' opportunities for exploration—not to reduce a student to a score or predicted career.
+*Potential Compass uses data to widen students' choices—never to box a student into a single score or predicted career.*
