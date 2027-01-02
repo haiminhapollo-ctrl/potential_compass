@@ -55,6 +55,16 @@ const DELIVERABLE_META: Record<string, { eyebrow: string; title: string; disclai
     eyebrow: "Sản phẩm thực hành · Quan trắc môi trường nông thôn",
     title: "Phiếu Truy Tìm Nguồn Ô Nhiễm Kênh Nước & Đề Xuất Lấy Mẫu",
   },
+  task_nong_lam_tuoi_tieu_doi: {
+    eyebrow: "Sản phẩm thực hành · Thủy nông mùa khô",
+    title: "Lịch Điều Phối Nước Tưới 4 Ngày — Tổ Hợp Tác Đồi Chè & Cam",
+  },
+  task_the_chat_khung_kho_mai_ton: {
+    eyebrow: "Sản phẩm thực hành · Cơ khí – Mộc công trình",
+    title: "Phiếu Vật Tư & Nghiệm Thu An Toàn Khung Mái Kho Nông Sản",
+    disclaimer:
+      "Lưu ý an toàn: Chỉ dùng cho mô phỏng học tập — không tự ý leo mái cao hay vận hành máy cắt/máy hàn khi không có người hướng dẫn và đồ bảo hộ.",
+  },
 };
 
 function formatStudentStepValue(step: PublicTaskStep, value: StepResponseValue): string {

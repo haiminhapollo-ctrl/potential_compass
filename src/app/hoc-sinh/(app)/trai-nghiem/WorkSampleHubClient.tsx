@@ -14,6 +14,7 @@ import {
 } from "@/lib/work-samples/offline-storage";
 import type { DomainCode } from "@/lib/types";
 import type { DomainEvidenceSummary } from "@/lib/work-samples/types";
+import { getWorkstationSpec } from "@/lib/work-samples/workstations";
 
 type LocalTaskState = "none" | "draft" | "pending_sync" | "debrief_cached";
 
@@ -185,41 +186,45 @@ export function WorkSampleHubClient({
         </div>
       </section>
 
-      {/* 2) Bai chot sau: deep (10-12 phut, cong giao vien mo) */}
+      {/* 2) Ca thuc tap chuyen sau: Workstation v3.1 (18-20 phut + cong giao vien mo) */}
       <section className="space-y-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#6E6E73]">
-            Bài chốt sâu · 10–12 phút · Đối chiếu theo lớp
+            Ca thực tập chuyên sâu · 18–20 phút · Bàn thao tác thực tế + Giải mã nghề
           </p>
           <h2 className="mt-1 text-xl font-semibold tracking-tight text-[#1D1D1F] md:text-2xl">
-            Trải nghiệm nghề sâu ({activeDeepByDomain.size}/{DOMAINS.length} nhóm)
+            Mô phỏng nghề nghiệp thực tế ({activeDeepByDomain.size}/{DOMAINS.length} nhóm)
           </h2>
+          <p className="mt-1 text-sm leading-relaxed text-[#6E6E73]">
+            Mỗi nhóm nghề có bàn thao tác riêng (xếp cắt, mô phỏng tải điện, soi chứng cứ, hội thoại nhiều lượt, dòng tiền 3 ngày, chế bản in) kèm biến cố giữa ca và giải mã nghề lân cận.
+          </p>
         </div>
 
         <div className="space-y-4">
           {orderedDeep.map((task) => {
             const domain = DOMAINS.find((d) => d.code === task.domainCode);
+            const workstation = getWorkstationSpec(task.id);
             const serverDone = completedSet.has(`${task.id}@v${task.version}`);
             const localState = localStateByTask[task.id] ?? "none";
             const recommended = isTaskRec(task, serverDone, localState);
 
             let statusLabel = "Chưa thử";
             let statusClass = "bg-[#F5F5F7] text-[#6E6E73] border-[#D2D2D7]/80";
-            let ctaLabel = "Bắt đầu làm thử";
+            let ctaLabel = "Vào ca thực tập";
 
             if (localState === "pending_sync") {
               statusLabel = "Đã lưu trên máy — chưa gửi";
               statusClass = "bg-status-warning-wash text-status-warning border-status-warning/40";
-              ctaLabel = "Xem phiếu cảnh báo";
+              ctaLabel = "Xem phiếu & giải mã";
             } else if (serverDone || localState === "debrief_cached") {
               statusLabel =
                 localState === "debrief_cached" ? "Đã nộp · Có đối chiếu offline" : "Đã nộp bài";
               statusClass = "bg-status-success-wash text-status-success-deep border-status-success/40";
-              ctaLabel = "Xem phiếu & đối chiếu";
+              ctaLabel = "Xem phiếu & giải mã";
             } else if (localState === "draft") {
               statusLabel = "Đang làm dở trên máy";
               statusClass = "bg-status-warning-wash text-status-warning border-status-warning/40";
-              ctaLabel = "Làm tiếp bản nháp";
+              ctaLabel = "Làm tiếp ca thực tập";
             }
 
             return (
@@ -233,11 +238,18 @@ export function WorkSampleHubClient({
                   </div>
                 )}
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  {domain && (
-                    <Badge colorHex={domain.colorHex}>
-                      {domain.icon} {domain.name}
-                    </Badge>
-                  )}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {domain && (
+                      <Badge colorHex={domain.colorHex}>
+                        {domain.icon} {domain.name}
+                      </Badge>
+                    )}
+                    {workstation && (
+                      <span className="rounded-full border border-[#0071E3]/30 bg-[#0071E3]/[0.06] px-2.5 py-0.5 text-xs font-semibold text-[#0071E3]">
+                        {workstation.rhythmLabel}
+                      </span>
+                    )}
+                  </div>
                   <span className={`rounded-full border px-3 py-1 text-xs font-medium ${statusClass}`}>
                     {statusLabel}
                   </span>
@@ -246,7 +258,8 @@ export function WorkSampleHubClient({
                 <div>
                   <CardTitle>{task.title}</CardTitle>
                   <p className="nums mt-1.5 text-xs font-medium text-[#6E6E73]">
-                    {task.steps.length} bước thực hành · ~{task.estimatedMinutes} phút ·{" "}
+                    {workstation ? `${workstation.roleTitle} · ` : ""}
+                    ~{workstation?.shiftMinutes ?? task.estimatedMinutes} phút ·{" "}
                     {task.track === "academic_only"
                       ? "Lộ trình bắt buộc THPT + CĐ/ĐH"
                       : "Có cả hệ nghề 9+ & THPT"}

@@ -120,6 +120,9 @@ export const INTERACTION_EVENT_TYPES = [
   "exit_reason_selected",
   "task_submitted",
   "task_abandoned",
+  "workbench_simulated",
+  "twist_viewed",
+  "voluntary_pull_opened",
 ] as const;
 export type InteractionEventType = (typeof INTERACTION_EVENT_TYPES)[number];
 
@@ -370,6 +373,17 @@ export type StepResponseValue =
   | InfoProbeResponseValue
   | PlacedGridItem[];
 
+export interface WorkstationPerformanceMetrics {
+  /** So lan bam nut chay thu / mo phong tren ban thao tac (tach khoi hung thu nghe). */
+  simulationRuns: number;
+  /** Co vuot qua kiem thu / mo phong sau khi dieu chinh hay khong. */
+  stressTestPassed: boolean | null;
+  /** Da xem tin nhan bien co giua ca hay chua. */
+  inboxTwistViewed: boolean;
+  /** So luot hoi thoai / ngay van hanh / diem mau thuan da xu ly. */
+  interactionsCompleted: number;
+}
+
 export interface TaskAttemptReflection {
   /** 1 = kiet suc/kho chiu voi ma sat nghe, 5 = thay hung thu/co nang luong */
   frictionTolerance: 1 | 2 | 3 | 4 | 5;
@@ -380,6 +394,12 @@ export interface TaskAttemptReflection {
   fitOptionId?: "energized" | "neutral" | "drained";
   /** Tuy chon v2: +2 / 0 / -2 */
   fitWeight?: number;
+  /** Phan ra cam xuc theo tung khau (v3.1): khau cuon nhat (tach khoi diem game). */
+  mostEnergizingFacet?: string;
+  /** Phan ra cam xuc theo tung khau (v3.1): khau de nan / muon bo ngang nhat. */
+  mostDrainingFacet?: string;
+  /** Tach bach tin hieu thao tac tren ban mo phong khoi tin hieu yeu thich nghe. */
+  workstationMetrics?: WorkstationPerformanceMetrics;
 }
 
 /**
@@ -477,6 +497,13 @@ export const stepResponseValueSchema = z.union([
   z.array(placedGridItemSchema),
 ]);
 
+export const workstationMetricsSchema = z.object({
+  simulationRuns: z.number().int().min(0).max(500),
+  stressTestPassed: z.boolean().nullable(),
+  inboxTwistViewed: z.boolean(),
+  interactionsCompleted: z.number().int().min(0).max(500),
+});
+
 export const taskAttemptReflectionSchema = z.object({
   frictionTolerance: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
   perceivedDifficulty: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
@@ -484,6 +511,9 @@ export const taskAttemptReflectionSchema = z.object({
   optionalNote: z.string().max(500).optional(),
   fitOptionId: z.enum(["energized", "neutral", "drained"]).optional(),
   fitWeight: z.number().min(-5).max(5).optional(),
+  mostEnergizingFacet: z.string().min(1).max(80).optional(),
+  mostDrainingFacet: z.string().min(1).max(80).optional(),
+  workstationMetrics: workstationMetricsSchema.optional(),
 });
 
 export const taskInteractionEventSchema = z.object({

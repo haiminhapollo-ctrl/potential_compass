@@ -515,3 +515,4 @@ alter table exploration_tasks add column if not exists cognitive_mode text;
 alter table exploration_tasks add column if not exists friction_config jsonb;
 insert into schema_migrations (version) values ('20261232_work_samples_v2_schema') on conflict (version) do nothing;
 insert into schema_migrations (version) values ('20261233_work_samples_ds_telemetry') on conflict (version) do nothing;
+insert into schema_migrations (version) values ('20270103_workstation_v3_signals') on conflict (version) do nothing;

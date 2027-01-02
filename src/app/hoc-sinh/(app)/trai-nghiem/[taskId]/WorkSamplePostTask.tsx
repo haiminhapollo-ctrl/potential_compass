@@ -14,7 +14,19 @@ import type {
 import { buildDeliverableCard } from "@/lib/work-samples/deliverables";
 import { recommendContrastingTasks } from "@/lib/work-samples/engine";
 import type { TaskAttempt } from "@/lib/work-samples/types";
+import { getWorkstationSpec, type VoluntaryPullCard } from "@/lib/work-samples/workstations";
 import { WorkSampleDebriefView } from "./WorkSampleDebriefView";
+
+function makeEventUuid(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
 
 export function WorkSamplePostTask({
   studentCode,
@@ -33,11 +45,21 @@ export function WorkSamplePostTask({
 }) {
   const [copiedDeliverable, setCopiedDeliverable] = useState(false);
   const [copiedParent, setCopiedParent] = useState(false);
+  const [openedPullIds, setOpenedPullIds] = useState<string[]>([]);
+  const [loggedPullIds, setLoggedPullIds] = useState<string[]>([]);
   const [loadedDebrief, setLoadedDebrief] = useState<DebriefComparisonPayload | null>(
     initialDebriefStatus?.ok && initialDebriefStatus.status === "unlocked"
       ? initialDebriefStatus.debrief
       : null
   );
+
+  const workstation = getWorkstationSpec(task.id);
+  const energizedFacet =
+    workstation?.facets.find((f) => f.id === attempt.reflection?.mostEnergizingFacet) ??
+    workstation?.facets[0] ??
+    null;
+  const drainedFacet =
+    workstation?.facets.find((f) => f.id === attempt.reflection?.mostDrainingFacet) ?? null;
 
   const isOfflinePending = queuedOffline || attempt.syncedAt === null;
   const frictionTolerance = attempt.reflection?.frictionTolerance ?? 3;
@@ -48,8 +70,42 @@ export function WorkSamplePostTask({
     new Set([task.id])
   );
 
-  // Dung truc tiep san pham cam ve phia client tu TaskAttempt cuc bo (dung cho ca 6 bai)
+  // Dung truc tiep san pham cam ve phia client tu TaskAttempt cuc bo
   const deliverable = buildDeliverableCard(task, attempt, studentCode);
+
+  function handleToggleVoluntaryPull(card: VoluntaryPullCard) {
+    const isOpening = !openedPullIds.includes(card.id);
+    setOpenedPullIds((prev) =>
+      isOpening ? [...prev, card.id] : prev.filter((id) => id !== card.id)
+    );
+    if (isOpening && !loggedPullIds.includes(card.id)) {
+      setLoggedPullIds((prev) => [...prev, card.id]);
+      if (typeof navigator === "undefined" || navigator.onLine) {
+        fetch("/api/work-samples/events", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            studentCode,
+            events: [
+              {
+                eventId: makeEventUuid(),
+                attemptId: attempt.attemptId,
+                taskId: task.id,
+                taskVersion: task.version,
+                eventType: "voluntary_pull_opened",
+                stepId: null,
+                durationMs: null,
+                meta: { cardId: card.id, domainCode: task.domainCode },
+                occurredAt: new Date().toISOString(),
+              },
+            ],
+          }),
+        }).catch(() => {
+          // non-blocking telemetry
+        });
+      }
+    }
+  }
 
   async function handleCopyDeliverable() {
     try {
@@ -160,6 +216,146 @@ export function WorkSamplePostTask({
         initialRubricResults={attempt.rubricCheckResults}
         onDebriefLoaded={setLoadedDebrief}
       />
+
+      {/* Man hinh Giai ma thuc te (Mat khuat ngoai man hinh + Ban do re nhanh nghe lan can) */}
+      {workstation && (
+        <Card className="space-y-4 rounded-3xl border-[#1D1D1F]/15">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#0071E3]">
+              Giải mã thực tế · 2 phút cuối ca
+            </p>
+            <CardTitle className="mt-1">Mặt khuất ngoài màn hình điện thoại</CardTitle>
+            <p className="mt-1 text-xs leading-relaxed text-[#6E6E73]">
+              Vừa rồi em mới nếm thử khâu:{" "}
+              <span className="font-semibold text-[#1D1D1F]">
+                {workstation.realityCheck.simulatedSlice}
+              </span>
+            </p>
+          </div>
+
+          <ul className="space-y-2 text-sm leading-relaxed text-[#1D1D1F]">
+            {workstation.realityCheck.offScreenReality.map((item, idx) => (
+              <li
+                key={idx}
+                className="rounded-2xl border border-[#D2D2D7]/70 bg-[#F5F5F7] px-4 py-3 text-xs leading-relaxed"
+              >
+                • {item}
+              </li>
+            ))}
+          </ul>
+
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div className="rounded-2xl border border-[#D2D2D7]/70 bg-[#F5F5F7] p-3.5 text-xs">
+              <p className="font-semibold uppercase tracking-wider text-[#6E6E73]">
+                Nhịp công việc lặp lại (Routine)
+              </p>
+              <p className="mt-1 leading-relaxed text-[#1D1D1F]">
+                {workstation.realityCheck.routineShareNote}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[#D2D2D7]/70 bg-[#F5F5F7] p-3.5 text-xs">
+              <p className="font-semibold uppercase tracking-wider text-[#6E6E73]">
+                Thu nhập khởi điểm tham khảo
+              </p>
+              <p className="mt-1 leading-relaxed text-[#1D1D1F]">
+                {workstation.realityCheck.starterIncomeRange}
+              </p>
+            </div>
+          </div>
+
+          {/* Ban do re nhanh nghe lan can dong theo khau hoc sinh thich nhat */}
+          {energizedFacet && (
+            <div className="space-y-2.5 border-t border-[#D2D2D7]/60 pt-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#0071E3]">
+                  Bản đồ rẽ nhánh nghề lân cận
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-[#6E6E73]">
+                  Vì em thấy cuốn nhất ở khâu{" "}
+                  <span className="font-semibold text-[#1D1D1F]">“{energizedFacet.shortTag}”</span>
+                  {drainedFacet && drainedFacet.id !== energizedFacet.id ? (
+                    <>
+                      {" "}
+                      (và dễ nản nhất ở{" "}
+                      <span className="font-semibold text-[#92400E]">“{drainedFacet.shortTag}”</span>
+                      )
+                    </>
+                  ) : null}
+                  , em có thể mở rộng tìm hiểu thêm các nghề cùng trục kỹ năng sau:
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {energizedFacet.adjacentCareers.map((ac) => (
+                  <div
+                    key={ac.title}
+                    className="rounded-2xl border border-[#0071E3]/25 bg-[#0071E3]/[0.04] p-3.5"
+                  >
+                    <p className="text-xs font-bold text-[#1D1D1F]">{ac.title}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-[#6E6E73]">{ac.whyMatch}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </Card>
+      )}
+
+      {/* 3 The kham pha tu nguyen (Voluntary Pull — hoan toan khong bat buoc) */}
+      {workstation && workstation.voluntaryPullCards.length > 0 && (
+        <Card className="space-y-3 rounded-3xl">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#6E6E73]">
+              Mở rộng tự nguyện · Hoàn toàn không bắt buộc
+            </p>
+            <CardTitle className="mt-1">Nếu em còn tò mò về nghề này</CardTitle>
+            <p className="mt-1 text-xs text-[#6E6E73]">
+              Ca thực tập đã xong. Em chỉ bấm mở những thẻ em thực sự muốn đọc thêm nhé.
+            </p>
+          </div>
+
+          <div className="space-y-2.5">
+            {workstation.voluntaryPullCards.map((card) => {
+              const opened = openedPullIds.includes(card.id);
+              return (
+                <div
+                  key={card.id}
+                  className="overflow-hidden rounded-2xl border border-[#D2D2D7]/80 bg-[#F5F5F7]"
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleToggleVoluntaryPull(card)}
+                    className="focus-ring flex min-h-[52px] w-full items-center justify-between gap-3 px-4 py-3 text-left"
+                  >
+                    <div>
+                      <span className="inline-block rounded-full bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#0071E3]">
+                        {card.badge}
+                      </span>
+                      <p className="mt-1 text-sm font-semibold text-[#1D1D1F]">{card.title}</p>
+                      <p className="text-xs text-[#6E6E73]">{card.subtitle}</p>
+                    </div>
+                    <span className="shrink-0 text-xs font-semibold text-[#0071E3]">
+                      {opened ? "Thu gọn" : "Đọc thêm →"}
+                    </span>
+                  </button>
+
+                  {opened && (
+                    <div className="space-y-3 border-t border-[#D2D2D7]/60 bg-white px-4 py-3.5 text-xs leading-relaxed text-[#1D1D1F]">
+                      {card.sections.map((sec, idx) => (
+                        <div key={idx} className="space-y-1.5">
+                          <p className="font-bold text-[#0071E3]">{sec.heading}</p>
+                          {sec.lines.map((line, lIdx) => (
+                            <p key={lIdx}>• {line}</p>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      )}
 
       {/* Tom tat ky nang & lo trinh (HTML/CSS phang) */}
       <Card className={`rounded-3xl ${lowTolerance ? "border-status-warning/40 bg-status-warning-surface" : ""}`}>
