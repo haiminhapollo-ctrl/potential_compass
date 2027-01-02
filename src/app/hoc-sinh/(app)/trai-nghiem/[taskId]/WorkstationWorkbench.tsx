@@ -11,6 +11,7 @@ import type {
   PrintStudioWorkbenchConfig,
   WorkstationWorkbenchConfig,
 } from "@/lib/work-samples/workstations";
+import { AudioMixerSim, DiagnosticLabSim, RuleSchedulerSim } from "./WorkstationWorkbenchV32";
 
 export interface WorkbenchSimResult {
   passed: boolean | null;
@@ -53,6 +54,30 @@ export function WorkstationWorkbench({
     case "print_studio_sim":
       return (
         <PrintStudioLab
+          config={config}
+          twistUnlocked={twistUnlocked}
+          onSimulateRun={onSimulateRun}
+        />
+      );
+    case "diagnostic_lab_sim":
+      return (
+        <DiagnosticLabSim
+          config={config}
+          twistUnlocked={twistUnlocked}
+          onSimulateRun={onSimulateRun}
+        />
+      );
+    case "rule_scheduler_sim":
+      return (
+        <RuleSchedulerSim
+          config={config}
+          twistUnlocked={twistUnlocked}
+          onSimulateRun={onSimulateRun}
+        />
+      );
+    case "audio_mixer_sim":
+      return (
+        <AudioMixerSim
           config={config}
           twistUnlocked={twistUnlocked}
           onSimulateRun={onSimulateRun}

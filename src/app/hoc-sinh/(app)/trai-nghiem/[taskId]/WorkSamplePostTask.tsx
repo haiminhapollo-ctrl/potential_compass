@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { getDomain } from "@/lib/domains";
 import { Badge } from "@/components/ui/Badge";
@@ -46,7 +46,9 @@ export function WorkSamplePostTask({
   const [copiedDeliverable, setCopiedDeliverable] = useState(false);
   const [copiedParent, setCopiedParent] = useState(false);
   const [openedPullIds, setOpenedPullIds] = useState<string[]>([]);
-  const [loggedPullIds, setLoggedPullIds] = useState<string[]>([]);
+  const [completedPullIds, setCompletedPullIds] = useState<string[]>([]);
+  const openedAtRef = useRef<Record<string, number>>({});
+  const flushedPullRef = useRef<Set<string>>(new Set());
   const [loadedDebrief, setLoadedDebrief] = useState<DebriefComparisonPayload | null>(
     initialDebriefStatus?.ok && initialDebriefStatus.status === "unlocked"
       ? initialDebriefStatus.debrief
@@ -73,38 +75,76 @@ export function WorkSamplePostTask({
   // Dung truc tiep san pham cam ve phia client tu TaskAttempt cuc bo
   const deliverable = buildDeliverableCard(task, attempt, studentCode);
 
+  function flushVoluntaryPullDwell(cardId: string, completed: boolean) {
+    const startMs = openedAtRef.current[cardId];
+    if (!startMs) return;
+    const dwellMs = Math.max(0, Math.min(3_600_000, Date.now() - startMs));
+    delete openedAtRef.current[cardId];
+    const dedupKey = `${cardId}:${completed ? "done" : "close"}`;
+    if (flushedPullRef.current.has(dedupKey)) return;
+    flushedPullRef.current.add(dedupKey);
+
+    if (typeof navigator !== "undefined" && !navigator.onLine) return;
+    fetch("/api/work-samples/events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      keepalive: true,
+      body: JSON.stringify({
+        studentCode,
+        events: [
+          {
+            eventId: makeEventUuid(),
+            attemptId: attempt.attemptId,
+            taskId: task.id,
+            taskVersion: task.version,
+            eventType: "voluntary_pull_opened",
+            stepId: null,
+            durationMs: dwellMs,
+            meta: {
+              cardId,
+              domainCode: task.domainCode,
+              dwell_ms: dwellMs,
+              completed,
+            },
+            occurredAt: new Date().toISOString(),
+          },
+        ],
+      }),
+    }).catch(() => {
+      // non-blocking telemetry
+    });
+  }
+
+  useEffect(() => {
+    const flushAllOpen = () => {
+      for (const cardId of Object.keys(openedAtRef.current)) {
+        flushVoluntaryPullDwell(cardId, false);
+      }
+    };
+    window.addEventListener("pagehide", flushAllOpen);
+    return () => {
+      window.removeEventListener("pagehide", flushAllOpen);
+      flushAllOpen();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attempt.attemptId, studentCode, task.id, task.version]);
+
   function handleToggleVoluntaryPull(card: VoluntaryPullCard) {
     const isOpening = !openedPullIds.includes(card.id);
-    setOpenedPullIds((prev) =>
-      isOpening ? [...prev, card.id] : prev.filter((id) => id !== card.id)
-    );
-    if (isOpening && !loggedPullIds.includes(card.id)) {
-      setLoggedPullIds((prev) => [...prev, card.id]);
-      if (typeof navigator === "undefined" || navigator.onLine) {
-        fetch("/api/work-samples/events", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            studentCode,
-            events: [
-              {
-                eventId: makeEventUuid(),
-                attemptId: attempt.attemptId,
-                taskId: task.id,
-                taskVersion: task.version,
-                eventType: "voluntary_pull_opened",
-                stepId: null,
-                durationMs: null,
-                meta: { cardId: card.id, domainCode: task.domainCode },
-                occurredAt: new Date().toISOString(),
-              },
-            ],
-          }),
-        }).catch(() => {
-          // non-blocking telemetry
-        });
-      }
+    if (isOpening) {
+      openedAtRef.current[card.id] = Date.now();
+      setOpenedPullIds((prev) => [...prev, card.id]);
+    } else {
+      flushVoluntaryPullDwell(card.id, completedPullIds.includes(card.id));
+      setOpenedPullIds((prev) => prev.filter((id) => id !== card.id));
     }
+  }
+
+  function handleMarkPullDone(card: VoluntaryPullCard) {
+    if (!completedPullIds.includes(card.id)) {
+      setCompletedPullIds((prev) => [...prev, card.id]);
+    }
+    flushVoluntaryPullDwell(card.id, true);
   }
 
   async function handleCopyDeliverable() {
@@ -348,6 +388,22 @@ export function WorkSamplePostTask({
                           ))}
                         </div>
                       ))}
+                      <div className="pt-1">
+                        <button
+                          type="button"
+                          onClick={() => handleMarkPullDone(card)}
+                          disabled={completedPullIds.includes(card.id)}
+                          className={`focus-ring min-h-[36px] rounded-full border px-3.5 py-1 text-xs font-semibold ${
+                            completedPullIds.includes(card.id)
+                              ? "border-status-success bg-status-success-wash text-status-success-deep"
+                              : "border-[#0071E3] bg-[#0071E3]/[0.06] text-[#0071E3]"
+                          }`}
+                        >
+                          {completedPullIds.includes(card.id)
+                            ? "✓ Đã đọc xong thẻ này"
+                            : "Đánh dấu đã đọc xong"}
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>

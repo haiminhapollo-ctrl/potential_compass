@@ -1,4 +1,5 @@
 import type { DomainCode } from "../types";
+import { WORKSTATION_SPECS_V32_BATCH1 } from "./workstations-v32-batch1";
 
 // ============================================================================
 // WORKSTATION v3.1 SPECIFICATIONS — TOAN BO 8 NHOM LINH VUC (9 BAI DEEP)
@@ -59,7 +60,7 @@ export interface WorkstationRealityCheck {
 export interface VoluntaryPullCard {
   id: "bonus_case" | "day_in_life" | "salary_path";
   title: string;
-  subtitle: string;
+  subtitle?: string;
   badge: string;
   sections: {
     heading: string;
@@ -204,13 +205,102 @@ export interface PrintStudioWorkbenchConfig {
   requiredChecklist: string[];
 }
 
+export interface DiagnosticActionOption {
+  id: string;
+  label: string;
+  /** Ket qua do / phan hoi hien ra khi chon hanh dong nay (khong lo dap an). */
+  finding: string;
+  gaugeADelta: number;
+  gaugeBDelta: number;
+  gaugeCDelta: number;
+  /** Neu true, hanh dong nay gay rui ro an toan nghiem trong -> chan nghiem thu. */
+  safetyRisk?: boolean;
+}
+
+export interface DiagnosticUnitItem {
+  id: string;
+  title: string;
+  badge: string;
+  summary: string;
+  /** Cac thong so do / kiem tra duoc lo ra khi cham "Kiem tra". */
+  inspectionReading: string;
+  actions: DiagnosticActionOption[];
+}
+
+export interface DiagnosticLabWorkbenchConfig {
+  kind: "diagnostic_lab_sim";
+  title: string;
+  subtitle: string;
+  runButtonLabel: string;
+  gaugeALabel: string;
+  gaugeBLabel: string;
+  gaugeCLabel: string;
+  initialGauges: [number, number, number];
+  /** Nguong toi thieu cua gaugeA (An toan / Do chuan) de vuot qua kiem thu. */
+  passMinGaugeA: number;
+  units: DiagnosticUnitItem[];
+  twistNote: string;
+}
+
+export interface RuleSlotChoice {
+  id: string;
+  label: string;
+  gaugeADelta: number;
+  gaugeBDelta: number;
+  gaugeCDelta: number;
+  feedbackNote: string;
+  criticalFailure?: boolean;
+}
+
+export interface RuleSlotSpec {
+  id: string;
+  label: string;
+  description: string;
+  choices: RuleSlotChoice[];
+  defaultChoiceId: string;
+}
+
+export interface RuleSchedulerWorkbenchConfig {
+  kind: "rule_scheduler_sim";
+  title: string;
+  subtitle: string;
+  runButtonLabel: string;
+  gaugeALabel: string;
+  gaugeBLabel: string;
+  gaugeCLabel: string;
+  initialGauges: [number, number, number];
+  passMinGaugeA: number;
+  passMinGaugeB: number;
+  slots: RuleSlotSpec[];
+  twistNote: string;
+}
+
+export interface AudioChannelSpec {
+  id: string;
+  label: string;
+  defaultVolume: number;
+  defaultGain: number;
+  nearLeftSpeaker?: boolean;
+}
+
+export interface AudioMixerWorkbenchConfig {
+  kind: "audio_mixer_sim";
+  title: string;
+  subtitle: string;
+  channels: AudioChannelSpec[];
+  twistNote: string;
+}
+
 export type WorkstationWorkbenchConfig =
   | GridStressWorkbenchConfig
   | CircuitLoadWorkbenchConfig
   | ForensicsWorkbenchConfig
   | DialogueWorkbenchConfig
   | CashflowWorkbenchConfig
-  | PrintStudioWorkbenchConfig;
+  | PrintStudioWorkbenchConfig
+  | DiagnosticLabWorkbenchConfig
+  | RuleSchedulerWorkbenchConfig
+  | AudioMixerWorkbenchConfig;
 
 export interface WorkstationSpec {
   taskId: string;
@@ -218,6 +308,8 @@ export interface WorkstationSpec {
   rhythm: CareerRhythm;
   rhythmLabel: string;
   roleTitle: string;
+  /** Nhan phan biet them tren the Hub (vd: "Điện & Động cơ" vs "An toàn phanh"). */
+  cardBadge?: string;
   shiftMinutes: number;
   shiftPhases: { label: string; time: string }[];
   inboxMessages: WorkstationInboxMessage[];
@@ -1970,10 +2062,15 @@ export const WORKSTATION_SPECS: Record<string, WorkstationSpec> = {
   },
 };
 
+const ALL_WORKSTATION_SPECS: Record<string, WorkstationSpec> = {
+  ...WORKSTATION_SPECS,
+  ...WORKSTATION_SPECS_V32_BATCH1,
+};
+
 export function getWorkstationSpec(taskId: string): WorkstationSpec | null {
-  return WORKSTATION_SPECS[taskId] ?? null;
+  return ALL_WORKSTATION_SPECS[taskId] ?? null;
 }
 
 export function listAllWorkstationSpecs(): WorkstationSpec[] {
-  return Object.values(WORKSTATION_SPECS);
+  return Object.values(ALL_WORKSTATION_SPECS);
 }

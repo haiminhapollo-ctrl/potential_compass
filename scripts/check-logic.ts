@@ -1099,16 +1099,16 @@ async function authChecks() {
 
 console.log("\n=== 8) High-Friction Work Samples (Spec v2.0) ===");
 async function workSampleChecks() {
-  // 8a) Kiem tra toan bo 7 nhiem vu active (pilot rain_log + 5 bai Dot 2 + Bai #4 v2)
+  // 8a) Kiem tra toan bo 36 nhiem vu active (20 deep gom v3.2 Dot 1 + 8 dilemma + 8 spot_flaw)
   assert(
-    EXPLORATION_TASKS.length === 25 && EXPLORATION_TASKS[0]?.id === "task_khoa_hoc_rain_log",
-    `EXPLORATION_TASKS gom 25 bai active: 9 deep (gom v2) + 8 dilemma + 8 spot_flaw (thuc te: ${EXPLORATION_TASKS.length})`
+    EXPLORATION_TASKS.length === 36 && EXPLORATION_TASKS[0]?.id === "task_khoa_hoc_rain_log",
+    `EXPLORATION_TASKS gom 36 bai active: 20 deep (gom v3.2 Dot 1) + 8 dilemma + 8 spot_flaw (thuc te: ${EXPLORATION_TASKS.length})`
   );
   assert(
-    EXPLORATION_TASKS.filter((t) => t.format === "deep").length === 9 &&
+    EXPLORATION_TASKS.filter((t) => t.format === "deep").length === 20 &&
       EXPLORATION_TASKS.filter((t) => t.format === "dilemma").length === 8 &&
       EXPLORATION_TASKS.filter((t) => t.format === "spot_flaw").length === 8,
-    "Du dung 9 deep + 8 dilemma + 8 spot_flaw (khong co slice)"
+    "Du dung 20 deep + 8 dilemma + 8 spot_flaw"
   );
   assert(PILOT_RAIN_LOG_TASK.version === 2 && PILOT_RAIN_LOG_TASK.active, "pilot task la version 2 va active=true");
   for (const t of EXPLORATION_TASKS) {
