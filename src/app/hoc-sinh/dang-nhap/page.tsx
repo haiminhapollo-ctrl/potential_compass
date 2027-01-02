@@ -36,7 +36,7 @@ export default async function StudentLoginPage({
             Đăng nhập học sinh
           </h1>
           <p className="text-sm text-ink-500">
-            Nhập mã học sinh do giáo viên cấp. Không cần email hay mật khẩu.
+            Nhập mã học sinh do giáo viên cấp hoặc mã em tự tạo. Không cần email hay mật khẩu.
           </p>
         </header>
 
@@ -77,12 +77,22 @@ export default async function StudentLoginPage({
           </form>
         </Card>
 
-        <p className="text-center text-sm text-ink-500">
-          Chưa có mã?{" "}
-          <Link href="/" className="focus-ring font-semibold text-brand-600 underline hover:text-brand-800">
-            Quay lại trang chủ
-          </Link>
-        </p>
+        <div className="space-y-2 text-center text-sm text-ink-500">
+          <p>
+            Chưa có tài khoản?{" "}
+            <Link
+              href="/hoc-sinh/dang-ky"
+              className="focus-ring font-semibold text-brand-600 underline hover:text-brand-800"
+            >
+              Tạo tài khoản học sinh
+            </Link>
+          </p>
+          <p>
+            <Link href="/" className="focus-ring text-xs text-ink-500 underline hover:text-ink-800">
+              Quay lại trang chủ
+            </Link>
+          </p>
+        </div>
       </main>
     </div>
   );
