@@ -1,19 +1,31 @@
 import type { Config } from "tailwindcss";
 
-// Institutional civic / editorial utility design system.
-// Optimized for low-RAM Android phones, outdoor 720p screens, and poor connections.
-// - Passive borders (#CBD5E1 / #D4D4D8) ONLY for dividers, card edges, and table gridlines.
-// - Interactive borders (#64748B) meet WCAG 3:1+ contrast for inputs, option cards, and secondary buttons.
-// - Dedicated non-fatal warning token (#92400E on #FFFBEB / #FEF3C7) keeps #B91C1C for real errors only.
-// - Zero box-shadows, zero gradients, zero decorative animations.
+// Apple-inspired minimalist light theme design system.
+// Monochromatic canvas (#F5F5F7), elevated white surfaces (#FFFFFF), near-black ink (#1D1D1F),
+// muted secondary text (#6E6E73), subtle dividers (#D2D2D7), and Apple Blue (#0071E3) reserved
+// strictly for primary CTAs, links (#0066CC), and active selection states.
 
 const config: Config = {
   content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
   theme: {
     extend: {
       fontFamily: {
-        serif: ["var(--font-source-serif-4)", "Georgia", "serif"],
-        sans: ["var(--font-be-vietnam-pro)", "system-ui", "sans-serif"],
+        sans: [
+          "-apple-system",
+          "BlinkMacSystemFont",
+          '"SF Pro Display"',
+          '"SF Pro Text"',
+          '"Inter"',
+          "sans-serif",
+        ],
+        serif: [
+          "-apple-system",
+          "BlinkMacSystemFont",
+          '"SF Pro Display"',
+          '"SF Pro Text"',
+          '"Inter"',
+          "sans-serif",
+        ],
       },
       fontSize: {
         sm: ["0.9375rem", { lineHeight: "1.6" }],
@@ -21,37 +33,37 @@ const config: Config = {
       },
       colors: {
         surface: {
-          page: "#F8F8F6",
+          page: "#F5F5F7",
           card: "#FFFFFF",
-          sunken: "#F1F5F9",
+          sunken: "#F5F5F7",
         },
         border: {
-          passive: "#CBD5E1",
-          subtle: "#D4D4D8",
-          interactive: "#64748B",
+          passive: "#D2D2D7",
+          subtle: "#D2D2D7",
+          interactive: "#D2D2D7",
         },
         brand: {
-          50: "#F1F5F9",
-          100: "#E2E8F0",
-          200: "#CBD5E1",
-          500: "#2B507A",
-          600: "#1E3A5F",
-          700: "#162D4A",
-          800: "#0F2036",
-          900: "#0A1524",
+          50: "#F5F5F7",
+          100: "#E8E8ED",
+          200: "#D2D2D7",
+          500: "#0077ED",
+          600: "#0071E3",
+          700: "#0077ED",
+          800: "#0066CC",
+          900: "#0055B3",
         },
         ink: {
-          50: "#F8F8F6",
-          100: "#F1F5F9",
-          200: "#E2E8F0",
-          300: "#CBD5E1",
-          400: "#52525B",
-          500: "#3F3F46",
-          hint: "#52525B",
-          600: "#27272A",
-          700: "#18181B",
-          800: "#18181B",
-          900: "#09090B",
+          50: "#F5F5F7",
+          100: "#F5F5F7",
+          200: "#E8E8ED",
+          300: "#D2D2D7",
+          400: "#6E6E73",
+          500: "#6E6E73",
+          hint: "#6E6E73",
+          600: "#6E6E73",
+          700: "#1D1D1F",
+          800: "#1D1D1F",
+          900: "#1D1D1F",
         },
         status: {
           error: "#B91C1C",
@@ -65,17 +77,11 @@ const config: Config = {
           "success-wash": "#F0FDF4",
         },
         chart: {
-          primary: "#1E3A5F",
-          secondary: "#64748B",
-          muted: "#94A3B8",
-          track: "#E2E8F0",
+          primary: "#0071E3",
+          secondary: "#6E6E73",
+          muted: "#86868B",
+          track: "#E8E8ED",
         },
-      },
-      borderRadius: {
-        sm: "0.125rem",
-        DEFAULT: "0.25rem",
-        md: "0.25rem",
-        lg: "0.25rem",
       },
     },
   },

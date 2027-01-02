@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { LinkButton } from "@/components/ui/Button";
-import { BrocadeRule, BrandLogo } from "@/components/ui/Motifs";
+import { BrandLogo } from "@/components/ui/Motifs";
 
 const INTRO_STEPS = [
   {
@@ -22,112 +22,138 @@ const INTRO_STEPS = [
 
 export default function HomePage() {
   return (
-    <main
-      id="noi-dung"
-      className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between px-4 py-8 sm:px-5 sm:py-12"
-    >
-      <div>
-        {/* 1. Brand Header */}
-        <header className="space-y-4">
-          <div className="flex items-center gap-3">
-            <span
-              className="grid h-11 w-11 shrink-0 place-items-center"
-              aria-hidden="true"
-            >
-              <BrandLogo className="h-11 w-11" />
+    <div className="min-h-dvh bg-[#F5F5F7] text-[#1D1D1F]">
+      {/* Sticky Frosted Navbar */}
+      <header className="apple-navbar">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3.5 sm:px-6">
+          <Link href="/" className="focus-ring flex items-center gap-2.5 rounded-full">
+            <span className="grid h-8 w-8 shrink-0 place-items-center" aria-hidden="true">
+              <BrandLogo className="h-8 w-8" />
             </span>
-            <div>
-              <p className="font-serif text-xl font-semibold leading-[1.3] text-ink-900">
-                Potential Compass
-              </p>
-              <p className="mt-0.5 text-xs font-semibold uppercase tracking-[0.06em] text-ink-500">
-                Hướng nghiệp dành cho học sinh lớp 8–9 ở vùng cao
-              </p>
-            </div>
-          </div>
-
-          {/* Single ultra-thin monochrome heritage brocade rule strictly on landing/home header */}
-          <BrocadeRule />
-        </header>
-
-        {/* 2. Value Proposition (Hero) */}
-        <section className="pb-5 pt-6">
-          <h1 className="font-serif text-2xl font-semibold leading-[1.3] text-ink-900">
-            Sau lớp 9, em nên học nghề hay học tiếp THPT?
-          </h1>
-          <p className="mt-2.5 text-sm leading-[1.6] text-ink-600">
-            Qua các hoạt động ngắn, gần gũi với cuộc sống, Potential Compass giúp em từng bước tìm
-            ra câu trả lời:
-          </p>
-        </section>
-
-        {/* 3. 3-Step Journey */}
-        <section aria-label="Hành trình 3 bước" className="panel-sunken p-4 sm:p-5">
-          <ol className="space-y-3.5">
-            {INTRO_STEPS.map((step) => (
-              <li key={step.order} className="flex items-start gap-3">
-                <span className="nums mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white">
-                  {step.order}
-                </span>
-                <p className="text-sm leading-[1.6] text-ink-800">
-                  <strong className="font-semibold text-ink-900">{step.title}:</strong>{" "}
-                  <span className="text-ink-600">{step.description}</span>
-                </p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        {/* 4. Action Group (CTAs) */}
-        <section className="mt-6 space-y-3" aria-label="Đăng nhập và tạo tài khoản">
-          <LinkButton
-            href="/hoc-sinh/dang-nhap"
-            variant="primary"
-            className="min-h-[48px] w-full uppercase tracking-[0.04em]"
-          >
-            Đăng nhập học sinh
-          </LinkButton>
-
-          <LinkButton
-            href="/hoc-sinh/dang-ky"
-            variant="secondary"
-            className="min-h-[48px] w-full border-brand-600 uppercase tracking-[0.04em] text-brand-600 hover:bg-brand-50"
-          >
-            Tạo tài khoản học sinh
-          </LinkButton>
-
-          <Link
-            href="/giao-vien/dang-nhap"
-            className="focus-ring mt-2 flex min-h-[56px] items-center justify-between gap-3 rounded border border-border-interactive bg-surface-card px-4 py-3 text-ink-800 hover:bg-surface-sunken"
-          >
-            <span>
-              <span className="block text-sm font-semibold text-ink-900">
-                Đăng nhập giáo viên
-              </span>
-              <span className="block text-xs text-ink-500">
-                Quản lý lớp và theo dõi học sinh
-              </span>
-            </span>
-            <span className="text-sm font-semibold text-brand-600" aria-hidden="true">
-              →
+            <span className="text-base font-semibold tracking-tight text-[#1D1D1F]">
+              Potential Compass
             </span>
           </Link>
-        </section>
-      </div>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/giao-vien/dang-nhap"
+              className="focus-ring hidden rounded-full px-4 py-2 text-sm font-normal text-[#1D1D1F] transition-colors duration-200 hover:text-[#0071E3] sm:inline-flex"
+            >
+              Giáo viên
+            </Link>
+            <LinkButton href="/hoc-sinh/dang-nhap" variant="primary" className="min-h-[38px] px-5 py-1.5 text-sm">
+              Đăng nhập
+            </LinkButton>
+          </div>
+        </div>
+      </header>
 
-      {/* 5. Footer (Founder Contact) */}
-      <footer className="mt-10 border-t border-border-passive pt-4 text-center">
-        <p className="text-xs leading-relaxed text-ink-500">
-          Liên hệ / góp ý:{" "}
-          <span className="font-semibold text-ink-800">Nguyễn Hải Minh</span> (Founder) ·{" "}
-          <a
-            href="mailto:haiminh.apollo@gmail.com"
-            className="focus-ring underline decoration-border-passive hover:text-brand-600 hover:decoration-brand-600"
-          >
-            haiminh.apollo@gmail.com
-          </a>
-        </p>
-      </footer>
-    </main>
+      {/* Hero Section */}
+      <main id="noi-dung" className="mx-auto max-w-5xl px-5 sm:px-6">
+        <section className="py-16 text-center md:py-24">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#6E6E73]">
+            Hướng nghiệp dành cho học sinh lớp 8–9 ở vùng cao
+          </p>
+          <h1 className="mx-auto mt-4 max-w-3xl text-4xl font-bold tracking-tight text-[#1D1D1F] sm:text-5xl md:text-6xl">
+            Sau lớp 9, em nên học nghề hay học tiếp THPT?
+          </h1>
+          <p className="mx-auto mt-6 max-w-2xl text-lg font-normal leading-relaxed text-[#6E6E73] md:text-xl">
+            Qua các hoạt động ngắn, gần gũi với cuộc sống, Potential Compass giúp em từng bước tìm
+            ra câu trả lời.
+          </p>
+
+          <div className="mt-10 flex flex-col items-center justify-center gap-3.5 sm:flex-row">
+            <LinkButton href="/hoc-sinh/dang-nhap" variant="primary" className="w-full sm:w-auto">
+              Đăng nhập học sinh
+            </LinkButton>
+            <LinkButton href="/hoc-sinh/dang-ky" variant="secondary" className="w-full sm:w-auto">
+              Tạo tài khoản học sinh
+            </LinkButton>
+          </div>
+        </section>
+
+        {/* 3-Step Journey Cards */}
+        <section aria-label="Hành trình 3 bước" className="pb-16 md:pb-24">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+            {INTRO_STEPS.map((step) => (
+              <div
+                key={step.order}
+                className="rounded-3xl border border-[#D2D2D7]/60 bg-[#FFFFFF] p-6 md:p-8"
+              >
+                <span className="nums inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#F5F5F7] text-xs font-semibold text-[#1D1D1F]">
+                  {step.order}
+                </span>
+                <h2 className="mt-4 text-lg font-semibold tracking-tight text-[#1D1D1F]">
+                  {step.title}
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-[#6E6E73]">
+                  {step.description}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Role Entry Cards */}
+        <section className="pb-16 md:pb-24" aria-label="Đăng nhập và tạo tài khoản">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="flex flex-col justify-between rounded-3xl border border-[#D2D2D7]/60 bg-[#FFFFFF] p-6 md:p-8">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#6E6E73]">
+                  Dành cho học sinh
+                </p>
+                <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[#1D1D1F]">
+                  Mỗi ngày 3–5 phút, hiểu thêm về chính em
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-[#6E6E73]">
+                  Nhập mã học sinh do thầy cô cấp hoặc tự tạo tài khoản mới để bắt đầu.
+                </p>
+              </div>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <LinkButton href="/hoc-sinh/dang-nhap" variant="primary" className="w-full sm:w-auto">
+                  Đăng nhập học sinh
+                </LinkButton>
+                <LinkButton href="/hoc-sinh/dang-ky" variant="secondary" className="w-full sm:w-auto">
+                  Tạo tài khoản
+                </LinkButton>
+              </div>
+            </div>
+
+            <div className="flex flex-col justify-between rounded-3xl border border-[#D2D2D7]/60 bg-[#FFFFFF] p-6 md:p-8">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#6E6E73]">
+                  Dành cho giáo viên
+                </p>
+                <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[#1D1D1F]">
+                  Quản lý lớp và theo dõi học sinh
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-[#6E6E73]">
+                  Theo dõi tiến độ khảo sát, hoạt động trải nghiệm và hồ sơ sở thích theo từng lớp.
+                </p>
+              </div>
+              <div className="mt-6">
+                <LinkButton href="/giao-vien/dang-nhap" variant="neutral" className="w-full sm:w-auto">
+                  Đăng nhập giáo viên
+                </LinkButton>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Footer (Founder Contact) */}
+        <footer className="border-t border-[#D2D2D7]/80 py-8 text-center">
+          <p className="text-xs leading-relaxed text-[#6E6E73]">
+            Liên hệ / góp ý:{" "}
+            <span className="font-medium text-[#1D1D1F]">Nguyễn Hải Minh</span> (Founder) ·{" "}
+            <a
+              href="mailto:haiminh.apollo@gmail.com"
+              className="focus-ring apple-link"
+            >
+              haiminh.apollo@gmail.com
+            </a>
+          </p>
+        </footer>
+      </main>
+    </div>
   );
 }

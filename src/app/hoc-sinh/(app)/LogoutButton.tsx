@@ -12,7 +12,7 @@ export function LogoutButton({ label = "Đổi mã" }: { label?: string }) {
     <form action={logoutAction}>
       <button
         type="submit"
-        className="focus-ring inline-flex min-h-[44px] shrink-0 items-center rounded border border-border-interactive bg-surface-card px-3 text-xs font-semibold text-ink-800 hover:bg-surface-sunken"
+        className="focus-ring inline-flex min-h-[38px] shrink-0 items-center rounded-full bg-[#1D1D1F] px-4 py-1.5 text-xs font-medium text-white transition-all duration-200 hover:bg-[#333336]"
       >
         {label}
       </button>

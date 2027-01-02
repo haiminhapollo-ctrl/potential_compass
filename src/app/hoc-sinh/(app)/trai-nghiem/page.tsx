@@ -98,55 +98,55 @@ export default async function WorkSamplesHubPage({
     : null;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-8">
       {abandoned === "1" && (
-        <Card className="bg-brand-50 p-4">
-          <p className="text-sm font-semibold leading-relaxed text-brand-800">
+        <Card className="p-5">
+          <p className="text-sm font-medium leading-relaxed text-[#1D1D1F]">
             Đã ghi nhận lượt dừng bài. Không sao cả — phân biệt rõ lúc mình bận, đề khó hiểu hay chưa hợp kiểu việc giúp hồ sơ trung thực hơn!
           </p>
         </Card>
       )}
 
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand-700">
+      <div className="space-y-2">
+        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#6E6E73]">
           Mô phỏng công việc thực tế · Không chấm điểm thi
         </p>
-        <h1 className="mt-1 font-serif text-2xl font-semibold tracking-[-0.02em] text-ink-900">
+        <h1 className="text-3xl font-bold tracking-tight text-[#1D1D1F] md:text-4xl">
           Trải nghiệm nghề thực tế
         </h1>
-        <p className="mt-1 text-sm leading-relaxed text-ink-500">
+        <p className="text-base leading-relaxed text-[#6E6E73]">
           Thử nhanh các tình huống đánh đổi 3 phút hoặc làm sâu 10–12 phút. Một lần thử chỉ là tín hiệu ban đầu — hệ thống chỉ cập nhật điểm khi có lặp lại qua nhiều định dạng.
         </p>
       </div>
 
-      <nav aria-label="Điều hướng nhanh" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <nav aria-label="Điều hướng nhanh" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Link
           href="/hoc-sinh/ho-so"
-          className="focus-ring flex min-h-[44px] items-center justify-between rounded border border-border-interactive bg-surface-card px-3.5 py-2 text-sm font-semibold text-ink-900 hover:bg-surface-sunken"
+          className="focus-ring flex min-h-[48px] items-center justify-between rounded-2xl border border-[#D2D2D7]/60 bg-[#FFFFFF] px-5 py-3 text-sm font-medium text-[#1D1D1F] transition-all duration-200 hover:border-[#0071E3] hover:text-[#0071E3]"
         >
           <span>Hồ sơ sở thích</span>
-          <span className="text-brand-600" aria-hidden="true">→</span>
+          <span className="text-[#0071E3]" aria-hidden="true">→</span>
         </Link>
         <Link
           href="/hoc-sinh/tong-ket-tuan"
-          className="focus-ring flex min-h-[44px] items-center justify-between rounded border border-border-interactive bg-surface-card px-3.5 py-2 text-sm font-semibold text-ink-900 hover:bg-surface-sunken"
+          className="focus-ring flex min-h-[48px] items-center justify-between rounded-2xl border border-[#D2D2D7]/60 bg-[#FFFFFF] px-5 py-3 text-sm font-medium text-[#1D1D1F] transition-all duration-200 hover:border-[#0071E3] hover:text-[#0071E3]"
         >
           <span>Tổng kết tuần</span>
-          <span className="text-brand-600" aria-hidden="true">→</span>
+          <span className="text-[#0071E3]" aria-hidden="true">→</span>
         </Link>
         <Link
           href="/hoc-sinh/bang-xep-hang"
-          className="focus-ring flex min-h-[44px] items-center justify-between rounded border border-border-interactive bg-surface-card px-3.5 py-2 text-sm font-semibold text-ink-900 hover:bg-surface-sunken"
+          className="focus-ring flex min-h-[48px] items-center justify-between rounded-2xl border border-[#D2D2D7]/60 bg-[#FFFFFF] px-5 py-3 text-sm font-medium text-[#1D1D1F] transition-all duration-200 hover:border-[#0071E3] hover:text-[#0071E3]"
         >
           <span>Bảng xếp hạng lớp</span>
-          <span className="text-brand-600" aria-hidden="true">→</span>
+          <span className="text-[#0071E3]" aria-hidden="true">→</span>
         </Link>
         <Link
           href="/hoc-sinh/hoat-dong"
-          className="focus-ring flex min-h-[44px] items-center justify-between rounded border border-border-passive bg-surface-sunken px-3.5 py-2 text-sm font-medium text-ink-700 hover:bg-surface-card"
+          className="focus-ring flex min-h-[48px] items-center justify-between rounded-2xl border border-[#D2D2D7]/60 bg-[#FFFFFF] px-5 py-3 text-sm font-normal text-[#6E6E73] transition-all duration-200 hover:border-[#1D1D1F]/40 hover:text-[#1D1D1F]"
         >
           <span>Lịch sử hoạt động cũ (lưu trữ)</span>
-          <span className="text-ink-500" aria-hidden="true">→</span>
+          <span className="text-[#6E6E73]" aria-hidden="true">→</span>
         </Link>
       </nav>
 

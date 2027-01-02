@@ -11,30 +11,30 @@ export default async function TeacherAppLayout({ children }: { children: React.R
   const school = session.schoolId ? await repo.getSchool(session.schoolId) : null;
 
   return (
-    <div className="min-h-dvh">
-      <header className="border-b border-border-passive bg-surface-card">
-        <div className="mx-auto max-w-6xl px-4 py-4">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+    <div className="min-h-dvh bg-[#F5F5F7]">
+      <header className="apple-navbar">
+        <div className="mx-auto max-w-6xl px-5 py-3.5 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
             <div className="flex min-w-0 flex-1 basis-60 items-center gap-3">
               <span
-                className="grid h-10 w-10 shrink-0 place-items-center"
+                className="grid h-9 w-9 shrink-0 place-items-center"
                 aria-hidden="true"
               >
-                <BrandLogo className="h-10 w-10" />
+                <BrandLogo className="h-9 w-9" />
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-ink-900">
+                <p className="text-sm font-semibold tracking-tight text-[#1D1D1F]">
                   Potential Compass
-                  <span className="hidden sm:inline"> · </span>
-                  <span className="block sm:inline">Giáo viên / Quản trị</span>
+                  <span className="hidden text-[#6E6E73] sm:inline"> · </span>
+                  <span className="block font-normal text-[#6E6E73] sm:inline">Giáo viên / Quản trị</span>
                 </p>
-                {school && <p className="truncate text-xs text-ink-500">{school.name}</p>}
+                {school && <p className="truncate text-xs text-[#6E6E73]">{school.name}</p>}
               </div>
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-2">
               <Link
                 href="/giao-vien/doi-mat-khau"
-                className="focus-ring inline-flex min-h-[44px] items-center rounded px-3 text-xs font-semibold text-brand-600 hover:bg-surface-sunken"
+                className="focus-ring inline-flex min-h-[38px] items-center rounded-full px-4 py-1.5 text-xs font-normal text-[#1D1D1F] transition-colors duration-200 hover:text-[#0071E3]"
               >
                 Đổi mật khẩu
               </Link>
@@ -42,13 +42,13 @@ export default async function TeacherAppLayout({ children }: { children: React.R
             </div>
           </div>
 
-          <div className="mt-3 border-t border-border-passive pt-3">
+          <div className="mt-3 border-t border-[#D2D2D7]/60 pt-3">
             <TeacherNav isAdmin={session.role === "admin"} />
           </div>
         </div>
       </header>
 
-      <main id="noi-dung" className="mx-auto max-w-6xl px-4 py-6">
+      <main id="noi-dung" className="mx-auto max-w-6xl px-5 py-8 sm:px-6 md:py-12">
         {children}
       </main>
     </div>

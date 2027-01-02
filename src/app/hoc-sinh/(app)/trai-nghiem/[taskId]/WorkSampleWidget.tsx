@@ -194,7 +194,7 @@ function DataTableSvgBarWidget({
                   isSelected
                     ? "#92400E"
                     : !hasInteractive || item.optionId
-                      ? "#1E3A5F"
+                      ? "#0071E3"
                       : "#94A3B8"
                 }
               />
@@ -462,7 +462,7 @@ function BudgetAllocatorWidget({
           width={spentW}
           height={14}
           rx={2}
-          fill={overTotal ? "#B91C1C" : overCeiling ? "#92400E" : "#1E3A5F"}
+          fill={overTotal ? "#B91C1C" : overCeiling ? "#92400E" : "#0071E3"}
         />
         <line x1={ceilingX} x2={ceilingX} y1={2} y2={24} stroke="#92400E" strokeWidth={1.5} strokeDasharray="3 2" />
       </svg>

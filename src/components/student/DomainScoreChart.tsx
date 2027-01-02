@@ -1,8 +1,8 @@
 import { getDomain } from "@/lib/domains";
 import type { DomainScore } from "@/lib/types";
 
-// Flat HTML/CSS horizontal bar chart using single-hue civic navy (#1E3A5F) for notable domains
-// and neutral slate (#64748B) for remaining domains. Text rank labels, zero emojis, zero motion.
+// Apple-inspired horizontal bar chart using Apple Blue (#0071E3) for notable domains
+// and neutral gray (#6E6E73) for remaining domains.
 export function DomainScoreChart({
   scores,
   activityCount,
@@ -19,21 +19,21 @@ export function DomainScoreChart({
   const anyNotable = sorted.some((s) => s.notable);
 
   return (
-    <div className="panel p-5">
-      <div className="mb-4">
+    <div className="panel rounded-3xl p-6 md:p-8">
+      <div className="mb-6">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           {title ? (
-            <h3 className="font-serif text-lg font-semibold leading-[1.3] text-ink-900">{title}</h3>
+            <h3 className="text-xl font-semibold tracking-tight text-[#1D1D1F] md:text-2xl">{title}</h3>
           ) : (
             <span />
           )}
-          <span className="text-xs font-semibold text-ink-500">
+          <span className="text-xs font-medium text-[#6E6E73]">
             0–100 · vạch giữa = 50
           </span>
         </div>
-        {subtitle && <p className="mt-1 text-sm leading-[1.6] text-ink-500">{subtitle}</p>}
+        {subtitle && <p className="mt-1.5 text-sm leading-relaxed text-[#6E6E73]">{subtitle}</p>}
         {labelled && !anyNotable && (
-          <p className="panel-sunken mt-3 px-3.5 py-2.5 text-sm leading-[1.6] text-ink-700">
+          <p className="panel-sunken mt-4 px-4 py-3 text-sm leading-relaxed text-[#1D1D1F]">
             {activityCount === 0
               ? "Đây là hồ sơ ban đầu nên chưa có nhóm nào nổi bật hẳn. Em làm thêm vài hoạt động ở nhiều nhóm, hồ sơ sẽ rõ hơn."
               : "Hồ sơ chưa phân biệt rõ: chưa nhóm nào cao hơn hẳn các nhóm khác. Em thử thêm hoạt động ở nhiều nhóm khác nhau."}
@@ -41,42 +41,44 @@ export function DomainScoreChart({
         )}
       </div>
 
-      <ol className="space-y-3.5">
+      <ol className="space-y-4">
         {sorted.map((s) => {
           const domain = getDomain(s.domain);
           if (!domain) return null;
           const isTop = s.notable === true;
           return (
-            <li key={s.domain} className="space-y-1.5">
-              <div className="flex items-start justify-between gap-2">
-                <span className="min-w-0 text-sm font-semibold text-ink-900">
-                  <span className="nums mr-1.5 text-xs font-semibold text-ink-500">
+            <li key={s.domain} className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="min-w-0 text-sm font-medium text-[#1D1D1F]">
+                  <span className="nums mr-1.5 text-xs font-medium text-[#6E6E73]">
                     #{s.rank}
                   </span>
                   {domain.name}
                 </span>
                 <span className="flex shrink-0 items-center gap-2">
                   {isTop && (
-                    <span className="rounded-sm border border-brand-600 bg-brand-50 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-brand-700">
+                    <span className="rounded-full bg-[#0071E3] px-2.5 py-0.5 text-[11px] font-medium text-white">
                       Nổi bật
                     </span>
                   )}
-                  <span className="nums text-sm font-semibold text-ink-900">{s.score}</span>
+                  <span className="nums text-sm font-semibold text-[#1D1D1F]">{s.score}</span>
                 </span>
               </div>
 
               <div
-                className="relative h-5 w-full overflow-hidden rounded-sm border border-border-passive bg-chart-track"
+                className="relative h-3 w-full overflow-hidden rounded-full bg-[#E8E8ED]"
                 role="img"
                 aria-label={`${domain.name}: ${s.score} trên 100${isTop ? ", nổi bật" : ""}`}
                 title={`${domain.name}: ${s.score}/100`}
               >
                 <div
-                  className={`h-full ${isTop ? "bg-chart-primary" : "bg-chart-secondary"}`}
+                  className={`h-full rounded-full transition-all duration-200 ${
+                    isTop ? "bg-[#0071E3]" : "bg-[#6E6E73]"
+                  }`}
                   style={{ width: `${Math.max(s.score, 2)}%` }}
                 />
                 <div
-                  className="absolute inset-y-0 left-1/2 w-px bg-ink-600/40"
+                  className="absolute inset-y-0 left-1/2 w-px bg-[#1D1D1F]/20"
                   aria-hidden="true"
                 />
               </div>

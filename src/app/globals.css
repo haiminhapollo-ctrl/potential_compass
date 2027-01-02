@@ -4,17 +4,27 @@
 
 :root {
   color-scheme: light;
+  --bg-canvas: #F5F5F7;
+  --bg-surface: #FFFFFF;
+  --bg-nav: rgba(255, 255, 255, 0.8);
+  --text-primary: #1D1D1F;
+  --text-secondary: #6E6E73;
+  --border-subtle: #D2D2D7;
+  --accent-blue: #0071E3;
+  --accent-blue-hover: #0077ED;
+  --accent-link: #0066CC;
 }
 
 html {
   font-size: 16px;
-  accent-color: #1e3a5f;
-  caret-color: #1e3a5f;
+  accent-color: #0071E3;
+  caret-color: #0071E3;
+  scroll-behavior: smooth;
 }
 
 ::selection {
-  background-color: #e2e8f0;
-  color: #0f2036;
+  background-color: rgba(0, 113, 227, 0.14);
+  color: #1D1D1F;
 }
 
 html,
@@ -23,7 +33,7 @@ body {
 }
 
 body {
-  @apply bg-surface-page font-sans text-base leading-[1.65] text-ink-800 antialiased;
+  @apply bg-[#F5F5F7] font-sans text-base leading-relaxed text-[#1D1D1F] antialiased;
 }
 
 .safe-bottom {
@@ -34,13 +44,15 @@ body {
   h1,
   h2,
   h3 {
-    font-family: var(--font-source-serif-4), Georgia, serif;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
     font-weight: 600;
-    line-height: 1.3;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+    color: #1D1D1F;
   }
 
   a {
-    text-underline-offset: 3px;
+    text-underline-offset: 4px;
   }
 
   legend {
@@ -52,50 +64,61 @@ body {
     clear: both;
   }
 
-  /* High-contrast focus-visible outline for shadowless controls */
+  /* High-contrast accessible focus ring in Apple Blue */
   :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 2px solid #1e3a5f;
+    outline: 2px solid #0071E3;
     outline-offset: 2px;
   }
 }
 
 @layer components {
-  /* Flat card container with passive 1px border */
+  /* Elevated Apple white surface card with subtle border */
   .panel {
-    @apply rounded border border-border-passive bg-surface-card;
+    @apply rounded-2xl border border-[#D2D2D7]/60 bg-[#FFFFFF];
   }
 
-  /* Flat sunken well for secondary blocks or tracks */
+  /* Recessed monochrome container for secondary blocks or tracks */
   .panel-sunken {
-    @apply rounded border border-border-passive bg-surface-sunken;
+    @apply rounded-2xl border border-[#D2D2D7]/60 bg-[#F5F5F7];
   }
 
-  /* Text input with WCAG 3:1+ interactive border (#64748B) and 44px min height */
+  /* Translucent frosted-glass sticky navbar */
+  .apple-navbar {
+    background-color: rgba(255, 255, 255, 0.8);
+    @apply sticky top-0 z-40 border-b border-[#D2D2D7]/60 backdrop-blur-md;
+  }
+
+  /* Inline Apple text link */
+  .apple-link {
+    @apply text-[#0066CC] transition-colors duration-200 hover:underline;
+  }
+
+  /* Clean text input with 44px touch target and Apple Blue focus ring */
   .field-input {
-    @apply min-h-[44px] w-full rounded border border-border-interactive bg-surface-card px-3.5 py-2.5
-           text-base text-ink-800 placeholder:text-ink-hint
-           focus-visible:border-brand-600 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-brand-600;
+    @apply min-h-[44px] w-full rounded-xl border border-[#D2D2D7] bg-[#FFFFFF] px-4 py-2.5
+           text-base text-[#1D1D1F] placeholder:text-[#6E6E73] transition-all duration-200
+           focus-visible:border-[#0071E3] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[#0071E3];
   }
 
   /* Non-fatal warning banner for offline, retry, and unsaved draft notices */
   .notice-warning {
-    @apply rounded border border-status-warning bg-status-warning-surface px-4 py-3 text-sm text-status-warning;
+    @apply rounded-2xl border border-status-warning/40 bg-status-warning-surface px-5 py-3.5 text-sm text-status-warning;
   }
 
   /* Fatal/validation error banner strictly for real errors */
   .notice-error {
-    @apply rounded border border-status-error bg-status-error-wash px-4 py-3 text-sm text-status-error-deep;
+    @apply rounded-2xl border border-status-error/40 bg-status-error-wash px-5 py-3.5 text-sm text-status-error-deep;
   }
 
   /* Success banner */
   .notice-success {
-    @apply rounded border border-status-success bg-status-success-wash px-4 py-3 text-sm text-status-success-deep;
+    @apply rounded-2xl border border-status-success/40 bg-status-success-wash px-5 py-3.5 text-sm text-status-success-deep;
   }
 }
 
 @layer utilities {
   .focus-ring {
-    @apply outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600;
+    @apply outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071E3];
   }
 
   .nums {
@@ -103,10 +126,13 @@ body {
   }
 }
 
-/* Zero decorative motion globally */
-*,
-*::before,
-*::after {
-  animation: none !important;
-  transition: none !important;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

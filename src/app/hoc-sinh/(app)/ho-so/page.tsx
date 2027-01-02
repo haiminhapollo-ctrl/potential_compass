@@ -80,7 +80,7 @@ export default async function ProfilePage({
     params["da-danh-gia"] === "1" && labels.some((l) => todayISOVN(new Date(l.createdAt)) === todayISOVN());
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-8">
       {first === "1" && (
         <div className="notice-success">
           Em đã làm xong bài khảo sát. Đây là hồ sơ sở thích ban đầu của em, hồ sơ sẽ còn thay đổi
@@ -102,32 +102,32 @@ export default async function ProfilePage({
         </div>
       )}
       {riasecPending && !retestWave && (
-        <div className="rounded border border-brand-600 bg-brand-50 p-4">
-          <p className="text-sm leading-[1.6] text-ink-900">
+        <div className="rounded-3xl border border-[#0071E3]/40 bg-[#FFFFFF] p-6 md:p-8">
+          <p className="text-sm leading-relaxed text-[#1D1D1F]">
             Thầy cô mời em làm thêm một bài 30 câu (khoảng 5 phút) về những công việc em thích hoặc
             không thích. Không có đúng sai, bài này giúp thầy cô kiểm tra bộ câu hỏi của ứng dụng.
           </p>
-          <LinkButton href="/hoc-sinh/riasec" className="mt-3 w-full">
+          <LinkButton href="/hoc-sinh/riasec" variant="primary" className="mt-4 w-full sm:w-auto">
             Làm bài 30 câu
           </LinkButton>
         </div>
       )}
 
-      <div>
-        <h1 className="font-serif text-2xl font-semibold leading-[1.3] text-ink-900">
+      <div className="space-y-1.5">
+        <h1 className="text-3xl font-bold tracking-tight text-[#1D1D1F] md:text-4xl">
           Hồ sơ sở thích của em
         </h1>
-        <p className="mt-1 text-sm text-ink-500">
+        <p className="text-sm text-[#6E6E73]">
           Cập nhật lần cuối: {new Date(profile.updatedAt).toLocaleString("vi-VN")}
         </p>
       </div>
 
       {profile.lastInsight && (
-        <Card>
-          <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-brand-600">
+        <Card className="rounded-3xl">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.1em] text-[#0071E3]">
             Nhận xét dành cho em
           </p>
-          <p className="text-sm leading-[1.65] text-ink-800">{profile.lastInsight}</p>
+          <p className="text-base leading-relaxed text-[#1D1D1F]">{profile.lastInsight}</p>
           <InsightSourceNote provenance={profile.insightProvenance} />
         </Card>
       )}
@@ -135,25 +135,25 @@ export default async function ProfilePage({
       <DomainScoreChart scores={profile.scores} activityCount={profile.activitiesCompletedCount} />
 
       {Object.values(evidenceLedger).some((e) => e.status !== "unexplored") && (
-        <Card className="space-y-3">
+        <Card className="space-y-4 rounded-3xl">
           <div>
             <CardTitle>Tín hiệu từ các lần trải nghiệm thực tế</CardTitle>
-            <p className="mt-1 text-sm text-ink-500">
+            <p className="mt-1.5 text-sm leading-relaxed text-[#6E6E73]">
               Một lần thử chỉ là tín hiệu yếu. Điểm 0–100 phía trên chỉ thay đổi khi có từ 2 nguồn khác nhau (đánh đổi / bắt lỗi / so sánh cặp / bài sâu) đồng thuận cùng chiều.
             </p>
           </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {DOMAINS.filter((d) => evidenceLedger[d.code].status !== "unexplored").map((d) => {
               const ev = evidenceLedger[d.code];
               return (
                 <div
                   key={d.code}
-                  className="flex items-center justify-between gap-2 rounded border border-border-passive bg-surface-page p-2.5"
+                  className="flex items-center justify-between gap-2 rounded-2xl border border-[#D2D2D7]/60 bg-[#F5F5F7] px-4 py-3"
                 >
-                  <span className="min-w-0 truncate text-sm font-medium text-ink-900">
+                  <span className="min-w-0 truncate text-sm font-medium text-[#1D1D1F]">
                     {d.icon} {d.name}
                   </span>
-                  <span className="shrink-0 rounded border border-border-passive bg-white px-2 py-0.5 text-xs font-semibold text-ink-700">
+                  <span className="shrink-0 rounded-full border border-[#D2D2D7]/80 bg-[#FFFFFF] px-2.5 py-0.5 text-xs font-medium text-[#1D1D1F]">
                     {ev.label}
                   </span>
                 </div>

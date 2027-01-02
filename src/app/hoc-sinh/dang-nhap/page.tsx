@@ -19,11 +19,11 @@ export default async function StudentLoginPage({
   const { error } = await searchParams;
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col bg-[#F5F5F7]">
       <ZaloBanner />
       <main
         id="noi-dung"
-        className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-4 py-10"
+        className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-8 px-5 py-16 md:py-24"
       >
         <header className="space-y-3 text-center">
           <span
@@ -32,18 +32,18 @@ export default async function StudentLoginPage({
           >
             <BrandLogo className="h-12 w-12" />
           </span>
-          <h1 className="font-serif text-2xl font-semibold leading-[1.3] text-ink-900">
+          <h1 className="text-3xl font-semibold tracking-tight text-[#1D1D1F]">
             Đăng nhập học sinh
           </h1>
-          <p className="text-sm text-ink-500">
+          <p className="text-sm leading-relaxed text-[#6E6E73]">
             Nhập mã học sinh do giáo viên cấp hoặc mã em tự tạo. Không cần email hay mật khẩu.
           </p>
         </header>
 
-        <Card>
-          <form action={studentLoginAction} className="space-y-4">
+        <Card className="rounded-3xl">
+          <form action={studentLoginAction} className="space-y-5">
             <div>
-              <label htmlFor="studentCode" className="mb-2 block text-sm font-semibold text-ink-900">
+              <label htmlFor="studentCode" className="mb-2 block text-sm font-medium text-[#1D1D1F]">
                 Mã học sinh
               </label>
               <input
@@ -71,24 +71,21 @@ export default async function StudentLoginPage({
                 </p>
               )}
             </div>
-            <Button type="submit" className="w-full">
+            <Button type="submit" variant="primary" className="w-full">
               Vào học
             </Button>
           </form>
         </Card>
 
-        <div className="space-y-2 text-center text-sm text-ink-500">
+        <div className="space-y-2.5 text-center text-sm text-[#6E6E73]">
           <p>
             Chưa có tài khoản?{" "}
-            <Link
-              href="/hoc-sinh/dang-ky"
-              className="focus-ring font-semibold text-brand-600 underline hover:text-brand-800"
-            >
+            <Link href="/hoc-sinh/dang-ky" className="focus-ring apple-link font-medium">
               Tạo tài khoản học sinh
             </Link>
           </p>
           <p>
-            <Link href="/" className="focus-ring text-xs text-ink-500 underline hover:text-ink-800">
+            <Link href="/" className="focus-ring text-xs text-[#6E6E73] transition-colors duration-200 hover:text-[#1D1D1F] hover:underline">
               Quay lại trang chủ
             </Link>
           </p>

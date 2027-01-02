@@ -38,21 +38,9 @@ export function BrandLogo({ className = "" }: { className?: string }) {
   );
 }
 
-// Ultra-thin (4px) monochrome #1E3A5F geometric brocade rule.
-// Use ONLY on the landing page and student home header — never repeat inside cards.
+// Minimalist subtle hairline divider replacing legacy brocade pattern.
 export function BrocadeRule({ className = "" }: { className?: string }) {
-  return (
-    <div
-      className={`h-1 w-full bg-[#1E3A5F] ${className}`}
-      style={{
-        backgroundImage:
-          "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='4'%3E%3Crect width='12' height='4' fill='%23F8F8F6'/%3E%3Cpath d='M0 2L2 0L4 2L2 4ZM6 2L8 0L10 2L8 4Z' fill='%231E3A5F'/%3E%3C/svg%3E\")",
-        backgroundRepeat: "repeat-x",
-        backgroundSize: "12px 4px",
-      }}
-      aria-hidden="true"
-    />
-  );
+  return <div className={`h-px w-full bg-[#D2D2D7]/80 ${className}`} aria-hidden="true" />;
 }
 
 export function BackChevron({ className = "" }: { className?: string }) {
@@ -61,8 +49,9 @@ export function BackChevron({ className = "" }: { className?: string }) {
       viewBox="0 0 16 16"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="square"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       className={className}
       aria-hidden="true"
     >
@@ -77,8 +66,9 @@ export function CheckMark({ className = "" }: { className?: string }) {
       viewBox="0 0 16 16"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="square"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       className={className}
       aria-hidden="true"
     >

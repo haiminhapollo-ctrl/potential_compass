@@ -1,9 +1,9 @@
 import type { HTMLAttributes, ReactNode } from "react";
 
-// Flat card container with passive 1px slate border (#CBD5E1), zero shadows.
+// Elevated pure white card surface with subtle #D2D2D7/60 border and generous Apple whitespace.
 export function Card({ className = "", children, ...props }: HTMLAttributes<HTMLDivElement> & { children: ReactNode }) {
   return (
-    <div className={`panel p-5 ${className}`} {...props}>
+    <div className={`panel p-6 md:p-8 ${className}`} {...props}>
       {children}
     </div>
   );
@@ -11,10 +11,12 @@ export function Card({ className = "", children, ...props }: HTMLAttributes<HTML
 
 export function CardTitle({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <h2 className={`font-serif text-lg font-semibold leading-[1.3] text-ink-900 ${className}`}>{children}</h2>
+    <h2 className={`text-xl font-semibold tracking-tight text-[#1D1D1F] md:text-2xl ${className}`}>
+      {children}
+    </h2>
   );
 }
 
 export function CardDescription({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <p className={`mt-1 text-sm leading-[1.6] text-ink-500 ${className}`}>{children}</p>;
+  return <p className={`mt-1.5 text-sm leading-relaxed text-[#6E6E73] ${className}`}>{children}</p>;
 }

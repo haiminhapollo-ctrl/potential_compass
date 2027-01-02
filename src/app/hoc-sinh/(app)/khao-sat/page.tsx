@@ -52,25 +52,25 @@ export default async function SurveyPage({
   const unanswered = questions.filter((q) => !answered.has(q.id)).length;
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-[-0.025em] text-ink-900">
+    <div className="space-y-8">
+      <div className="space-y-2">
+        <h1 className="text-3xl font-bold tracking-tight text-[#1D1D1F]">
           {isRetest ? `Khảo sát lần ${retestWave!.slice(1)}` : isRetake ? "Làm lại bài khảo sát" : "Khảo sát khám phá bản thân"}
         </h1>
         {!isRetake && !isRetest && existingResponses.length > 0 && unanswered > 0 && (
-          <p className="mt-2 rounded bg-brand-100 px-3.5 py-2 text-sm font-semibold text-brand-800">
+          <p className="mt-2 rounded-2xl border border-[#D2D2D7]/60 bg-[#FFFFFF] px-4 py-3 text-sm font-medium text-[#1D1D1F]">
             {TERM_INFO[term].label} có {unanswered} câu hỏi mới. Các câu em đã làm vẫn giữ nguyên, em chỉ cần trả
             lời thêm các câu chưa chọn nhé.
           </p>
         )}
         {params.loi && (
-          <p role="alert" className="mt-2 text-sm font-semibold text-status-error">
+          <p role="alert" className="notice-error mt-2">
             {params.loi === "trong"
               ? "Em chưa chọn câu trả lời nào. Em chọn rồi bấm hoàn thành nhé."
               : "Bài khảo sát vừa được thầy cô cập nhật. Em tải lại trang rồi làm lại nhé."}
           </p>
         )}
-        <p className="mt-1.5 text-sm font-medium leading-relaxed text-ink-500">
+        <p className="text-base leading-relaxed text-[#6E6E73]">
           {isRetest
             ? `Thầy cô mời cả lớp làm lại bài khảo sát để kiểm tra các câu hỏi có ổn định không. Em chọn theo suy nghĩ hiện tại, không cần nhớ lần trước đã chọn gì. (${questions.length} câu)`
             : isRetake
@@ -79,7 +79,7 @@ export default async function SurveyPage({
         </p>
       </div>
 
-      <form action={submitSurveyAction} className="space-y-4">
+      <form action={submitSurveyAction} className="space-y-5">
         {/* Thoi diem mo trang (server ghi) -> thoi gian lam bai, de giao vien biet bai nao lam voi (de xuat A4). */}
         <input type="hidden" name="startedAt" value={new Date().toISOString()} />
         {isRetest && <input type="hidden" name="dot" value={retestWave!} />}
@@ -90,33 +90,32 @@ export default async function SurveyPage({
         <FormDraft storageKey={`khao-sat:${session.id}:${retestWave ?? (isRetake ? "lam-lai" : "lan-dau")}`} />
         {/* Thu tu CAU va thu tu dap an deu xao theo tung hoc sinh (co dinh moi lan mo) - xem src/lib/survey.ts. */}
         {questionsInDisplayOrder(questions, session.id).map((q, idx) => (
-          <fieldset key={q.id} className="panel  p-5">
+          <fieldset key={q.id} className="panel rounded-3xl p-6 md:p-8">
             <legend className="sr-only">
               Câu {idx + 1}. {q.scenario}
             </legend>
 
-            <p aria-hidden className="mb-4 flex items-start gap-3">
+            <p aria-hidden className="mb-5 flex items-start gap-3">
               <span
-                className="nums grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-600
-                           text-xs font-semibold text-white "
+                className="nums grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#1D1D1F]
+                           text-xs font-semibold text-white"
               >
                 {idx + 1}
               </span>
-              <span className="pt-0.5 text-sm font-semibold leading-relaxed text-ink-900">{q.scenario}</span>
+              <span className="pt-0.5 text-base font-semibold leading-snug tracking-tight text-[#1D1D1F]">
+                {q.scenario}
+              </span>
             </p>
 
             <div className="space-y-2.5">
               {/* Thu tu dap an XAO theo tung hoc sinh (co dinh moi lan mo) - xem src/lib/survey.ts. */}
               {optionsInDisplayOrder(q, session.id).map((opt) => (
-                /* Moi lua chon la mot phien dat set: binh thuong NOI len, khi
-                   duoc chon thi LUN xuong + doi sang sac accent => hoc sinh
-                   thay ro minh vua "bam" vao cai nao. */
                 <label
                   key={opt.id}
-                  className="group flex min-h-[44px] cursor-pointer items-start gap-3 rounded border border-border-interactive bg-surface-card p-3.5
-                             text-sm font-medium text-ink-800 hover:bg-surface-sunken
-                             has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 has-[:checked]:font-semibold
-                             has-[:checked]:text-brand-800"
+                  className="group flex min-h-[48px] cursor-pointer items-start gap-3 rounded-2xl border border-[#D2D2D7]/80 bg-[#FFFFFF] p-4
+                             text-sm font-normal text-[#1D1D1F] transition-all duration-200 hover:border-[#1D1D1F]/40 hover:bg-[#F5F5F7]/60
+                             has-[:checked]:border-[#0071E3] has-[:checked]:bg-[#0071E3]/[0.05] has-[:checked]:font-medium
+                             has-[:checked]:text-[#1D1D1F]"
                 >
                   <input
                     type="radio"
@@ -128,12 +127,12 @@ export default async function SurveyPage({
                   />
                   <span
                     aria-hidden="true"
-                    className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-border-interactive bg-surface-card
-                               group-has-[:checked]:border-brand-600 group-has-[:checked]:bg-brand-600"
+                    className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-[#D2D2D7] bg-[#FFFFFF] transition-colors duration-200
+                               group-has-[:checked]:border-[#0071E3] group-has-[:checked]:bg-[#0071E3]"
                   >
-                    <span className="h-2 w-2 rounded-full bg-white opacity-0 group-has-[:checked]:opacity-100" />
+                    <span className="h-2 w-2 rounded-full bg-white opacity-0 transition-opacity duration-200 group-has-[:checked]:opacity-100" />
                   </span>
-                  <span className="leading-[1.6]">{opt.text}</span>
+                  <span className="leading-relaxed">{opt.text}</span>
                 </label>
               ))}
             </div>
@@ -141,7 +140,7 @@ export default async function SurveyPage({
         ))}
 
         {isMeasurement && (
-          <fieldset className="panel p-5">
+          <fieldset className="panel rounded-3xl p-6 md:p-8">
             <legend className="sr-only">Câu cuối: theo em, em giống những nhóm nào nhất?</legend>
             <p aria-hidden="true" className="text-sm font-semibold leading-[1.6] text-ink-900">
               Câu cuối: theo em, em giống những nhóm nào nhất?

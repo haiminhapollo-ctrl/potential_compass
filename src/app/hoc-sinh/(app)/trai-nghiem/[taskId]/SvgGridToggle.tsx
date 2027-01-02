@@ -169,7 +169,7 @@ export function SvgGridToggle({
                 Boolean(defined?.id && !defined.locked));
 
             const fill = isSelected
-              ? "#1E3A5F"
+              ? "#0071E3"
               : staticFeat
                 ? staticFeat.blocked
                   ? "#CBD5E1"
@@ -178,7 +178,7 @@ export function SvgGridToggle({
             const stroke = isSelected
               ? "#0F2036"
               : defined?.id && !defined.locked
-                ? "#1E3A5F"
+                ? "#0071E3"
                 : "#CBD5E1";
             const textColor = isSelected ? "#FFFFFF" : "#18181B";
             const symbol = isSelected
@@ -265,7 +265,7 @@ export function SvgGridToggle({
                   width={pw - 2}
                   height={ph - 2}
                   rx={3}
-                  fill="#1E3A5F"
+                  fill="#0071E3"
                   stroke="#0F2036"
                   strokeWidth={1.5}
                 />

@@ -1,28 +1,37 @@
 import Link from "next/link";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+export type ButtonVariant = "primary" | "secondary" | "neutral" | "ghost" | "danger";
 
-// High-contrast shadowless controls with WCAG 3:1+ borders on secondary buttons and 44px min touch target.
-const VARIANT_CLASSES: Record<Variant, string> = {
+// Apple-inspired strict pill button hierarchy with smooth 200ms transitions and 44px min touch target.
+const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "border border-brand-800 bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800 " +
-    "disabled:border-border-passive disabled:bg-ink-200 disabled:text-ink-400",
+    "border border-transparent bg-[#0071E3] px-6 py-2.5 font-medium text-white " +
+    "hover:bg-[#0077ED] active:bg-[#0066CC] " +
+    "disabled:bg-[#D2D2D7] disabled:text-[#6E6E73]",
   secondary:
-    "border border-border-interactive bg-surface-card text-ink-800 hover:bg-surface-sunken active:border-brand-600 " +
-    "disabled:border-border-passive disabled:text-ink-400",
+    "border border-[#0071E3] bg-transparent px-6 py-2.5 font-medium text-[#0071E3] " +
+    "hover:bg-[#0071E3] hover:text-white active:bg-[#0066CC] active:border-[#0066CC] " +
+    "disabled:border-[#D2D2D7] disabled:bg-transparent disabled:text-[#6E6E73]",
+  neutral:
+    "border border-transparent bg-[#1D1D1F] px-5 py-2 font-medium text-white " +
+    "hover:bg-[#333336] active:bg-[#1D1D1F] " +
+    "disabled:bg-[#D2D2D7] disabled:text-[#6E6E73]",
   ghost:
-    "border border-transparent bg-transparent text-brand-600 underline decoration-border-passive hover:bg-surface-sunken hover:text-brand-800",
+    "border border-transparent bg-transparent px-4 py-2 font-normal text-[#1D1D1F] " +
+    "hover:text-[#0071E3] active:text-[#0066CC] " +
+    "disabled:text-[#6E6E73]",
   danger:
-    "border border-status-error-deep bg-status-error text-white hover:bg-status-error-deep",
+    "border border-transparent bg-status-error px-5 py-2 font-medium text-white " +
+    "hover:bg-status-error-deep disabled:bg-[#D2D2D7] disabled:text-[#6E6E73]",
 };
 
 const BASE =
-  "inline-flex min-h-[44px] items-center justify-center gap-2 rounded px-4 py-2.5 text-sm font-semibold " +
-  "focus-ring disabled:cursor-not-allowed disabled:opacity-70";
+  "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full text-sm " +
+  "transition-all duration-200 focus-ring disabled:cursor-not-allowed disabled:opacity-70";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: Variant;
+  variant?: ButtonVariant;
   children: ReactNode;
 }
 
@@ -36,7 +45,7 @@ export function Button({ variant = "primary", className = "", children, ...props
 
 interface LinkButtonProps {
   href: string;
-  variant?: Variant;
+  variant?: ButtonVariant;
   className?: string;
   children: ReactNode;
 }

@@ -115,22 +115,22 @@ export function WorkSampleHubClient({
     : deepTasks;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       {/* 1) Thu nhanh: dilemma & spot_flaw (3-4 phut, phan hoi tuc thi) */}
-      <section className="space-y-3">
+      <section className="space-y-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand-700">
+          <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#6E6E73]">
             Thử nhanh · 3 phút / bài · Phản hồi tức thì
           </p>
-          <h2 className="mt-0.5 text-lg font-semibold text-ink-900">
+          <h2 className="mt-1 text-xl font-semibold tracking-tight text-[#1D1D1F] md:text-2xl">
             Tình huống đánh đổi &amp; bắt lỗi ({quickTasks.length} bài)
           </h2>
-          <p className="text-sm text-ink-600">
+          <p className="mt-1 text-sm leading-relaxed text-[#6E6E73]">
             Mỗi nhóm có 2 kiểu bài ngắn khác nhau để em thử nhanh trước khi quyết định làm bài sâu.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {orderedQuick.map((task) => {
             const domain = DOMAINS.find((d) => d.code === task.domainCode);
             const serverDone = completedSet.has(`${task.id}@v${task.version}`);
@@ -141,11 +141,11 @@ export function WorkSampleHubClient({
             return (
               <Card
                 key={`${task.id}_v${task.version}`}
-                className={`flex flex-col justify-between gap-3 p-4 ${recommended ? "border-brand-700" : ""}`}
+                className={`flex flex-col justify-between gap-4 p-6 ${recommended ? "border-[#0071E3] ring-1 ring-[#0071E3]/20" : ""}`}
               >
-                <div className="space-y-2">
+                <div className="space-y-3">
                   {recommended && topRecommendation && (
-                    <div className="rounded border border-brand-600 bg-brand-50 px-2.5 py-1.5 text-xs font-semibold text-brand-800">
+                    <div className="inline-flex rounded-full bg-[#0071E3] px-3 py-1 text-xs font-medium text-white">
                       {topRecommendation.reasonLabel}
                     </div>
                   )}
@@ -155,16 +155,16 @@ export function WorkSampleHubClient({
                         {domain.icon} {domain.name}
                       </Badge>
                     )}
-                    <span className="rounded border border-border-passive bg-surface-sunken px-2 py-0.5 text-xs font-semibold text-ink-700">
+                    <span className="rounded-full border border-[#D2D2D7]/80 bg-[#F5F5F7] px-2.5 py-0.5 text-xs font-medium text-[#6E6E73]">
                       {kindLabel}
                     </span>
                   </div>
-                  <h3 className="text-base font-semibold leading-snug text-ink-900">{task.title}</h3>
-                  <p className="text-xs leading-relaxed text-ink-600">{task.coreFriction}</p>
+                  <h3 className="text-base font-semibold leading-snug tracking-tight text-[#1D1D1F]">{task.title}</h3>
+                  <p className="text-sm leading-relaxed text-[#6E6E73]">{task.coreFriction}</p>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-1">
-                  <span className="text-xs font-medium text-ink-500">
+                <div className="flex items-center justify-between gap-2 pt-2">
+                  <span className="text-xs font-medium text-[#6E6E73]">
                     {localState === "pending_sync"
                       ? "Đang chờ gửi"
                       : serverDone
@@ -174,7 +174,7 @@ export function WorkSampleHubClient({
                   <LinkButton
                     href={recHref(task, recommended)}
                     variant={serverDone ? "secondary" : "primary"}
-                    className="px-3 py-1.5 text-sm"
+                    className="min-h-[38px] px-4 py-1.5 text-xs"
                   >
                     {serverDone ? "Làm lại" : "Thử ngay →"}
                   </LinkButton>
@@ -186,17 +186,17 @@ export function WorkSampleHubClient({
       </section>
 
       {/* 2) Bai chot sau: deep (10-12 phut, cong giao vien mo) */}
-      <section className="space-y-3">
+      <section className="space-y-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-500">
+          <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#6E6E73]">
             Bài chốt sâu · 10–12 phút · Đối chiếu theo lớp
           </p>
-          <h2 className="mt-0.5 text-lg font-semibold text-ink-900">
+          <h2 className="mt-1 text-xl font-semibold tracking-tight text-[#1D1D1F] md:text-2xl">
             Trải nghiệm nghề sâu ({activeDeepByDomain.size}/{DOMAINS.length} nhóm)
           </h2>
         </div>
 
-        <div className="space-y-3">
+        <div className="space-y-4">
           {orderedDeep.map((task) => {
             const domain = DOMAINS.find((d) => d.code === task.domainCode);
             const serverDone = completedSet.has(`${task.id}@v${task.version}`);
@@ -204,31 +204,31 @@ export function WorkSampleHubClient({
             const recommended = isTaskRec(task, serverDone, localState);
 
             let statusLabel = "Chưa thử";
-            let statusClass = "bg-surface-sunken text-ink-600 border-border-passive";
+            let statusClass = "bg-[#F5F5F7] text-[#6E6E73] border-[#D2D2D7]/80";
             let ctaLabel = "Bắt đầu làm thử";
 
             if (localState === "pending_sync") {
               statusLabel = "Đã lưu trên máy — chưa gửi";
-              statusClass = "bg-status-warning-wash text-status-warning border-status-warning";
+              statusClass = "bg-status-warning-wash text-status-warning border-status-warning/40";
               ctaLabel = "Xem phiếu cảnh báo";
             } else if (serverDone || localState === "debrief_cached") {
               statusLabel =
                 localState === "debrief_cached" ? "Đã nộp · Có đối chiếu offline" : "Đã nộp bài";
-              statusClass = "bg-status-success-wash text-status-success-deep border-status-success";
+              statusClass = "bg-status-success-wash text-status-success-deep border-status-success/40";
               ctaLabel = "Xem phiếu & đối chiếu";
             } else if (localState === "draft") {
               statusLabel = "Đang làm dở trên máy";
-              statusClass = "bg-status-warning-wash text-status-warning border-status-warning";
+              statusClass = "bg-status-warning-wash text-status-warning border-status-warning/40";
               ctaLabel = "Làm tiếp bản nháp";
             }
 
             return (
               <Card
                 key={`${task.id}_v${task.version}`}
-                className={`space-y-3 p-5 ${recommended ? "border-brand-700" : ""}`}
+                className={`space-y-4 rounded-3xl p-6 md:p-8 ${recommended ? "border-[#0071E3] ring-1 ring-[#0071E3]/20" : ""}`}
               >
                 {recommended && topRecommendation && (
-                  <div className="rounded border border-brand-600 bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-800">
+                  <div className="inline-flex rounded-full bg-[#0071E3] px-3.5 py-1 text-xs font-medium text-white">
                     {topRecommendation.reasonLabel}
                   </div>
                 )}
@@ -238,14 +238,14 @@ export function WorkSampleHubClient({
                       {domain.icon} {domain.name}
                     </Badge>
                   )}
-                  <span className={`rounded border px-2.5 py-1 text-xs font-semibold ${statusClass}`}>
+                  <span className={`rounded-full border px-3 py-1 text-xs font-medium ${statusClass}`}>
                     {statusLabel}
                   </span>
                 </div>
 
                 <div>
                   <CardTitle>{task.title}</CardTitle>
-                  <p className="nums mt-1 text-xs font-semibold text-ink-500">
+                  <p className="nums mt-1.5 text-xs font-medium text-[#6E6E73]">
                     {task.steps.length} bước thực hành · ~{task.estimatedMinutes} phút ·{" "}
                     {task.track === "academic_only"
                       ? "Lộ trình bắt buộc THPT + CĐ/ĐH"
@@ -253,7 +253,7 @@ export function WorkSampleHubClient({
                   </p>
                 </div>
 
-                <p className="text-sm leading-relaxed text-ink-700">{task.coreFriction}</p>
+                <p className="text-sm leading-relaxed text-[#1D1D1F]">{task.coreFriction}</p>
 
                 <LinkButton
                   href={recHref(task, recommended)}
@@ -269,30 +269,30 @@ export function WorkSampleHubClient({
       </section>
 
       {/* 3) Ban do bang chung 8 nhom */}
-      <Card className="space-y-3 p-5">
+      <Card className="space-y-4 rounded-3xl">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-500">
+          <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#6E6E73]">
             Bản đồ 8 nhóm lĩnh vực
           </p>
-          <CardTitle className="mt-0.5">Mức độ kiểm chứng trải nghiệm</CardTitle>
-          <p className="mt-1 text-sm text-ink-600">
+          <CardTitle className="mt-1">Mức độ kiểm chứng trải nghiệm</CardTitle>
+          <p className="mt-1.5 text-sm leading-relaxed text-[#6E6E73]">
             Chỉ nhóm có từ 2 nguồn trải nghiệm khác nhau (đánh đổi / bắt lỗi / so sánh cặp / bài sâu) đồng thuận cùng chiều mới điều chỉnh điểm hồ sơ.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {DOMAINS.map((d) => {
             const ev = evidenceLedger[d.code];
             return (
               <div
                 key={d.code}
-                className="flex items-center justify-between gap-2 rounded border border-border-passive bg-surface-page p-3"
+                className="flex items-center justify-between gap-2 rounded-2xl border border-[#D2D2D7]/60 bg-[#F5F5F7] px-4 py-3"
               >
-                <span className="min-w-0 truncate text-sm font-semibold text-ink-900">
+                <span className="min-w-0 truncate text-sm font-medium text-[#1D1D1F]">
                   {d.icon} {d.name}
                 </span>
                 <span
-                  className={`shrink-0 rounded border px-2 py-0.5 text-xs font-semibold ${evidenceBadgeClass(
+                  className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-medium ${evidenceBadgeClass(
                     ev.status
                   )}`}
                 >

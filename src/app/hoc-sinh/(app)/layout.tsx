@@ -24,29 +24,29 @@ export default async function StudentAppLayout({ children }: { children: React.R
   }
 
   return (
-    <div className="flex min-h-dvh flex-col pb-10">
+    <div className="flex min-h-dvh flex-col bg-[#F5F5F7] pb-16">
       <ZaloBanner />
       <OfflineSyncBanner studentCode={student.studentCode} />
       {isWorkSamplesEnabled() && (
         <WorkSampleOfflineSync studentId={student.id} studentCode={student.studentCode} />
       )}
 
-      {/* Static non-sticky header: zero sticky stacking on 360px phones */}
-      <header className="border-b border-border-passive bg-surface-card">
-        <div className={`${SHELL} flex items-center justify-between gap-3 px-4 py-3`}>
+      {/* Translucent frosted Apple sticky navbar */}
+      <header className="apple-navbar">
+        <div className={`${SHELL} flex items-center justify-between gap-3 px-4 py-3 sm:px-5`}>
           <div className="flex min-w-0 items-center gap-2.5">
             <span
-              className="grid h-9 w-9 shrink-0 place-items-center"
+              className="grid h-8 w-8 shrink-0 place-items-center"
               aria-hidden="true"
             >
-              <BrandLogo className="h-9 w-9" />
+              <BrandLogo className="h-8 w-8" />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-ink-900">
+              <p className="truncate text-sm font-semibold tracking-tight text-[#1D1D1F]">
                 Mã: <span className="nums">{student.studentCode}</span>
                 {student.displayName ? ` · ${student.displayName}` : ""}
               </p>
-              <p className="text-xs text-ink-500">Potential Compass</p>
+              <p className="text-xs text-[#6E6E73]">Potential Compass</p>
             </div>
           </div>
           <LogoutButton label="Đổi mã" />
@@ -55,7 +55,7 @@ export default async function StudentAppLayout({ children }: { children: React.R
 
       <StudentNav />
 
-      <main id="noi-dung" className={`${SHELL} flex-1 px-4 py-5`}>
+      <main id="noi-dung" className={`${SHELL} flex-1 px-4 py-8 sm:px-5 md:py-10`}>
         {children}
       </main>
     </div>

@@ -39,7 +39,7 @@ export function ActivityLeaderboard({
         <div
           role="tablist"
           aria-label="Chọn khoảng thời gian xếp hạng"
-          className="inline-flex shrink-0 self-start rounded border border-border-interactive bg-surface-sunken p-0.5"
+          className="inline-flex shrink-0 self-start rounded-full border border-[#D2D2D7]/80 bg-[#F5F5F7] p-1"
         >
           <PeriodTab
             active={period === "all"}
@@ -54,7 +54,7 @@ export function ActivityLeaderboard({
         </div>
       </div>
 
-      <p className="mt-3 text-xs font-semibold text-ink-500">
+      <p className="mt-4 text-xs font-medium text-[#6E6E73]">
         {period === "all" ? (
           <>Top 10 · {data.totalActive} em đã có hoạt động</>
         ) : (
@@ -63,22 +63,22 @@ export function ActivityLeaderboard({
       </p>
 
       {data.entries.length === 0 ? (
-        <p className="panel-sunken mt-3 px-4 py-4 text-center text-sm text-ink-500">
+        <p className="panel-sunken mt-4 px-5 py-5 text-center text-sm text-[#6E6E73]">
           {period === "all" ? emptyAllText : emptyWeekText}
         </p>
       ) : (
-        <div className="mt-3 overflow-x-auto">
+        <div className="mt-4 overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-border-passive text-xs font-semibold uppercase tracking-[0.05em] text-ink-400">
-                <th className="w-12 py-2 pr-2">Hạng</th>
-                <th className="py-2 pr-2">Học sinh</th>
-                <th className="hidden py-2 pr-2 text-right sm:table-cell">Hằng ngày</th>
-                <th className="hidden py-2 pr-2 text-right sm:table-cell">Trải nghiệm sâu</th>
-                <th className="py-2 text-right">Tổng</th>
+              <tr className="border-b border-[#D2D2D7]/80 text-xs font-medium uppercase tracking-wider text-[#6E6E73]">
+                <th className="w-12 py-2.5 pr-2">Hạng</th>
+                <th className="py-2.5 pr-2">Học sinh</th>
+                <th className="hidden py-2.5 pr-2 text-right sm:table-cell">Hằng ngày</th>
+                <th className="hidden py-2.5 pr-2 text-right sm:table-cell">Trải nghiệm sâu</th>
+                <th className="py-2.5 text-right">Tổng</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border-passive">
+            <tbody className="divide-y divide-[#D2D2D7]/60">
               {data.entries.map((row, idx) => (
                 <LeaderboardTableRow
                   key={`${period}-${row.rank}-${row.displayName}-${idx}`}
@@ -92,19 +92,19 @@ export function ActivityLeaderboard({
       )}
 
       {showFooterSelf && data.currentStudentRow && (
-        <div className="panel-sunken mt-3 px-4 py-3 text-sm text-ink-800">
+        <div className="panel-sunken mt-4 px-5 py-3.5 text-sm text-[#1D1D1F]">
           {data.currentStudentRow.totalCount > 0 ? (
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-semibold">
-                Vị trí của em: <span className="nums text-brand-700">Hạng #{data.currentStudentRow.rank}</span>
+                Vị trí của em: <span className="nums text-[#0071E3]">Hạng #{data.currentStudentRow.rank}</span>
               </p>
-              <p className="nums text-xs font-semibold text-ink-600">
+              <p className="nums text-xs font-medium text-[#6E6E73]">
                 {data.currentStudentRow.totalCount} hoạt động ({data.currentStudentRow.dailyCount} hằng ngày ·{" "}
                 {data.currentStudentRow.workSampleCount} trải nghiệm sâu)
               </p>
             </div>
           ) : (
-            <p className="text-ink-600">
+            <p className="text-[#6E6E73]">
               {period === "all"
                 ? "Em chưa hoàn thành hoạt động nào. Thử một hoạt động ngắn để bắt đầu hành trình khám phá nhé."
                 : "Tuần này em chưa hoàn thành hoạt động nào. Làm một hoạt động ngắn để góp mặt trên bảng nhé."}
@@ -114,7 +114,7 @@ export function ActivityLeaderboard({
       )}
 
       {data.totalActive > data.entries.length && (
-        <p className="mt-2.5 text-xs text-ink-400">
+        <p className="mt-3 text-xs text-[#6E6E73]">
           Đang hiển thị {data.entries.length}/{data.totalActive} em có hoạt động. Các em bằng số hoạt động được xếp cùng hạng.
         </p>
       )}
@@ -137,10 +137,10 @@ function PeriodTab({
       role="tab"
       aria-selected={active}
       onClick={onClick}
-      className={`focus-ring min-h-[38px] whitespace-nowrap rounded-sm px-3 py-1.5 text-xs font-semibold ${
+      className={`focus-ring min-h-[34px] whitespace-nowrap rounded-full px-4 py-1 text-xs font-medium transition-all duration-200 ${
         active
-          ? "bg-brand-600 text-white"
-          : "text-ink-600 hover:bg-surface-card hover:text-ink-900"
+          ? "bg-[#0071E3] text-white"
+          : "text-[#1D1D1F] hover:text-[#0071E3]"
       }`}
     >
       {label}
@@ -156,33 +156,33 @@ function LeaderboardTableRow({
   showClassName: boolean;
 }) {
   return (
-    <tr className={row.isCurrentStudent ? "bg-brand-50" : undefined}>
-      <td className="py-2.5 pr-2 align-middle">
+    <tr className={row.isCurrentStudent ? "bg-[#0071E3]/[0.05]" : undefined}>
+      <td className="py-3 pr-2 align-middle">
         <RankBadge rank={row.rank} />
       </td>
-      <td className="py-2.5 pr-2 align-middle">
+      <td className="py-3 pr-2 align-middle">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             {row.href ? (
               <Link
                 href={row.href}
-                className="focus-ring rounded font-semibold text-ink-900 hover:text-brand-700 hover:underline"
+                className="focus-ring rounded font-medium text-[#1D1D1F] transition-colors duration-200 hover:text-[#0066CC] hover:underline"
               >
                 {row.displayName}
               </Link>
             ) : (
-              <span className={`font-semibold ${row.isCurrentStudent ? "text-brand-800" : "text-ink-900"}`}>
+              <span className={`font-medium ${row.isCurrentStudent ? "text-[#0071E3]" : "text-[#1D1D1F]"}`}>
                 {row.displayName}
               </span>
             )}
             {row.isCurrentStudent && (
-              <span className="inline-flex items-center rounded-sm border border-brand-600 bg-surface-card px-1.5 py-0.5 text-[11px] font-semibold leading-none text-brand-700">
+              <span className="inline-flex items-center rounded-full bg-[#0071E3] px-2 py-0.5 text-[11px] font-medium leading-none text-white">
                 Em
               </span>
             )}
           </div>
           <p
-            className={`mt-0.5 text-xs text-ink-500 ${
+            className={`mt-0.5 text-xs text-[#6E6E73] ${
               showClassName && row.className ? "" : "sm:hidden"
             }`}
           >
@@ -194,13 +194,13 @@ function LeaderboardTableRow({
           </p>
         </div>
       </td>
-      <td className="nums hidden py-2.5 pr-2 text-right align-middle text-ink-600 sm:table-cell">
+      <td className="nums hidden py-3 pr-2 text-right align-middle text-[#6E6E73] sm:table-cell">
         {row.dailyCount}
       </td>
-      <td className="nums hidden py-2.5 pr-2 text-right align-middle text-ink-600 sm:table-cell">
+      <td className="nums hidden py-3 pr-2 text-right align-middle text-[#6E6E73] sm:table-cell">
         {row.workSampleCount}
       </td>
-      <td className="nums py-2.5 text-right align-middle font-serif text-lg font-semibold text-ink-900">
+      <td className="nums py-3 text-right align-middle text-base font-semibold text-[#1D1D1F]">
         {row.totalCount}
       </td>
     </tr>
@@ -208,17 +208,17 @@ function LeaderboardTableRow({
 }
 
 function RankBadge({ rank }: { rank: number }) {
-  let tone = "border-border-passive bg-surface-sunken text-ink-700";
+  let tone = "border-[#D2D2D7]/80 bg-[#F5F5F7] text-[#1D1D1F]";
   if (rank === 1) {
-    tone = "border-brand-800 bg-brand-600 text-white";
+    tone = "border-transparent bg-[#0071E3] text-white";
   } else if (rank === 2) {
-    tone = "border-border-interactive bg-brand-100 text-brand-800";
+    tone = "border-transparent bg-[#1D1D1F] text-white";
   } else if (rank === 3) {
-    tone = "border-status-warning bg-status-warning-wash text-status-warning";
+    tone = "border-[#D2D2D7] bg-[#FFFFFF] text-[#1D1D1F]";
   }
   return (
     <span
-      className={`nums inline-flex h-7 w-7 items-center justify-center rounded-sm border text-xs font-semibold ${tone}`}
+      className={`nums inline-flex h-7 w-7 items-center justify-center rounded-full border text-xs font-semibold ${tone}`}
       aria-label={`Hạng ${rank}`}
     >
       {rank}

@@ -14,29 +14,29 @@ export default async function RiasecPage({ searchParams }: { searchParams: Promi
   if (!(await isRiasecPending(session.id))) redirect("/hoc-sinh/ho-so");
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-[-0.025em] text-ink-900">Em thích những công việc nào?</h1>
-        <p className="mt-1.5 text-sm font-medium leading-relaxed text-ink-500">
+    <div className="space-y-8">
+      <div className="space-y-2">
+        <h1 className="text-3xl font-bold tracking-tight text-[#1D1D1F]">Em thích những công việc nào?</h1>
+        <p className="text-base leading-relaxed text-[#6E6E73]">
           Với mỗi việc, chọn mức em thích. Không cần nghĩ em có làm giỏi hay không, cũng không cần nghĩ đến tiền lương
           hay học bao lâu. Không có đúng sai. (30 câu, khoảng 5 phút)
         </p>
       </div>
-      <form action={submitRiasecAction} className="space-y-3">
+      <form action={submitRiasecAction} className="space-y-4">
         <input type="hidden" name="startedAt" value={new Date().toISOString()} />
         {RIASEC_ITEMS.map((item, idx) => (
-          <fieldset key={item.id} className="panel  p-4">
-            <legend className="mb-2.5 text-sm font-semibold text-ink-900">
+          <fieldset key={item.id} className="panel p-6">
+            <legend className="mb-3.5 text-base font-semibold tracking-tight text-[#1D1D1F]">
               {idx + 1}. {item.text}
             </legend>
             <div className="flex flex-wrap gap-2">
               {RIASEC_SCALE.map((label, i) => (
                 <label
                   key={label}
-                  className="flex cursor-pointer items-center gap-1.5 rounded bg-surface-card px-3 py-2 text-xs font-semibold text-ink-700
-                              has-[:checked]:bg-brand-100 has-[:checked]:text-brand-800 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-400"
+                  className="flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border border-[#D2D2D7] bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#1D1D1F] transition-all duration-200
+                              hover:border-[#0071E3] has-[:checked]:border-[#0071E3] has-[:checked]:bg-[#0071E3] has-[:checked]:text-white"
                 >
-                  <input type="radio" name={`r_${item.id}`} value={i + 1} required className="accent-brand-600" />
+                  <input type="radio" name={`r_${item.id}`} value={i + 1} required className="sr-only" />
                   {label}
                 </label>
               ))}
@@ -44,21 +44,21 @@ export default async function RiasecPage({ searchParams }: { searchParams: Promi
           </fieldset>
         ))}
         {loi && (
-          <p role="alert" className="text-sm font-semibold text-status-error">
+          <p role="alert" className="notice-error">
             Em chọn đủ 30 câu rồi bấm nộp nhé.
           </p>
         )}
-        <Button type="submit" className="w-full">
+        <Button type="submit" variant="primary" className="w-full">
           Nộp bài
         </Button>
       </form>
-      <footer className="space-y-1.5 text-xs font-medium leading-relaxed text-ink-400">
+      <footer className="space-y-1.5 text-xs leading-relaxed text-[#6E6E73]">
         <p>{RIASEC_NOTICE.vi}</p>
         <p lang="en">{RIASEC_NOTICE.en}</p>
         <details>
-          <summary className="cursor-pointer font-semibold">Điều chỉnh và miễn trừ (modifications and disclaimers)</summary>
+          <summary className="cursor-pointer font-medium text-[#1D1D1F]">Điều chỉnh và miễn trừ (modifications and disclaimers)</summary>
           <p className="mt-1">{RIASEC_NOTICE.modifications}</p>
-          <a href={RIASEC_NOTICE.licenseUrl} className="underline" target="_blank" rel="noreferrer">
+          <a href={RIASEC_NOTICE.licenseUrl} className="apple-link" target="_blank" rel="noreferrer">
             O*NET Tools Developer License
           </a>
         </details>

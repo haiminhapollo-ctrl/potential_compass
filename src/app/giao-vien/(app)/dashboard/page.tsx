@@ -269,8 +269,10 @@ function ClassChip({ href, active, label }: { href: string; active: boolean; lab
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`focus-ring rounded-full px-3.5 py-1.5 text-xs font-semibold  ${
-        active ? "bg-brand-100 text-brand-700 " : "bg-surface-card text-ink-500  hover:bg-surface-sunken hover:text-ink-800"
+      className={`focus-ring rounded-full px-4 py-1.5 text-xs font-medium transition-all duration-200 ${
+        active
+          ? "bg-[#0071E3] text-white hover:bg-[#0077ED]"
+          : "bg-[#1D1D1F] text-white hover:bg-[#333336]"
       }`}
     >
       {label}
@@ -280,7 +282,7 @@ function ClassChip({ href, active, label }: { href: string; active: boolean; lab
 
 function NotEnoughData({ n }: { n: number }) {
   return (
-    <p className="panel-sunken px-4 py-3 text-sm font-medium text-ink-500">
+    <p className="panel-sunken px-5 py-3.5 text-sm text-[#6E6E73]">
       Chưa đủ dữ liệu để diễn giải: mới có {n} học sinh hoàn thành khảo sát theo công thức hiện tại (cần ít nhất{" "}
       {MIN_N_FOR_STATS}).
     </p>
@@ -288,21 +290,21 @@ function NotEnoughData({ n }: { n: number }) {
 }
 
 function StudentList({ items, empty }: { items: { id: string; name: string; note: string }[]; empty: string }) {
-  if (items.length === 0) return <p className="mt-3 text-sm font-medium text-ink-400">{empty}</p>;
+  if (items.length === 0) return <p className="mt-3 text-sm text-[#6E6E73]">{empty}</p>;
   return (
-    <ul className="mt-3 space-y-1.5">
+    <ul className="mt-3 space-y-1">
       {items.slice(0, 12).map((it) => (
         <li key={it.id}>
           <Link
             href={`/giao-vien/lop-hoc/hoc-sinh/${it.id}`}
-            className="focus-ring flex items-center justify-between gap-3 rounded px-3 py-2 text-sm hover:bg-surface-card"
+            className="focus-ring flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors duration-200 hover:bg-[#F5F5F7]"
           >
-            <span className="truncate font-semibold text-ink-800">{it.name}</span>
-            <span className="shrink-0 text-xs font-medium text-ink-400">{it.note}</span>
+            <span className="truncate font-medium text-[#1D1D1F]">{it.name}</span>
+            <span className="shrink-0 text-xs text-[#6E6E73]">{it.note}</span>
           </Link>
         </li>
       ))}
-      {items.length > 12 && <li className="px-3 text-xs font-medium text-ink-400">… và {items.length - 12} em khác</li>}
+      {items.length > 12 && <li className="px-3.5 text-xs text-[#6E6E73]">… và {items.length - 12} em khác</li>}
     </ul>
   );
 }
