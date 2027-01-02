@@ -56,6 +56,7 @@ export function WorkSampleHubClient({
 }) {
   const normalizedCode = normalizeWorkSampleStudentCode(studentCode);
   const [localStateByTask, setLocalStateByTask] = useState<Record<string, LocalTaskState>>({});
+  const [selectedDeepDomain, setSelectedDeepDomain] = useState<DomainCode | "ALL">("ALL");
 
   useEffect(() => {
     const pending = listPendingTaskAttempts(normalizedCode);
@@ -86,6 +87,10 @@ export function WorkSampleHubClient({
   const quickTasks = tasks.filter((t) => t.format !== "deep");
   const deepTasks = tasks.filter((t) => t.format === "deep");
   const activeDeepByDomain = new Map(deepTasks.map((t) => [t.domainCode, t]));
+  const deepCountByDomain = new Map<DomainCode, number>();
+  for (const t of deepTasks) {
+    deepCountByDomain.set(t.domainCode, (deepCountByDomain.get(t.domainCode) ?? 0) + 1);
+  }
 
   const isTaskRec = (task: PublicExplorationTask, serverDone: boolean, localState: LocalTaskState) =>
     Boolean(topRecommendation) &&
@@ -108,12 +113,17 @@ export function WorkSampleHubClient({
       ]
     : quickTasks;
 
+  const filteredDeep =
+    selectedDeepDomain === "ALL"
+      ? deepTasks
+      : deepTasks.filter((t) => t.domainCode === selectedDeepDomain);
+
   const orderedDeep = topRecommendation
     ? [
-        ...deepTasks.filter((t) => t.id === topRecommendation.taskId),
-        ...deepTasks.filter((t) => t.id !== topRecommendation.taskId),
+        ...filteredDeep.filter((t) => t.id === topRecommendation.taskId),
+        ...filteredDeep.filter((t) => t.id !== topRecommendation.taskId),
       ]
-    : deepTasks;
+    : filteredDeep;
 
   return (
     <div className="space-y-10">
@@ -186,18 +196,56 @@ export function WorkSampleHubClient({
         </div>
       </section>
 
-      {/* 2) Ca thuc tap chuyen sau: Workstation v3.1 (18-20 phut + cong giao vien mo) */}
+      {/* 2) Ca thuc tap chuyen sau: Workstation v3.2 (18-20 phut + bo loc theo nhom nghe) */}
       <section className="space-y-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#6E6E73]">
             Ca thực tập chuyên sâu · 18–20 phút · Bàn thao tác thực tế + Giải mã nghề
           </p>
           <h2 className="mt-1 text-xl font-semibold tracking-tight text-[#1D1D1F] md:text-2xl">
-            Mô phỏng nghề nghiệp thực tế ({activeDeepByDomain.size}/{DOMAINS.length} nhóm)
+            Ngân hàng mô phỏng nghề nghiệp ({deepTasks.length} ca · {activeDeepByDomain.size}/{DOMAINS.length} nhóm)
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-[#6E6E73]">
-            Mỗi nhóm nghề có bàn thao tác riêng (xếp cắt, mô phỏng tải điện, soi chứng cứ, hội thoại nhiều lượt, dòng tiền 3 ngày, chế bản in) kèm biến cố giữa ca và giải mã nghề lân cận.
+            Chọn nhóm nghề muốn thử bên dưới. Mỗi ca có bàn thao tác chạm riêng, biến cố giữa ca và bản đồ rẽ nhánh nghề lân cận.
           </p>
+        </div>
+
+        {/* Bo loc nhom nghe (cham >= 40px, gon tren man hinh 6 inch) */}
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Lọc ca thực tập theo nhóm nghề">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={selectedDeepDomain === "ALL"}
+            onClick={() => setSelectedDeepDomain("ALL")}
+            className={`focus-ring min-h-[40px] rounded-full border px-3.5 py-1.5 text-xs font-semibold ${
+              selectedDeepDomain === "ALL"
+                ? "border-[#1D1D1F] bg-[#1D1D1F] text-white"
+                : "border-[#D2D2D7] bg-white text-[#1D1D1F]"
+            }`}
+          >
+            Tất cả ({deepTasks.length})
+          </button>
+          {DOMAINS.map((d) => {
+            const count = deepCountByDomain.get(d.code) ?? 0;
+            if (count === 0) return null;
+            const active = selectedDeepDomain === d.code;
+            return (
+              <button
+                key={d.code}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setSelectedDeepDomain(d.code)}
+                className={`focus-ring min-h-[40px] rounded-full border px-3 py-1.5 text-xs font-semibold ${
+                  active
+                    ? "border-[#0071E3] bg-[#0071E3] text-white"
+                    : "border-[#D2D2D7] bg-white text-[#1D1D1F]"
+                }`}
+              >
+                {d.icon} {d.name} ({count})
+              </button>
+            );
+          })}
         </div>
 
         <div className="space-y-4">
@@ -247,6 +295,11 @@ export function WorkSampleHubClient({
                     {workstation && (
                       <span className="rounded-full border border-[#0071E3]/30 bg-[#0071E3]/[0.06] px-2.5 py-0.5 text-xs font-semibold text-[#0071E3]">
                         {workstation.rhythmLabel}
+                      </span>
+                    )}
+                    {workstation?.cardBadge && (
+                      <span className="rounded-full border border-[#92400E]/30 bg-[#FEF3C7] px-2.5 py-0.5 text-xs font-semibold text-[#92400E]">
+                        {workstation.cardBadge}
                       </span>
                     )}
                   </div>

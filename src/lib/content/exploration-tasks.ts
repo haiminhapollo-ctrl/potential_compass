@@ -2,6 +2,7 @@ import { CONTRASTING_DOMAINS, type ExplorationTask } from "../work-samples/types
 import { BATCH_2_EXPLORATION_TASKS } from "./exploration-tasks-batch2";
 import { V2_PILOT_TASKS } from "./exploration-tasks-v2";
 import { BATCH_3_EXPLORATION_TASKS } from "./exploration-tasks-batch3";
+import { V32_BATCH1_TASKS } from "./exploration-tasks-v32-batch1";
 import { QUICK_EXPLORATION_TASKS } from "./quick-exploration-tasks";
 
 // ============================================================================
@@ -239,5 +240,6 @@ export const EXPLORATION_TASKS: ExplorationTask[] = [
   ...BATCH_2_EXPLORATION_TASKS,
   ...V2_PILOT_TASKS,
   ...BATCH_3_EXPLORATION_TASKS,
+  ...V32_BATCH1_TASKS,
   ...QUICK_EXPLORATION_TASKS,
 ];
