@@ -89,6 +89,7 @@ import { toPublicExplorationTask, workSampleAttemptPayloadSchema } from "../src/
 import { buildWidgetsForTask } from "../src/lib/work-samples/widgets";
 import { buildDeliverableCard } from "../src/lib/work-samples/deliverables";
 import { isWorkSamplesEnabled } from "../src/lib/work-samples/feature-flag";
+import { getWorkstationSpec, listAllWorkstationSpecs } from "../src/lib/work-samples/workstations";
 import {
   computeTwoAxisProfile,
   fitSingleStudentForcedChoicePrior,
@@ -1199,6 +1200,100 @@ async function workSampleChecks() {
     const v2Signals = evaluateScoringSignals(v2Task, v2AttemptCheck.data as TaskAttempt);
     assert(v2Signals.calibrationSummary.total === 3, "scoringSignals loai buoc tradeoff khoi mau so total (3/4 buoc)");
   }
+
+  // 8a-v3.1) Kiem tra Workstation v3.1 phu kin ca 8 nhom linh vuc (9 bai deep) & 4 nhip dieu nghe
+  const deepTasks = EXPLORATION_TASKS.filter((t) => t.format === "deep" && t.active);
+  const allWorkstations = listAllWorkstationSpecs();
+  const wsDomains = new Set(allWorkstations.map((w) => w.domainCode));
+  const wsRhythms = new Set(allWorkstations.map((w) => w.rhythm));
+  assert(
+    deepTasks.every((t) => getWorkstationSpec(t.id) !== null),
+    `tat ca ${deepTasks.length} bai deep deu co Workstation v3.1 spec`
+  );
+  assert(wsDomains.size === 8, `Workstation v3.1 phu du 8/8 nhom linh vuc (thuc te: ${wsDomains.size})`);
+  assert(
+    wsRhythms.has("systems_spatial") &&
+      wsRhythms.has("forensics_routine") &&
+      wsRhythms.has("human_dialogue") &&
+      wsRhythms.has("cycle_studio"),
+    "Workstation v3.1 can bang du ca 4 nhip dieu nghe (khong chi optimization puzzle)"
+  );
+  for (const ws of allWorkstations) {
+    assert(
+      ws.facets.length === 4 && ws.facets.every((f) => f.adjacentCareers.length >= 2),
+      `${ws.taskId}: co du 4 khau granularAffect + ban do re nhanh nghe lan can`
+    );
+    assert(
+      ws.inboxMessages.some((m) => m.urgent && m.unlockAtStepIndex >= 1),
+      `${ws.taskId}: co tin nhan bien co giua ca (mid-shift twist)`
+    );
+    assert(
+      ws.voluntaryPullCards.length === 3 &&
+        ws.realityCheck.offScreenReality.length >= 2 &&
+        ws.realityCheck.starterIncomeRange.length > 5,
+      `${ws.taskId}: co du 3 the voluntaryPull + man hinh Giai ma thuc te`
+    );
+    const serializedWs = JSON.stringify(ws);
+    assert(
+      !serializedWs.includes("modelAnswer") && !serializedWs.includes("exactValue"),
+      `${ws.taskId}: Workstation spec sach dap an (zero answer leak)`
+    );
+  }
+  const v3PayloadCheck = workSampleAttemptPayloadSchema.safeParse({
+    attemptId: "66666666-6666-4666-8666-666666666666",
+    studentCode: "HS9A01",
+    taskId: "task_the_chat_khung_kho_mai_ton",
+    taskVersion: 1,
+    status: "completed",
+    abandonedAtStepId: null,
+    abandonReason: null,
+    stepResponses: { step_1: "ok" },
+    usedHintStepIds: [],
+    timeSpentPerStepSec: { step_1: 45 },
+    totalActiveSec: 320,
+    reflection: {
+      frictionTolerance: 4,
+      perceivedDifficulty: 3,
+      wouldTryAgain: true,
+      mostEnergizingFacet: "spatial_cut",
+      mostDrainingFacet: "material_calc",
+      workstationMetrics: {
+        simulationRuns: 3,
+        stressTestPassed: true,
+        inboxTwistViewed: true,
+        interactionsCompleted: 5,
+      },
+    },
+    selectedMicroNextStep: true,
+    interactionEvents: [
+      {
+        eventId: "77777777-7777-4777-8777-777777777777",
+        attemptId: "66666666-6666-4666-8666-666666666666",
+        taskId: "task_the_chat_khung_kho_mai_ton",
+        taskVersion: 1,
+        eventType: "workbench_simulated",
+        stepId: "step_1",
+        durationMs: null,
+        meta: { passed: true },
+        occurredAt: "2027-01-02T06:00:00.000Z",
+      },
+      {
+        eventId: "88888888-8888-4888-8888-888888888888",
+        attemptId: "66666666-6666-4666-8666-666666666666",
+        taskId: "task_the_chat_khung_kho_mai_ton",
+        taskVersion: 1,
+        eventType: "voluntary_pull_opened",
+        stepId: null,
+        durationMs: null,
+        meta: { cardId: "day_in_life" },
+        occurredAt: "2027-01-02T06:05:00.000Z",
+      },
+    ],
+  });
+  assert(
+    v3PayloadCheck.success,
+    "workSampleAttemptPayloadSchema chap nhan granularAffect, workstationMetrics va v3.1 events"
+  );
 
   const healthWithoutDisclaimer: ExplorationTask = {
     ...PILOT_RAIN_LOG_TASK,

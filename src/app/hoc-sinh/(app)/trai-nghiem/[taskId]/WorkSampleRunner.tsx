@@ -38,10 +38,14 @@ import type {
   NextStepChoice,
   StepResponseValue,
   TaskAttempt,
+  TaskInteractionEvent,
+  WorkstationPerformanceMetrics,
 } from "@/lib/work-samples/types";
+import { getWorkstationSpec } from "@/lib/work-samples/workstations";
 import { WorkSampleFramingAndData } from "./WorkSampleDataBlocks";
 import { WorkSamplePostTask } from "./WorkSamplePostTask";
 import { WorkSampleWidget } from "./WorkSampleWidget";
+import { WorkstationWorkbench, type WorkbenchSimResult } from "./WorkstationWorkbench";
 
 const ABANDON_OPTIONS: { value: AbandonReason; label: string }[] = [
   { value: "mismatch_work_style", label: "Chưa hợp kiểu việc này" },
@@ -160,7 +164,63 @@ export function WorkSampleRunner({
   const [wouldTryAgain, setWouldTryAgain] = useState<boolean | null>(null);
   const [completionExitReason, setCompletionExitReason] = useState<ExitReason | null>(null);
   const [nextStepChoice, setNextStepChoice] = useState<NextStepChoice | null>(null);
+  const [mostEnergizingFacet, setMostEnergizingFacet] = useState<string | null>(null);
+  const [mostDrainingFacet, setMostDrainingFacet] = useState<string | null>(null);
   const [reflectionError, setReflectionError] = useState<string | null>(null);
+
+  // Workstation v3.1 state (tach bach thao tac mo phong voi hung thu nghe)
+  const workstation = useMemo(() => getWorkstationSpec(task.id), [task.id]);
+  const [deskTab, setDeskTab] = useState<"workbench" | "inbox" | "dossier">("workbench");
+  const [wsMetrics, setWsMetrics] = useState<WorkstationPerformanceMetrics>({
+    simulationRuns: 0,
+    stressTestPassed: null,
+    inboxTwistViewed: false,
+    interactionsCompleted: 0,
+  });
+  const interactionEventsRef = useRef<TaskInteractionEvent[]>([]);
+
+  function pushInteractionEvent(
+    eventType: TaskInteractionEvent["eventType"],
+    meta: Record<string, string | number | boolean | null> = {}
+  ) {
+    if (interactionEventsRef.current.length >= 180) return;
+    interactionEventsRef.current.push({
+      eventId: makeUuid(),
+      attemptId: attempt.attemptId,
+      userId: studentId,
+      taskId: task.id,
+      taskVersion: task.version,
+      eventType,
+      stepId: task.steps[currentStepIdx]?.id ?? null,
+      durationMs: null,
+      meta,
+      occurredAt: new Date().toISOString(),
+    });
+  }
+
+  function handleWorkbenchSimRun(result: WorkbenchSimResult) {
+    setWsMetrics((prev) => ({
+      ...prev,
+      simulationRuns: prev.simulationRuns + 1,
+      stressTestPassed: result.passed ?? prev.stressTestPassed,
+      interactionsCompleted: Math.max(prev.interactionsCompleted, result.interactionsCompleted),
+    }));
+    pushInteractionEvent("workbench_simulated", {
+      passed: result.passed,
+      interactions: result.interactionsCompleted,
+    });
+  }
+
+  function handleOpenInboxTab() {
+    setDeskTab("inbox");
+    const hasTwist = Boolean(
+      workstation?.inboxMessages.some((m) => m.urgent && currentStepIdx >= m.unlockAtStepIndex)
+    );
+    if (hasTwist && !wsMetrics.inboxTwistViewed) {
+      setWsMetrics((prev) => ({ ...prev, inboxTwistViewed: true }));
+      pushInteractionEvent("twist_viewed", { stepIdx: currentStepIdx });
+    }
+  }
 
   // Khoi phuc bai da nop (server hoac hang doi offline cua dung studentCode) / ban nhap dang do
   useEffect(() => {
@@ -573,6 +633,7 @@ export function WorkSampleRunner({
             frictionPolarChoice: finalAttempt.frictionPolarChoice ?? null,
             openedExtraExample: Boolean(finalAttempt.openedExtraExample),
             consequenceDwellSec: finalAttempt.consequenceDwellSec ?? 0,
+            interactionEvents: interactionEventsRef.current,
           }),
         });
         const data = (await res.json().catch(() => null)) as WorkSampleSubmitResponse | null;
@@ -619,6 +680,12 @@ export function WorkSampleRunner({
       );
       return;
     }
+    if (workstation && (!mostEnergizingFacet || !mostDrainingFacet)) {
+      setReflectionError(
+        "Em chọn nhanh 1 khâu làm em cuốn nhất và 1 khâu dễ nản nhất để hệ thống tách riêng cảm giác với nghề nhé."
+      );
+      return;
+    }
     if (wouldTryAgain === false && !completionExitReason) {
       setReflectionError(
         "Em chọn nhanh lý do chưa muốn thử tiếp để hệ thống tách riêng lúc em bận/mệt nhé."
@@ -643,6 +710,9 @@ export function WorkSampleRunner({
         wouldTryAgain,
         ...(fitOptionId ? { fitOptionId } : {}),
         ...(fitWeight !== undefined ? { fitWeight } : {}),
+        ...(mostEnergizingFacet ? { mostEnergizingFacet } : {}),
+        ...(mostDrainingFacet ? { mostDrainingFacet } : {}),
+        ...(workstation ? { workstationMetrics: wsMetrics } : {}),
       },
       nextStepChoice,
       exitReason: wouldTryAgain === false ? completionExitReason : null,
@@ -693,20 +763,47 @@ export function WorkSampleRunner({
     );
   }
 
+  const unlockedMessages = workstation
+    ? workstation.inboxMessages.filter((m) => currentStepIdx >= m.unlockAtStepIndex)
+    : [];
+  const activeUrgentTwist =
+    unlockedMessages.find((m) => m.urgent && currentStepIdx >= m.unlockAtStepIndex) ?? null;
+  const activeShiftIdx =
+    phase === "reflection"
+      ? 2
+      : currentStepIdx <= 1
+        ? 0
+        : currentStepIdx === 2
+          ? 1
+          : 2;
+
   return (
     <div className="space-y-4">
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Badge colorHex={domainColorHex}>
-            {domainIcon} {domainName}
-          </Badge>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge colorHex={domainColorHex}>
+              {domainIcon} {domainName}
+            </Badge>
+            {workstation && (
+              <span className="rounded-full border border-[#0071E3]/30 bg-[#0071E3]/[0.06] px-2.5 py-0.5 text-xs font-semibold text-[#0071E3]">
+                {workstation.rhythmLabel}
+              </span>
+            )}
+          </div>
           <span className="nums text-xs font-semibold text-ink-500">
-            ~{task.estimatedMinutes} phút · Bản v{task.version}
+            ~{workstation?.shiftMinutes ?? task.estimatedMinutes} phút · Bản v{task.version}
           </span>
         </div>
         <h1 className="text-2xl font-semibold tracking-[-0.02em] text-ink-900">
           {task.title}
         </h1>
+        {workstation && (
+          <p className="text-xs font-medium text-[#6E6E73]">
+            Vai trò ca thực tập:{" "}
+            <span className="font-semibold text-[#1D1D1F]">{workstation.roleTitle}</span>
+          </p>
+        )}
       </div>
 
       {phase === "post_task" && completedViewAttempt ? (
@@ -729,30 +826,185 @@ export function WorkSampleRunner({
             </Card>
           )}
 
-          <WorkSampleFramingAndData
-            task={task}
-            defaultExpanded={phase === "steps"}
-            unlockedBlockIds={Array.from(
-              new Set(
-                task.steps
-                  .filter((s) => s.inputType === "info_probe" && lockedStepIds.includes(s.id))
-                  .flatMap((s) => {
-                    const v = attempt.stepResponses[s.id];
-                    return v && typeof v === "object" && !Array.isArray(v)
-                      ? v.unlockedBlockIds
-                      : [];
-                  })
-              )
-            )}
-          />
+          {/* Thanh 3 chang ca thuc tap + Tin khan bien co giua ca */}
+          {workstation && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-3 gap-1.5">
+                {workstation.shiftPhases.map((sp, idx) => {
+                  const isCurrent = idx === activeShiftIdx;
+                  const isDone = idx < activeShiftIdx;
+                  return (
+                    <div
+                      key={sp.label}
+                      className={`rounded-xl border px-2.5 py-2 text-xs ${
+                        isCurrent
+                          ? "border-[#0071E3] bg-[#0071E3]/[0.07] text-[#1D1D1F]"
+                          : isDone
+                            ? "border-status-success/40 bg-status-success-wash text-status-success-deep"
+                            : "border-[#D2D2D7]/80 bg-[#F5F5F7] text-[#6E6E73]"
+                      }`}
+                    >
+                      <span className="nums block text-[10px] font-bold uppercase opacity-75">
+                        {sp.time}
+                      </span>
+                      <span className="block truncate font-semibold">{sp.label}</span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {activeUrgentTwist && !wsMetrics.inboxTwistViewed && (
+                <div
+                  role="alert"
+                  style={{ backgroundColor: "#FEF3C7", color: "#92400E", borderColor: "#92400E" }}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-3 text-xs"
+                >
+                  <div>
+                    <p className="font-bold">📩 Tin khẩn giữa ca ({activeUrgentTwist.timestamp})</p>
+                    <p className="mt-0.5 font-medium">
+                      {activeUrgentTwist.sender}: {activeUrgentTwist.subject}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleOpenInboxTab}
+                    className="focus-ring min-h-[36px] shrink-0 rounded-full bg-[#92400E] px-3.5 py-1.5 text-xs font-semibold text-white"
+                  >
+                    Mở đọc ngay
+                  </button>
+                </div>
+              )}
+
+              {/* 3 Tab Ban lam viec di dong (>= 44px, tap-only) */}
+              <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-[#D2D2D7]/80 bg-[#F5F5F7] p-1.5">
+                <button
+                  type="button"
+                  onClick={() => setDeskTab("workbench")}
+                  className={`focus-ring min-h-[44px] rounded-xl px-2 py-2 text-xs font-semibold ${
+                    deskTab === "workbench"
+                      ? "bg-white text-[#0071E3] shadow-sm"
+                      : "text-[#6E6E73]"
+                  }`}
+                >
+                  🛠️ Bàn thao tác
+                </button>
+                <button
+                  type="button"
+                  onClick={handleOpenInboxTab}
+                  className={`focus-ring relative min-h-[44px] rounded-xl px-2 py-2 text-xs font-semibold ${
+                    deskTab === "inbox"
+                      ? "bg-white text-[#0071E3] shadow-sm"
+                      : "text-[#6E6E73]"
+                  }`}
+                >
+                  📩 Hộp thư ({unlockedMessages.length})
+                  {activeUrgentTwist && !wsMetrics.inboxTwistViewed && (
+                    <span className="ml-1 inline-block h-2 w-2 rounded-full bg-[#B91C1C]" aria-hidden />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDeskTab("dossier")}
+                  className={`focus-ring min-h-[44px] rounded-xl px-2 py-2 text-xs font-semibold ${
+                    deskTab === "dossier"
+                      ? "bg-white text-[#0071E3] shadow-sm"
+                      : "text-[#6E6E73]"
+                  }`}
+                >
+                  📂 Hồ sơ ({task.dataBlocks.length})
+                </button>
+              </div>
+
+              {deskTab === "workbench" && (
+                <WorkstationWorkbench
+                  config={workstation.workbench}
+                  twistUnlocked={Boolean(activeUrgentTwist)}
+                  onSimulateRun={handleWorkbenchSimRun}
+                />
+              )}
+
+              {deskTab === "inbox" && (
+                <Card className="space-y-3 p-4">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#0071E3]">
+                      Hộp thư công việc ca trực
+                    </p>
+                    <span className="text-xs text-[#6E6E73]">
+                      {unlockedMessages.length}/{workstation.inboxMessages.length} tin đã đến
+                    </span>
+                  </div>
+                  {unlockedMessages.map((msg) => (
+                    <div
+                      key={msg.id}
+                      className={`rounded-xl border p-3.5 text-sm ${
+                        msg.urgent
+                          ? "border-[#92400E]/50 bg-[#FEF3C7]/60"
+                          : "border-[#D2D2D7]/80 bg-[#F5F5F7]"
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-baseline justify-between gap-1">
+                        <p className="font-semibold text-[#1D1D1F]">
+                          {msg.sender}{" "}
+                          <span className="text-xs font-normal text-[#6E6E73]">· {msg.role}</span>
+                        </p>
+                        <span className="nums text-xs font-semibold text-[#6E6E73]">
+                          {msg.timestamp}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs font-bold text-[#1D1D1F]">{msg.subject}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-[#1D1D1F]">{msg.body}</p>
+                    </div>
+                  ))}
+                </Card>
+              )}
+
+              {deskTab === "dossier" && (
+                <WorkSampleFramingAndData
+                  task={task}
+                  defaultExpanded
+                  unlockedBlockIds={Array.from(
+                    new Set(
+                      task.steps
+                        .filter((s) => s.inputType === "info_probe" && lockedStepIds.includes(s.id))
+                        .flatMap((s) => {
+                          const v = attempt.stepResponses[s.id];
+                          return v && typeof v === "object" && !Array.isArray(v)
+                            ? v.unlockedBlockIds
+                            : [];
+                        })
+                    )
+                  )}
+                />
+              )}
+            </div>
+          )}
+
+          {!workstation && (
+            <WorkSampleFramingAndData
+              task={task}
+              defaultExpanded={phase === "steps"}
+              unlockedBlockIds={Array.from(
+                new Set(
+                  task.steps
+                    .filter((s) => s.inputType === "info_probe" && lockedStepIds.includes(s.id))
+                    .flatMap((s) => {
+                      const v = attempt.stepResponses[s.id];
+                      return v && typeof v === "object" && !Array.isArray(v)
+                        ? v.unlockedBlockIds
+                        : [];
+                    })
+                )
+              )}
+            />
+          )}
 
           {/* Thanh tien do */}
           <div className="panel px-4 py-3">
             <div className="flex items-center justify-between text-xs font-semibold text-ink-600">
               <span>
                 {phase === "steps"
-                  ? `Bước ${currentStepIdx + 1} / ${task.steps.length}`
-                  : "Bước cuối · Tự chiêm nghiệm cảm giác nghề"}
+                  ? `Hồ sơ chốt · Bước ${currentStepIdx + 1} / ${task.steps.length}`
+                  : "Bước cuối · Tự chiêm nghiệm & Giải mã nghề"}
               </span>
               <span className="text-brand-700">Tự lưu nháp offline</span>
             </div>
@@ -767,7 +1019,7 @@ export function WorkSampleRunner({
                       done
                         ? "bg-brand-600"
                         : active
-                          ? "bg-[#FFFFFF]0"
+                          ? "bg-[#0071E3]/40"
                           : "bg-chart-track"
                     }`}
                   />
@@ -775,7 +1027,7 @@ export function WorkSampleRunner({
               })}
               <span
                 className={`h-2 rounded-xl ${
-                  phase === "reflection" ? "bg-[#FFFFFF]0" : "bg-chart-track"
+                  phase === "reflection" ? "bg-[#0071E3]/40" : "bg-chart-track"
                 }`}
               />
             </div>
@@ -945,6 +1197,65 @@ export function WorkSampleRunner({
                 )}
               </div>
 
+              {workstation && (
+                <div className="space-y-4 rounded-2xl border border-[#D2D2D7]/80 bg-[#F5F5F7] p-4">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#0071E3]">
+                      Phân rã cảm xúc theo từng khâu (tách khỏi kết quả thắng/thua)
+                    </p>
+                    <p className="mt-1 text-sm font-semibold text-[#1D1D1F]">
+                      1. Khâu nào trong ca vừa rồi làm em thấy CUỐN nhất?
+                    </p>
+                    <div className="mt-2 space-y-1.5">
+                      {workstation.facets.map((f) => {
+                        const selected = mostEnergizingFacet === f.id;
+                        return (
+                          <button
+                            key={f.id}
+                            type="button"
+                            onClick={() => setMostEnergizingFacet(f.id)}
+                            className={`focus-ring flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-left text-xs font-semibold ${
+                              selected
+                                ? "border-[#0071E3] bg-[#0071E3]/[0.08] text-[#1D1D1F]"
+                                : "border-[#D2D2D7] bg-white text-[#1D1D1F]"
+                            }`}
+                          >
+                            <span>{f.label}</span>
+                            {selected && <span aria-hidden>✓</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="text-sm font-semibold text-[#1D1D1F]">
+                      2. Khâu nào làm em dễ NẢN / muốn bỏ ngang nhất?
+                    </p>
+                    <div className="mt-2 space-y-1.5">
+                      {workstation.facets.map((f) => {
+                        const selected = mostDrainingFacet === f.id;
+                        return (
+                          <button
+                            key={f.id}
+                            type="button"
+                            onClick={() => setMostDrainingFacet(f.id)}
+                            className={`focus-ring flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-left text-xs font-semibold ${
+                              selected
+                                ? "border-[#92400E] bg-[#FEF3C7] text-[#92400E]"
+                                : "border-[#D2D2D7] bg-white text-[#1D1D1F]"
+                            }`}
+                          >
+                            <span>{f.label}</span>
+                            {selected && <span aria-hidden>✓</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div>
                 <p className="text-sm font-semibold text-ink-900">
                   Em thấy độ khó của {task.steps.length} bước vừa rồi ở mức nào?
@@ -1084,7 +1395,7 @@ export function WorkSampleRunner({
                   disabled={isPending}
                   className="flex-1"
                 >
-                  {isPending ? "Đang nộp bài…" : "Nộp bài & xem phiếu cảnh báo"}
+                  {isPending ? "Đang nộp bài…" : "Nộp ca thực tập & xem giải mã nghề"}
                 </Button>
               </div>
               <p className="text-xs text-ink-500">
