@@ -51,7 +51,7 @@ export function DebriefGateControl({
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
       <div className="space-y-0.5">
         <span
-          className={`inline-block rounded border px-2.5 py-0.5 text-xs font-semibold ${
+          className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
             isUnlocked
               ? "border-status-success bg-status-success-wash text-status-success-deep"
               : "border-status-warning bg-status-warning-wash text-status-warning"

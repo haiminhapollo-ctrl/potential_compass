@@ -33,10 +33,10 @@ export function StarRating({ name, defaultValue = 0 }: { name: string; defaultVa
               aria-checked={selected}
               aria-label={`${star} trên 5 - ${LABELS[star]}`}
               onClick={() => setValue(star)}
-              className={`focus-ring inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border px-3 text-sm font-semibold ${
+              className={`focus-ring inline-flex h-11 w-11 items-center justify-center rounded-full border text-sm font-medium transition-all duration-200 ${
                 filled
-                  ? "border-brand-800 bg-brand-600 text-white"
-                  : "border-border-interactive bg-surface-card text-ink-800 hover:bg-surface-sunken"
+                  ? "border-[#0071E3] bg-[#0071E3] text-white hover:bg-[#0077ED]"
+                  : "border-[#D2D2D7] bg-[#FFFFFF] text-[#1D1D1F] hover:border-[#0071E3] hover:text-[#0071E3]"
               }`}
             >
               {star}
@@ -45,7 +45,7 @@ export function StarRating({ name, defaultValue = 0 }: { name: string; defaultVa
         })}
       </div>
 
-      <p className="mt-2 min-h-[1.5rem] text-sm font-semibold text-ink-700">
+      <p className="mt-2.5 min-h-[1.5rem] text-sm font-medium text-[#6E6E73]">
         {value ? `${value}/5 · ${LABELS[value]}` : "Chọn mức độ hứng thú từ 1 đến 5"}
       </p>
     </div>

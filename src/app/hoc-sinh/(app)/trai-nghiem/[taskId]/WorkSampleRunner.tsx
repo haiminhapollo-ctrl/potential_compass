@@ -721,7 +721,7 @@ export function WorkSampleRunner({
       ) : (
         <>
           {restoredBanner && (
-            <Card className="bg-brand-50 px-4 py-3">
+            <Card className="bg-[#FFFFFF] px-4 py-3">
               <p className="text-sm font-semibold text-brand-800">
                 Đã khôi phục bản nháp đang làm dở của mã{" "}
                 <span className="nums">{normalizedCode}</span>.
@@ -763,19 +763,19 @@ export function WorkSampleRunner({
                 return (
                   <span
                     key={s.id}
-                    className={`h-2 rounded-sm ${
+                    className={`h-2 rounded-xl ${
                       done
                         ? "bg-brand-600"
                         : active
-                          ? "bg-brand-500"
+                          ? "bg-[#FFFFFF]0"
                           : "bg-chart-track"
                     }`}
                   />
                 );
               })}
               <span
-                className={`h-2 rounded-sm ${
-                  phase === "reflection" ? "bg-brand-500" : "bg-chart-track"
+                className={`h-2 rounded-xl ${
+                  phase === "reflection" ? "bg-[#FFFFFF]0" : "bg-chart-track"
                 }`}
               />
             </div>
@@ -823,7 +823,7 @@ export function WorkSampleRunner({
                         : "Cần gợi ý cách suy nghĩ? (hệ thống ghi nhận nhẹ, không trừ điểm)"}
                     </button>
                   ) : (
-                    <div className="rounded border border-brand-600 bg-brand-50 px-3.5 py-2.5 text-sm text-ink-800">
+                    <div className="rounded-xl border border-brand-600 bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-ink-800">
                       <div className="flex items-center justify-between gap-2">
                         <p className="text-xs font-semibold uppercase tracking-[0.06em] text-brand-800">
                           Gợi ý cách làm
@@ -854,7 +854,7 @@ export function WorkSampleRunner({
                 onChange={setStepResponse}
               />
 
-              <div className="space-y-2 border-t border-border-passive pt-3">
+              <div className="space-y-2 border-t border-[#D2D2D7]/80 pt-3">
                 {!antiSpam.ok && antiSpam.reason && (
                   <p className="text-xs font-semibold text-status-warning">{antiSpam.reason}</p>
                 )}
@@ -912,10 +912,10 @@ export function WorkSampleRunner({
                           setFitWeight(opt.fitWeight);
                           setFrictionTolerance(opt.mappedTolerance);
                         }}
-                        className={`focus-ring flex w-full items-center justify-between rounded border px-4 py-3 text-left text-sm font-semibold ${
+                        className={`focus-ring flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm font-semibold ${
                           selected
-                            ? "border-brand-700 bg-brand-100 text-brand-900"
-                            : "border-border-interactive bg-surface-card text-ink-800"
+                            ? "border-[#0071E3] bg-[#0071E3]/[0.06] text-[#1D1D1F]"
+                            : "border-[#D2D2D7] bg-surface-card text-ink-800"
                         }`}
                       >
                         <span>{opt.label}</span>
@@ -931,10 +931,10 @@ export function WorkSampleRunner({
                         key={opt.value}
                         type="button"
                         onClick={() => setFrictionTolerance(opt.value)}
-                        className={`focus-ring flex w-full items-center justify-between rounded border px-4 py-3 text-left text-sm font-semibold ${
+                        className={`focus-ring flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm font-semibold ${
                           selected
-                            ? "border-brand-700 bg-brand-100 text-brand-900"
-                            : "border-border-interactive bg-surface-card text-ink-800"
+                            ? "border-[#0071E3] bg-[#0071E3]/[0.06] text-[#1D1D1F]"
+                            : "border-[#D2D2D7] bg-surface-card text-ink-800"
                         }`}
                       >
                         <span>{opt.label}</span>
@@ -957,10 +957,10 @@ export function WorkSampleRunner({
                         key={opt.value}
                         type="button"
                         onClick={() => setPerceivedDifficulty(opt.value)}
-                        className={`focus-ring rounded border px-3 py-2.5 text-xs font-semibold ${
+                        className={`focus-ring rounded-xl border px-3 py-2.5 text-xs font-semibold ${
                           selected
-                            ? "border-brand-700 bg-brand-100 text-brand-900"
-                            : "border-border-interactive bg-surface-card text-ink-700"
+                            ? "border-[#0071E3] bg-[#0071E3]/[0.06] text-[#1D1D1F]"
+                            : "border-[#D2D2D7] bg-surface-card text-ink-700"
                         }`}
                       >
                         {opt.label}
@@ -981,10 +981,10 @@ export function WorkSampleRunner({
                       setWouldTryAgain(true);
                       setCompletionExitReason(null);
                     }}
-                    className={`focus-ring flex-1 rounded border px-4 py-3 text-sm font-semibold ${
+                    className={`focus-ring flex-1 rounded-xl border px-4 py-3 text-sm font-semibold ${
                       wouldTryAgain === true
-                        ? "border-brand-700 bg-brand-100 text-brand-900"
-                        : "border-border-interactive bg-surface-card text-ink-800"
+                        ? "border-[#0071E3] bg-[#0071E3]/[0.06] text-[#1D1D1F]"
+                        : "border-[#D2D2D7] bg-surface-card text-ink-800"
                     }`}
                   >
                     Có, muốn thử thêm
@@ -992,10 +992,10 @@ export function WorkSampleRunner({
                   <button
                     type="button"
                     onClick={() => setWouldTryAgain(false)}
-                    className={`focus-ring flex-1 rounded border px-4 py-3 text-sm font-semibold ${
+                    className={`focus-ring flex-1 rounded-xl border px-4 py-3 text-sm font-semibold ${
                       wouldTryAgain === false
                         ? "border-status-error bg-status-error-wash text-status-error-deep"
-                        : "border-border-interactive bg-surface-card text-ink-800"
+                        : "border-[#D2D2D7] bg-surface-card text-ink-800"
                     }`}
                   >
                     Chưa, muốn đổi nghề khác
@@ -1004,7 +1004,7 @@ export function WorkSampleRunner({
               </div>
 
               {wouldTryAgain === false && (
-                <div className="rounded border border-border-passive bg-surface-sunken p-3.5">
+                <div className="rounded-xl border border-[#D2D2D7]/80 bg-surface-sunken p-3.5">
                   <p className="text-sm font-semibold text-ink-900">
                     Lý do chính em chưa muốn thử tiếp lúc này là gì?
                   </p>
@@ -1019,10 +1019,10 @@ export function WorkSampleRunner({
                           key={opt.value}
                           type="button"
                           onClick={() => setCompletionExitReason(opt.value)}
-                          className={`focus-ring rounded border px-3 py-2.5 text-left text-xs font-semibold ${
+                          className={`focus-ring rounded-xl border px-3 py-2.5 text-left text-xs font-semibold ${
                             selected
-                              ? "border-brand-700 bg-brand-100 text-brand-900"
-                              : "border-border-interactive bg-surface-card text-ink-800"
+                              ? "border-[#0071E3] bg-[#0071E3]/[0.06] text-[#1D1D1F]"
+                              : "border-[#D2D2D7] bg-surface-card text-ink-800"
                           }`}
                         >
                           {opt.label}
@@ -1045,10 +1045,10 @@ export function WorkSampleRunner({
                         key={opt.value}
                         type="button"
                         onClick={() => setNextStepChoice(opt.value)}
-                        className={`focus-ring flex w-full items-center justify-between rounded border px-4 py-3 text-left text-sm font-semibold ${
+                        className={`focus-ring flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm font-semibold ${
                           selected
-                            ? "border-brand-700 bg-brand-100 text-brand-900"
-                            : "border-border-interactive bg-surface-card text-ink-800"
+                            ? "border-[#0071E3] bg-[#0071E3]/[0.06] text-[#1D1D1F]"
+                            : "border-[#D2D2D7] bg-surface-card text-ink-800"
                         }`}
                       >
                         <div>
@@ -1103,7 +1103,7 @@ export function WorkSampleRunner({
                 Cần dừng ngang bài này?
               </button>
             ) : (
-              <Card className="space-y-3 border-border-passive bg-surface-sunken p-4">
+              <Card className="space-y-3 border-[#D2D2D7]/80 bg-surface-sunken p-4">
                 <p className="text-sm font-semibold text-ink-900">
                   Không sao cả! Em chọn nhanh lý do dừng để hệ thống không hiểu nhầm nhé:
                 </p>
@@ -1114,7 +1114,7 @@ export function WorkSampleRunner({
                       type="button"
                       disabled={isPending}
                       onClick={() => handleAbandon(opt.value)}
-                      className="focus-ring block w-full rounded border border-border-interactive bg-surface-card px-3.5 py-2.5 text-left text-sm font-semibold text-ink-800"
+                      className="focus-ring block w-full rounded-xl border border-[#D2D2D7] bg-surface-card px-3.5 py-2.5 text-left text-sm font-semibold text-ink-800"
                     >
                       {opt.label}
                     </button>
@@ -1204,17 +1204,17 @@ function StepInputControl({
               type="button"
               disabled={disabled || (!checked && selectedIds.length >= maxProbes)}
               onClick={() => toggle(opt.id)}
-              className={`focus-ring flex w-full items-start gap-3 rounded border p-3 text-left text-sm font-semibold leading-relaxed ${
+              className={`focus-ring flex w-full items-start gap-3 rounded-xl border p-3 text-left text-sm font-semibold leading-relaxed ${
                 checked
-                  ? "border-brand-700 bg-brand-100 text-brand-900"
-                  : "border-border-interactive bg-surface-card text-ink-800"
+                  ? "border-[#0071E3] bg-[#0071E3]/[0.06] text-[#1D1D1F]"
+                  : "border-[#D2D2D7] bg-surface-card text-ink-800"
               } disabled:opacity-70`}
             >
               <span
-                className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded border text-xs font-semibold ${
+                className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-xl border text-xs font-semibold ${
                   checked
-                    ? "border-brand-800 bg-brand-600 text-white"
-                    : "border-border-interactive bg-surface-page text-transparent"
+                    ? "border-[#0071E3] bg-[#0071E3] text-white"
+                    : "border-[#D2D2D7] bg-surface-page text-transparent"
                 }`}
                 aria-hidden
               >
@@ -1238,17 +1238,17 @@ function StepInputControl({
               key={opt.id}
               type="button"
               onClick={() => onChange(opt.id)}
-              className={`focus-ring flex w-full items-start gap-3 rounded border p-3.5 text-left text-sm font-semibold leading-relaxed ${
+              className={`focus-ring flex w-full items-start gap-3 rounded-xl border p-3.5 text-left text-sm font-semibold leading-relaxed ${
                 selected
-                  ? "border-brand-700 bg-brand-100 text-brand-900"
-                  : "border-border-interactive bg-surface-card text-ink-800"
+                  ? "border-[#0071E3] bg-[#0071E3]/[0.06] text-[#1D1D1F]"
+                  : "border-[#D2D2D7] bg-surface-card text-ink-800"
               }`}
             >
               <span
                 className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border text-xs font-semibold ${
                   selected
-                    ? "border-brand-800 bg-brand-600 text-white"
-                    : "border-border-interactive bg-surface-page text-transparent"
+                    ? "border-[#0071E3] bg-[#0071E3] text-white"
+                    : "border-[#D2D2D7] bg-surface-page text-transparent"
                 }`}
                 aria-hidden
               >
@@ -1278,17 +1278,17 @@ function StepInputControl({
               key={opt.id}
               type="button"
               onClick={() => toggle(opt.id)}
-              className={`focus-ring flex w-full items-start gap-3 rounded border p-3.5 text-left text-sm font-semibold leading-relaxed ${
+              className={`focus-ring flex w-full items-start gap-3 rounded-xl border p-3.5 text-left text-sm font-semibold leading-relaxed ${
                 checked
-                  ? "border-brand-700 bg-brand-100 text-brand-900"
-                  : "border-border-interactive bg-surface-card text-ink-800"
+                  ? "border-[#0071E3] bg-[#0071E3]/[0.06] text-[#1D1D1F]"
+                  : "border-[#D2D2D7] bg-surface-card text-ink-800"
               }`}
             >
               <span
-                className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded border text-xs font-semibold ${
+                className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-xl border text-xs font-semibold ${
                   checked
-                    ? "border-brand-800 bg-brand-600 text-white"
-                    : "border-border-interactive bg-surface-page text-transparent"
+                    ? "border-[#0071E3] bg-[#0071E3] text-white"
+                    : "border-[#D2D2D7] bg-surface-page text-transparent"
                 }`}
                 aria-hidden
               >
@@ -1327,7 +1327,7 @@ function StepInputControl({
           return (
             <div
               key={id}
-              className="flex items-center justify-between gap-2 rounded border border-border-passive bg-surface-card p-3"
+              className="flex items-center justify-between gap-2 rounded-xl border border-[#D2D2D7]/80 bg-surface-card p-3"
             >
               <div className="flex min-w-0 items-start gap-2.5">
                 <span className="nums grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-100 text-xs font-semibold text-brand-800">
@@ -1341,7 +1341,7 @@ function StepInputControl({
                   disabled={idx === 0}
                   onClick={() => move(idx, -1)}
                   aria-label="Chuyển lên"
-                  className="focus-ring rounded border border-border-interactive bg-surface-sunken px-2.5 py-1.5 text-xs font-semibold text-ink-800 disabled:opacity-40"
+                  className="focus-ring rounded-full border border-[#D2D2D7] bg-surface-sunken px-2.5 py-1.5 text-xs font-semibold text-ink-800 disabled:opacity-40"
                 >
                   ↑
                 </button>
@@ -1350,7 +1350,7 @@ function StepInputControl({
                   disabled={idx === orderedIds.length - 1}
                   onClick={() => move(idx, 1)}
                   aria-label="Chuyển xuống"
-                  className="focus-ring rounded border border-border-interactive bg-surface-sunken px-2.5 py-1.5 text-xs font-semibold text-ink-800 disabled:opacity-40"
+                  className="focus-ring rounded-full border border-[#D2D2D7] bg-surface-sunken px-2.5 py-1.5 text-xs font-semibold text-ink-800 disabled:opacity-40"
                 >
                   ↓
                 </button>
@@ -1376,7 +1376,7 @@ function StepInputControl({
           className="field-input nums"
         />
         {step.unit && (
-          <span className="shrink-0 rounded border border-border-passive bg-surface-sunken px-3.5 py-2.5 text-sm font-semibold text-ink-700">
+          <span className="shrink-0 rounded-xl border border-[#D2D2D7]/80 bg-surface-sunken px-3.5 py-2.5 text-sm font-semibold text-ink-700">
             {step.unit}
           </span>
         )}
@@ -1412,7 +1412,7 @@ function StepInputControl({
   const remainingSec = Math.max(0, minSec - timeSpentSec);
   const confirmed = value === true;
   return (
-    <div className="space-y-3 rounded border border-border-passive bg-surface-page p-4">
+    <div className="space-y-3 rounded-xl border border-[#D2D2D7]/80 bg-surface-page p-4">
       <p className="text-sm text-ink-700">
         Hãy lấy giấy nháp và bút vẽ nhanh phác thảo theo yêu cầu ở trên, sau đó đánh dấu xác nhận
         bên dưới.

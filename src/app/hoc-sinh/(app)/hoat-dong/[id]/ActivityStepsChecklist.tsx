@@ -138,7 +138,7 @@ export function ActivityStepsChecklist({
             <button
               type="button"
               onClick={reset}
-              className="focus-ring rounded text-xs font-semibold text-ink-500 underline hover:text-ink-800"
+              className="focus-ring rounded-full px-2.5 py-1 text-xs font-medium text-[#0066CC] transition-colors duration-200 hover:underline"
             >
               Đặt lại
             </button>
@@ -146,11 +146,11 @@ export function ActivityStepsChecklist({
         </div>
       </div>
 
-      <div className="panel-sunken mt-2 h-2 w-full overflow-hidden rounded-full" aria-hidden>
-        <div className="h-full rounded-full bg-brand-500 transition-[width] duration-150" style={{ width: `${pct}%` }} />
+      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#E8E8ED]" aria-hidden>
+        <div className="h-full rounded-full bg-[#0071E3] transition-[width] duration-200" style={{ width: `${pct}%` }} />
       </div>
 
-      <p className="mt-2 text-sm font-medium text-ink-500">
+      <p className="mt-2.5 text-sm text-[#6E6E73]">
         Bấm vào từng bước khi em làm xong (tự lưu riêng cho mã học sinh của em).
       </p>
 
@@ -160,14 +160,14 @@ export function ActivityStepsChecklist({
           return (
             <li key={idx}>
               <label
-                className={` flex cursor-pointer items-start gap-3 rounded border p-3.5
-                            text-sm leading-relaxed 
-                            has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600
-                            has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface-card
+                className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4
+                            text-sm leading-relaxed transition-all duration-200
+                            has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#0071E3]
+                            has-[:focus-visible]:ring-offset-2
                             ${
                               isChecked
-                                ? "border-brand-600 bg-brand-100 font-semibold text-brand-900"
-                                : "border-border-passive bg-surface-card font-medium text-ink-800 hover:border-border-interactive hover:bg-surface-sunken"
+                                ? "border-[#0071E3] bg-[#0071E3]/[0.05] font-medium text-[#1D1D1F]"
+                                : "border-[#D2D2D7]/80 bg-[#FFFFFF] font-normal text-[#1D1D1F] hover:border-[#1D1D1F]/40 hover:bg-[#F5F5F7]/60"
                             }`}
               >
                 <input
@@ -178,11 +178,11 @@ export function ActivityStepsChecklist({
                 />
                 <span
                   aria-hidden
-                  className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-[5px] border 
+                  className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border transition-colors duration-200
                               ${
                                 isChecked
-                                  ? "border-brand-800 bg-brand-600 text-white"
-                                  : "border-ink-300 bg-surface-card text-transparent"
+                                  ? "border-[#0071E3] bg-[#0071E3] text-white"
+                                  : "border-[#D2D2D7] bg-[#FFFFFF] text-transparent"
                               }`}
                 >
                   <svg
@@ -198,7 +198,7 @@ export function ActivityStepsChecklist({
                   </svg>
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="nums mr-1.5 font-semibold text-brand-700">{idx + 1}.</span>
+                  <span className="nums mr-1.5 font-semibold text-[#0071E3]">{idx + 1}.</span>
                   {step}
                 </span>
               </label>

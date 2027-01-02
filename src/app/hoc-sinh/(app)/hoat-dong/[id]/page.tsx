@@ -125,20 +125,20 @@ export default async function ActivityDetailPage({
       {!feedback && <ExplorationPathBar summary={pathSummary} />}
 
       {feedback && (
-        <div className="notice-success p-5">
+        <div className="notice-success rounded-3xl p-6">
           {(done === "1" || updated === "1") && (
-            <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-status-success">
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-status-success">
               {done === "1" ? "Đã lưu hoạt động" : "Đã lưu thay đổi"}
             </p>
           )}
-          <h2 className="font-serif text-lg font-semibold leading-[1.3] text-status-success-deep">
+          <h2 className="text-xl font-semibold tracking-tight text-status-success-deep">
             {feedback.title}
           </h2>
-          <p className="mt-1.5 text-sm leading-[1.6] text-status-success-deep">{feedback.message}</p>
+          <p className="mt-1.5 text-sm leading-relaxed text-status-success-deep">{feedback.message}</p>
 
           {domainResources.length > 0 && (
             <>
-              <p className="mt-4 text-xs font-semibold uppercase tracking-[0.06em] text-status-success">
+              <p className="mt-4 text-xs font-semibold uppercase tracking-[0.08em] text-status-success">
                 {feedback.showHelp ? "Tài liệu dễ để thử lại" : "Tìm hiểu thêm"}
               </p>
               <ResourceList resources={domainResources} />
@@ -160,15 +160,15 @@ export default async function ActivityDetailPage({
       )}
 
       {feedback && (
-        <Card>
+        <Card className="rounded-3xl">
           <CardTitle>Khám phá thêm hôm nay</CardTitle>
           {dailyLimitReached || extras.length === 0 ? (
-            <p className="mt-1.5 text-sm text-ink-500">
+            <p className="mt-1.5 text-sm text-[#6E6E73]">
               Hôm nay em đã làm đủ số hoạt động rồi. Mai quay lại khám phá tiếp nhé.
             </p>
           ) : (
             <>
-              <p className="mt-1 text-sm text-ink-500">
+              <p className="mt-1 text-sm text-[#6E6E73]">
                 Hôm nay em còn {extrasLeft} lượt khám phá thêm, không bắt buộc.
               </p>
               <ExtraActivityLinks activities={extras} />
@@ -177,12 +177,12 @@ export default async function ActivityDetailPage({
         </Card>
       )}
 
-      <Card>
+      <Card className="rounded-3xl">
         {domain && <Badge className="mb-3">{domain.name}</Badge>}
-        <h1 className="font-serif text-xl font-semibold leading-[1.3] text-ink-900">
+        <h1 className="text-2xl font-bold tracking-tight text-[#1D1D1F] md:text-3xl">
           {activity.title}
         </h1>
-        <p className="mt-1.5 text-sm leading-[1.65] text-ink-700">{activity.description}</p>
+        <p className="mt-2 text-base leading-relaxed text-[#6E6E73]">{activity.description}</p>
 
         <ActivityStepsChecklist
           studentId={session.id}
@@ -192,11 +192,11 @@ export default async function ActivityDetailPage({
         />
 
         {activity.example && (
-          <div className="panel-sunken mt-5 px-4 py-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-brand-600">
+          <div className="panel-sunken mt-5 px-5 py-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#0071E3]">
               Ví dụ tham khảo
             </p>
-            <p className="mt-1 text-sm leading-[1.6] text-ink-800">
+            <p className="mt-1.5 text-sm leading-relaxed text-[#1D1D1F]">
               {activity.example.replace(/^Ví dụ:\s*/, "")}
             </p>
           </div>
@@ -210,14 +210,14 @@ export default async function ActivityDetailPage({
               href={youtubeSearchUrl(activity.title)}
               target="_blank"
               rel="noopener noreferrer"
-              className="focus-ring inline-flex min-h-[44px] items-center rounded border border-border-interactive bg-surface-card px-4 py-2 text-sm font-semibold text-brand-600 hover:bg-surface-sunken"
+              className="focus-ring inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#0071E3] bg-transparent px-6 py-2.5 text-sm font-medium text-[#0071E3] transition-all duration-200 hover:bg-[#0071E3] hover:text-white"
             >
               Tìm video hướng dẫn trên YouTube ↗
             </a>
           )}
         </div>
 
-        <p className="panel-sunken mt-5 inline-block px-3 py-1.5 text-xs font-semibold text-ink-700">
+        <p className="mt-5 inline-flex rounded-full border border-[#D2D2D7]/80 bg-[#F5F5F7] px-3.5 py-1 text-xs font-medium text-[#6E6E73]">
           Thời lượng: khoảng {activity.durationMinutes} phút
         </p>
       </Card>
@@ -226,11 +226,11 @@ export default async function ActivityDetailPage({
         <form action={isSaved ? removeSavedAction : saveForLaterAction}>
           <input type="hidden" name="activityId" value={activity.id} />
           {isSaved ? (
-            <div className="panel flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-              <p className="text-sm font-semibold text-ink-800">
+            <div className="panel flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+              <p className="text-sm font-medium text-[#1D1D1F]">
                 Em đã để dành hoạt động này để làm sau.
               </p>
-              <SubmitButton variant="ghost" pendingText="Đang bỏ…">
+              <SubmitButton variant="ghost" size="sm" pendingText="Đang bỏ…">
                 Bỏ khỏi danh sách
               </SubmitButton>
             </div>
@@ -244,8 +244,8 @@ export default async function ActivityDetailPage({
 
       {logToday ? (
         <>
-          <div className="rounded border border-brand-600 bg-brand-50 p-4">
-            <p className="text-sm leading-[1.6] text-ink-900">
+          <div className="rounded-2xl border border-[#0071E3]/40 bg-[#FFFFFF] p-5">
+            <p className="text-sm leading-relaxed text-[#1D1D1F]">
               Em đã làm hoạt động này hôm nay. Em có thể sửa phần trả lời, bài cũ sẽ được cập nhật
               chứ không tính thành lần làm mới.
             </p>
@@ -275,15 +275,15 @@ export default async function ActivityDetailPage({
         <>
           {lastPastLog && <PastRecord log={lastPastLog} />}
           {logsToday.length > 0 && (
-            <div className="rounded border border-brand-600 bg-brand-50 p-4">
-              <p className="text-sm leading-[1.6] text-ink-900">
+            <div className="rounded-2xl border border-[#0071E3]/40 bg-[#FFFFFF] p-5">
+              <p className="text-sm leading-relaxed text-[#1D1D1F]">
                 Đây là hoạt động <strong className="font-semibold">khám phá thêm</strong> của em hôm
                 nay (còn {extrasLeft} lượt).
               </p>
             </div>
           )}
           {lastPastLog && (
-            <h2 className="pt-1 text-xs font-semibold uppercase tracking-[0.06em] text-ink-500">
+            <h2 className="pt-1 text-xs font-semibold uppercase tracking-[0.08em] text-[#6E6E73]">
               Làm lại hoạt động này hôm nay
             </h2>
           )}
@@ -296,7 +296,7 @@ export default async function ActivityDetailPage({
         </>
       )}
 
-      <LinkButton href="/hoc-sinh/hoat-dong" variant="secondary" className="w-full">
+      <LinkButton href="/hoc-sinh/hoat-dong" variant="neutral" className="w-full">
         <BackChevron className="h-3.5 w-3.5 shrink-0" />
         Về danh sách hoạt động
       </LinkButton>

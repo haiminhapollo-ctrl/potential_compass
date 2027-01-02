@@ -294,20 +294,20 @@ export function QuickTaskRunner({
         <Badge colorHex={domainColorHex}>
           {domainIcon} {domainName}
         </Badge>
-        <span className="rounded border border-border-passive bg-surface-sunken px-2.5 py-1 text-xs font-semibold text-ink-700">
+        <span className="rounded-full border border-[#D2D2D7]/80 bg-surface-sunken px-2.5 py-1 text-xs font-semibold text-ink-700">
           {formatLabel}
         </span>
       </div>
 
       <div>
-        <h1 className="font-serif text-2xl font-semibold leading-snug text-ink-900">{task.title}</h1>
+        <h1 className="text-2xl font-semibold leading-snug text-ink-900">{task.title}</h1>
         <p className="mt-1 text-sm leading-relaxed text-ink-600">{task.openingFraming}</p>
       </div>
 
       {task.safetyDisclaimer && (
         <div
           role="alert"
-          className="rounded border border-status-error bg-status-error-wash p-3 text-sm font-medium text-status-error-deep"
+          className="rounded-xl border border-status-error bg-status-error-wash p-3 text-sm font-medium text-status-error-deep"
         >
           {task.safetyDisclaimer}
         </div>
@@ -317,7 +317,7 @@ export function QuickTaskRunner({
         <p className="text-sm leading-relaxed text-ink-900">{task.scenarioIntro}</p>
         {task.dataBlocks.length > 0 && <WorkSampleFramingAndData task={task} />}
         {task.extraExample && (
-          <div className="border-t border-border-passive pt-2.5">
+          <div className="border-t border-[#D2D2D7]/80 pt-2.5">
             <button
               type="button"
               onClick={handleToggleExample}
@@ -326,7 +326,7 @@ export function QuickTaskRunner({
               {openedExample ? "Ẩn ví dụ thực tế ▲" : "Xem thêm ví dụ thực tế ▼"}
             </button>
             {openedExample && (
-              <p className="mt-2 rounded border border-border-passive bg-surface-page p-3 text-sm leading-relaxed text-ink-700">
+              <p className="mt-2 rounded-xl border border-[#D2D2D7]/80 bg-surface-page p-3 text-sm leading-relaxed text-ink-700">
                 {task.extraExample}
               </p>
             )}
@@ -346,10 +346,10 @@ export function QuickTaskRunner({
                 type="button"
                 disabled={revealed}
                 onClick={() => handleSelectOption(opt.id)}
-                className={`focus-ring w-full rounded border p-3.5 text-left text-sm leading-relaxed transition ${
+                className={`focus-ring w-full rounded-xl border p-3.5 text-left text-sm leading-relaxed transition ${
                   active
-                    ? "border-brand-600 bg-brand-50 font-semibold text-ink-900"
-                    : "border-border-passive bg-surface-page text-ink-800 hover:bg-surface-sunken"
+                    ? "border-brand-600 bg-[#FFFFFF] font-semibold text-ink-900"
+                    : "border-[#D2D2D7]/80 bg-surface-page text-ink-800 hover:bg-surface-sunken"
                 } ${revealed && !active ? "opacity-60" : ""}`}
               >
                 {opt.label}
@@ -380,13 +380,13 @@ export function QuickTaskRunner({
 
       {revealed && instantFeedback && (
         <>
-          <Card className="space-y-2.5 border-brand-600 bg-brand-50 p-4">
+          <Card className="space-y-2.5 border-brand-600 bg-[#FFFFFF] p-4">
             <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand-700">
               Góc nhìn người trong nghề
             </p>
             <CardTitle>{instantFeedback.headline}</CardTitle>
             <p className="text-sm leading-relaxed text-ink-800">{instantFeedback.consequence}</p>
-            <p className="rounded border border-brand-600/30 bg-white/80 p-3 text-sm leading-relaxed text-ink-700">
+            <p className="rounded-xl border border-brand-600/30 bg-white/80 p-3 text-sm leading-relaxed text-ink-700">
               <strong className="font-semibold text-ink-900">Cái giá thực tế: </strong>
               {instantFeedback.tradeOff}
             </p>
@@ -405,10 +405,10 @@ export function QuickTaskRunner({
               <button
                 type="button"
                 onClick={() => handleSetPolar("positive")}
-                className={`focus-ring rounded border px-3.5 py-2.5 text-sm font-semibold transition ${
+                className={`focus-ring rounded-xl border px-3.5 py-2.5 text-sm font-semibold transition ${
                   polarChoice === "positive"
                     ? "border-brand-600 bg-brand-600 text-white"
-                    : "border-border-passive bg-surface-page text-ink-800 hover:bg-surface-sunken"
+                    : "border-[#D2D2D7]/80 bg-surface-page text-ink-800 hover:bg-surface-sunken"
                 }`}
               >
                 {task.frictionPolarChoices.positiveLabel}
@@ -416,10 +416,10 @@ export function QuickTaskRunner({
               <button
                 type="button"
                 onClick={() => handleSetPolar("negative")}
-                className={`focus-ring rounded border px-3.5 py-2.5 text-sm font-semibold transition ${
+                className={`focus-ring rounded-xl border px-3.5 py-2.5 text-sm font-semibold transition ${
                   polarChoice === "negative"
                     ? "border-status-warning bg-status-warning-wash text-status-warning"
-                    : "border-border-passive bg-surface-page text-ink-800 hover:bg-surface-sunken"
+                    : "border-[#D2D2D7]/80 bg-surface-page text-ink-800 hover:bg-surface-sunken"
                 }`}
               >
                 {task.frictionPolarChoices.negativeLabel}
@@ -441,10 +441,10 @@ export function QuickTaskRunner({
                   type="button"
                   disabled={isPending}
                   onClick={() => handleNextStepClick(opt.value)}
-                  className={`focus-ring w-full rounded border p-3.5 text-left transition ${
+                  className={`focus-ring w-full rounded-xl border p-3.5 text-left transition ${
                     opt.value === "try_more_harder"
-                      ? "border-brand-600 bg-brand-50 hover:bg-brand-100"
-                      : "border-border-passive bg-surface-page hover:bg-surface-sunken"
+                      ? "border-brand-600 bg-[#FFFFFF] hover:bg-brand-100"
+                      : "border-[#D2D2D7]/80 bg-surface-page hover:bg-surface-sunken"
                   }`}
                 >
                   <p className="text-sm font-semibold text-ink-900">{opt.label}</p>
@@ -482,10 +482,10 @@ export function QuickTaskRunner({
                     setSelectedExitReason(opt.value);
                     setErrorMsg(null);
                   }}
-                  className={`focus-ring w-full rounded border p-3 text-left text-sm font-medium ${
+                  className={`focus-ring w-full rounded-xl border p-3 text-left text-sm font-medium ${
                     selectedExitReason === opt.value
-                      ? "border-brand-600 bg-brand-50 text-ink-900"
-                      : "border-border-passive bg-surface-page text-ink-800 hover:bg-surface-sunken"
+                      ? "border-brand-600 bg-[#FFFFFF] text-ink-900"
+                      : "border-[#D2D2D7]/80 bg-surface-page text-ink-800 hover:bg-surface-sunken"
                   }`}
                 >
                   {opt.label}

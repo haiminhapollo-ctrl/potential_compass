@@ -139,7 +139,7 @@ export default async function TeacherStudentDetailPage({
       <div>
         <Link
           href={`/giao-vien/lop-hoc?classId=${classGroup.id}`}
-          className="focus-ring inline-flex items-center gap-1.5 rounded text-sm font-semibold text-brand-600 hover:underline"
+          className="focus-ring inline-flex items-center gap-1.5 rounded-xl text-sm font-semibold text-brand-600 hover:underline"
         >
           <BackChevron className="h-3.5 w-3.5 shrink-0" />
           Lớp {classGroup.name}
@@ -223,7 +223,7 @@ export default async function TeacherStudentDetailPage({
             return (
               <div
                 key={d.code}
-                className="flex items-start justify-between gap-2 rounded border border-border-passive bg-surface-page p-2.5 text-sm"
+                className="flex items-start justify-between gap-2 rounded-xl border border-[#D2D2D7]/80 bg-surface-page p-2.5 text-sm"
               >
                 <div className="min-w-0">
                   <p className="truncate font-semibold text-ink-900">
@@ -236,7 +236,7 @@ export default async function TeacherStudentDetailPage({
                       : ""}
                   </p>
                 </div>
-                <span className="shrink-0 rounded border border-border-passive bg-white px-2 py-0.5 text-xs font-semibold text-ink-700">
+                <span className="shrink-0 rounded-full border border-[#D2D2D7]/80 bg-white px-2 py-0.5 text-xs font-semibold text-ink-700">
                   {ev.label}
                 </span>
               </div>
@@ -377,7 +377,7 @@ export default async function TeacherStudentDetailPage({
             const domain = getDomain(row.domainCode);
             if (!domain) return null;
             return (
-              <div key={row.domainCode} className="rounded border border-border-passive bg-surface-page p-3 text-sm">
+              <div key={row.domainCode} className="rounded-xl border border-[#D2D2D7]/80 bg-surface-page p-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Badge colorHex={domain.colorHex}>{domain.name}</Badge>
                   <span className="text-xs font-semibold text-ink-600">
@@ -392,7 +392,7 @@ export default async function TeacherStudentDetailPage({
                   Ma trận 2×2: {row.quadrantLabel}
                 </p>
                 {row.teacherAlert && (
-                  <p className="mt-2 rounded border border-status-warning bg-status-warning-wash px-2.5 py-1.5 text-xs font-semibold text-status-warning">
+                  <p className="mt-2 rounded-full border border-status-warning bg-status-warning-wash px-2.5 py-1.5 text-xs font-semibold text-status-warning">
                     💡 {row.teacherAlert}
                   </p>
                 )}
@@ -416,7 +416,7 @@ export default async function TeacherStudentDetailPage({
                     <span className="text-sm font-semibold text-ink-800">
                       {taskMeta?.title ?? ta.taskId} <span className="nums text-xs font-medium text-ink-500">(v{ta.taskVersion})</span>
                     </span>
-                    <span className="rounded border border-border-passive bg-surface-card px-2 py-0.5 font-semibold text-ink-700">
+                    <span className="rounded-full border border-[#D2D2D7]/80 bg-surface-card px-2 py-0.5 font-semibold text-ink-700">
                       {ta.status === "completed" ? "Hoàn thành" : ta.status === "abandoned" ? `Dừng ở bước ${ta.dropoffStep ?? "?"}` : "Đang làm"}
                     </span>
                   </div>
@@ -502,7 +502,7 @@ export default async function TeacherStudentDetailPage({
                     </div>
 
                     {isMixedSignal(log) && (
-                      <p className="mt-3 rounded bg-status-warning-wash px-3 py-2 text-xs font-semibold text-status-warning">
+                      <p className="mt-3 rounded-xl bg-status-warning-wash px-3 py-2 text-xs font-semibold text-status-warning">
                         ⚠ Số sao và phần trả lời không khớp nhau, nên hỏi thêm em.
                       </p>
                     )}

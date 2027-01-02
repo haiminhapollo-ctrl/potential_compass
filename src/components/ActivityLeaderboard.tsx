@@ -166,7 +166,7 @@ function LeaderboardTableRow({
             {row.href ? (
               <Link
                 href={row.href}
-                className="focus-ring rounded font-medium text-[#1D1D1F] transition-colors duration-200 hover:text-[#0066CC] hover:underline"
+                className="focus-ring rounded-full font-medium text-[#1D1D1F] transition-colors duration-200 hover:text-[#0066CC] hover:underline"
               >
                 {row.displayName}
               </Link>

@@ -170,7 +170,7 @@ export function WorkSampleDebriefView({
         {checkFeedback && (
           <p
             role="status"
-            className="rounded border border-status-warning bg-status-warning-wash px-3 py-2 text-xs font-semibold text-status-warning"
+            className="rounded-xl border border-status-warning bg-status-warning-wash px-3 py-2 text-xs font-semibold text-status-warning"
           >
             {checkFeedback}
           </p>
@@ -201,7 +201,7 @@ export function WorkSampleDebriefView({
           <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand-700">
             Đối chiếu đã mở cho lớp
           </p>
-          <span className="rounded border border-status-success bg-status-success-wash px-2 py-0.5 text-xs font-semibold text-status-success-deep">
+          <span className="rounded-full border border-status-success bg-status-success-wash px-2 py-0.5 text-xs font-semibold text-status-success-deep">
             {usedOfflineCache ? "Đọc từ bản lưu trên máy" : "Đã lưu đọc offline"}
           </span>
         </div>
@@ -221,7 +221,7 @@ export function WorkSampleDebriefView({
       </div>
 
       {debrief.hintSignalLabel && (
-        <div className="rounded border border-brand-600 bg-brand-50 px-3 py-2.5">
+        <div className="rounded-xl border border-brand-600 bg-[#FFFFFF] px-3 py-2.5">
           <p className="text-xs font-semibold uppercase tracking-[0.06em] text-brand-800">
             Tín hiệu đáng chú ý
           </p>
@@ -236,10 +236,10 @@ export function WorkSampleDebriefView({
           role="tab"
           aria-selected={activeTab === "all"}
           onClick={() => setActiveTab("all")}
-          className={`focus-ring flex-1 rounded border px-3 py-2 text-xs font-semibold ${
+          className={`focus-ring flex-1 rounded-xl border px-3 py-2 text-xs font-semibold ${
             activeTab === "all"
-              ? "border-brand-700 bg-brand-600 text-white"
-              : "border-border-interactive bg-surface-card text-ink-800"
+              ? "border-[#0071E3] bg-[#0071E3] text-white hover:bg-[#0077ED]"
+              : "border-[#D2D2D7] bg-surface-card text-ink-800"
           }`}
         >
           Tất cả ({debrief.steps.length})
@@ -249,10 +249,10 @@ export function WorkSampleDebriefView({
           role="tab"
           aria-selected={activeTab === "compare"}
           onClick={() => setActiveTab("compare")}
-          className={`focus-ring flex-1 rounded border px-3 py-2 text-xs font-semibold ${
+          className={`focus-ring flex-1 rounded-xl border px-3 py-2 text-xs font-semibold ${
             activeTab === "compare"
-              ? "border-brand-700 bg-brand-600 text-white"
-              : "border-border-interactive bg-surface-card text-ink-800"
+              ? "border-[#0071E3] bg-[#0071E3] text-white hover:bg-[#0077ED]"
+              : "border-[#D2D2D7] bg-surface-card text-ink-800"
           }`}
         >
           Cần xem kỹ (
@@ -267,7 +267,7 @@ export function WorkSampleDebriefView({
 
       <div className="space-y-4">
         {visibleSteps.length === 0 ? (
-          <p className="rounded border border-status-success bg-status-success-wash p-3 text-sm font-semibold text-status-success-deep">
+          <p className="rounded-xl border border-status-success bg-status-success-wash p-3 text-sm font-semibold text-status-success-deep">
             Em đã xử lý khớp hoàn toàn tất cả các bước cấu trúc.
           </p>
         ) : (
@@ -284,7 +284,7 @@ export function WorkSampleDebriefView({
             return (
               <div
                 key={step.stepId}
-                className="space-y-3 rounded border border-border-passive bg-surface-page p-3.5"
+                className="space-y-3 rounded-xl border border-[#D2D2D7]/80 bg-surface-page p-3.5"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
@@ -292,12 +292,12 @@ export function WorkSampleDebriefView({
                     <h3 className="text-sm font-semibold text-ink-900">{step.title}</h3>
                   </div>
                   {isTradeoff ? (
-                    <span className="rounded border border-brand-600 bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-800">
+                    <span className="rounded-full border border-brand-600 bg-[#FFFFFF] px-2 py-0.5 text-xs font-semibold text-brand-800">
                       Đánh đổi giá trị (không đúng/sai)
                     </span>
                   ) : (
                     meta && (
-                      <span className={`rounded border px-2 py-0.5 text-xs font-semibold ${meta.className}`}>
+                      <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${meta.className}`}>
                         {meta.label}
                       </span>
                     )
@@ -306,7 +306,7 @@ export function WorkSampleDebriefView({
 
                 {/* Xep doc ro rang tren man 360px: Bai cua em -> Cach nguoi lam nghe / Ban do gia tri */}
                 <div className="space-y-2">
-                  <div className="rounded border border-border-passive bg-surface-card p-3">
+                  <div className="rounded-xl border border-[#D2D2D7]/80 bg-surface-card p-3">
                     <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-500">
                       Bài em đã chốt {step.usedHint ? "(có mở gợi ý)" : ""}
                     </p>
@@ -316,7 +316,7 @@ export function WorkSampleDebriefView({
                   </div>
 
                   {isTradeoff && step.modelAnswer.valuePaths && step.modelAnswer.valuePaths.length > 0 ? (
-                    <div className="space-y-2.5 rounded border border-brand-600 bg-surface-card p-3">
+                    <div className="space-y-2.5 rounded-xl border border-brand-600 bg-surface-card p-3">
                       <p className="text-xs font-semibold uppercase tracking-[0.06em] text-brand-700">
                         Bản đồ 2 hệ giá trị
                       </p>
@@ -329,10 +329,10 @@ export function WorkSampleDebriefView({
                           return (
                             <div
                               key={vp.optionId}
-                              className={`rounded border p-2.5 text-xs ${
+                              className={`rounded-xl border p-2.5 text-xs ${
                                 picked
-                                  ? "border-brand-700 bg-brand-50"
-                                  : "border-border-passive bg-surface-page"
+                                  ? "border-brand-700 bg-[#FFFFFF]"
+                                  : "border-[#D2D2D7]/80 bg-surface-page"
                               }`}
                             >
                               <p className="font-semibold text-ink-900">
@@ -353,14 +353,14 @@ export function WorkSampleDebriefView({
                         })}
                       </div>
                       {step.modelAnswer.teacherDiscussionPrompt && (
-                        <div className="rounded border border-status-warning bg-status-warning-surface p-2.5 text-xs text-status-warning">
+                        <div className="rounded-xl border border-status-warning bg-status-warning-surface p-2.5 text-xs text-status-warning">
                           <span className="font-semibold">Câu hỏi thảo luận lớp: </span>
                           {step.modelAnswer.teacherDiscussionPrompt}
                         </div>
                       )}
                     </div>
                   ) : (
-                    <div className="rounded border border-brand-600 bg-surface-card p-3">
+                    <div className="rounded-xl border border-brand-600 bg-surface-card p-3">
                       <p className="text-xs font-semibold uppercase tracking-[0.06em] text-brand-700">
                         Cách người làm nghề xử lý
                       </p>
@@ -375,7 +375,7 @@ export function WorkSampleDebriefView({
                       <p className="mt-2 text-sm leading-relaxed text-ink-700">
                         {step.modelAnswer.expertReasoning}
                       </p>
-                      <div className="mt-2 rounded border border-border-passive bg-surface-sunken p-2.5">
+                      <div className="mt-2 rounded-xl border border-[#D2D2D7]/80 bg-surface-sunken p-2.5">
                         <p className="text-xs font-semibold text-status-error-deep">
                           Bẫy nhầm lẫn thường gặp
                         </p>
@@ -389,7 +389,7 @@ export function WorkSampleDebriefView({
 
                 {/* Rubric self-check CHI xuat hien SAU KHI giao vien mo cong */}
                 {rubricChecks.length > 0 && (
-                  <div className="space-y-2 rounded border border-brand-600 bg-brand-50 p-3">
+                  <div className="space-y-2 rounded-xl border border-brand-600 bg-[#FFFFFF] p-3">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-xs font-semibold uppercase tracking-[0.06em] text-brand-800">
                         Tự kiểm theo {rubricChecks.length} tiêu chí nghề
@@ -403,7 +403,7 @@ export function WorkSampleDebriefView({
                       return (
                         <div
                           key={rc.id}
-                          className="rounded border border-border-passive bg-surface-card p-2.5"
+                          className="rounded-xl border border-[#D2D2D7]/80 bg-surface-card p-2.5"
                         >
                           <p className="text-xs font-semibold leading-relaxed text-ink-900">
                             {rc.label}
@@ -412,10 +412,10 @@ export function WorkSampleDebriefView({
                             <button
                               type="button"
                               onClick={() => handleToggleRubric(step.stepId, rc.id, true)}
-                              className={`focus-ring flex-1 rounded border px-2.5 py-2 text-xs font-semibold ${
+                              className={`focus-ring flex-1 rounded-xl border px-2.5 py-2 text-xs font-semibold ${
                                 val === true
-                                  ? "border-brand-700 bg-brand-600 text-white"
-                                  : "border-border-interactive bg-surface-page text-ink-800"
+                                  ? "border-[#0071E3] bg-[#0071E3] text-white hover:bg-[#0077ED]"
+                                  : "border-[#D2D2D7] bg-surface-page text-ink-800"
                               }`}
                             >
                               ✓ Có
@@ -423,10 +423,10 @@ export function WorkSampleDebriefView({
                             <button
                               type="button"
                               onClick={() => handleToggleRubric(step.stepId, rc.id, false)}
-                              className={`focus-ring flex-1 rounded border px-2.5 py-2 text-xs font-semibold ${
+                              className={`focus-ring flex-1 rounded-xl border px-2.5 py-2 text-xs font-semibold ${
                                 val === false
                                   ? "border-status-error-deep bg-status-error text-white"
-                                  : "border-border-interactive bg-surface-page text-ink-800"
+                                  : "border-[#D2D2D7] bg-surface-page text-ink-800"
                               }`}
                             >
                               ✕ Chưa có

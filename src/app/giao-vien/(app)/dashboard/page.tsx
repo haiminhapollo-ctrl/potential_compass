@@ -147,7 +147,7 @@ export default async function TeacherDashboardPage({
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-sm">
               <thead>
-                <tr className="border-b border-border-passive text-xs font-semibold uppercase tracking-[0.06em] text-ink-400">
+                <tr className="border-b border-[#D2D2D7]/80 text-xs font-semibold uppercase tracking-[0.06em] text-ink-400">
                   <th className="py-2 pr-3">Nhóm</th>
                   {weekly.map((w) => (
                     <th key={w.weekStartDate} className="nums px-2 py-2 text-right">
@@ -158,7 +158,7 @@ export default async function TeacherDashboardPage({
               </thead>
               <tbody>
                 {DOMAINS.map((d) => (
-                  <tr key={d.code} className="border-b border-border-passive">
+                  <tr key={d.code} className="border-b border-[#D2D2D7]/80">
                     <td className="py-2 pr-3 font-semibold text-ink-700">
                       {d.icon} {d.name}
                     </td>
@@ -246,7 +246,7 @@ export default async function TeacherDashboardPage({
             {qualityAlerts.map((a) => (
               <li
                 key={a.taskId}
-                className="flex flex-wrap items-center justify-between gap-2 rounded border border-border-passive bg-white px-3.5 py-2.5 text-sm"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D2D2D7]/80 bg-white px-3.5 py-2.5 text-sm"
               >
                 <span className="font-semibold text-ink-900">
                   {a.taskTitle}{" "}

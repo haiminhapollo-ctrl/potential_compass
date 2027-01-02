@@ -24,26 +24,26 @@ export default async function ChangePasswordPage({
   const message = error ? ERRORS[error] : null;
 
   return (
-    <main id="noi-dung" className=" mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-5 py-12">
-      <header className="text-center">
-        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-ink-900">
+    <main id="noi-dung" className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-8 px-5 py-16 md:py-24">
+      <header className="space-y-2 text-center">
+        <h1 className="text-3xl font-semibold tracking-tight text-[#1D1D1F]">
           {forced ? "Đặt mật khẩu của thầy cô" : "Đổi mật khẩu"}
         </h1>
         {forced && (
-          <p className="mt-2 text-sm font-medium text-ink-500">
+          <p className="text-sm leading-relaxed text-[#6E6E73]">
             Thầy cô đang dùng mật khẩu tạm. Thầy cô đặt mật khẩu riêng để tiếp tục, mật khẩu này chỉ thầy cô biết.
           </p>
         )}
       </header>
-      <Card className="p-6">
-        <form action={changePasswordAction} className="space-y-4">
+      <Card className="rounded-3xl">
+        <form action={changePasswordAction} className="space-y-5">
           {[
             { id: "current", label: forced ? "Mật khẩu tạm" : "Mật khẩu hiện tại", auto: "current-password" },
             { id: "next", label: `Mật khẩu mới (ít nhất ${MIN_PASSWORD_LENGTH} ký tự)`, auto: "new-password" },
             { id: "confirm", label: "Nhập lại mật khẩu mới", auto: "new-password" },
           ].map((f) => (
             <div key={f.id}>
-              <label htmlFor={f.id} className="mb-2 block text-sm font-semibold text-ink-700">
+              <label htmlFor={f.id} className="mb-2 block text-sm font-medium text-[#1D1D1F]">
                 {f.label}
               </label>
               <input
@@ -53,23 +53,23 @@ export default async function ChangePasswordPage({
                 required
                 minLength={f.id === "current" ? 1 : MIN_PASSWORD_LENGTH}
                 autoComplete={f.auto}
-                className="field-input text-base"
+                className="field-input"
               />
             </div>
           ))}
           {message && (
-            <p role="alert" className="text-sm font-semibold text-status-error">
+            <p role="alert" className="notice-error">
               {message}
             </p>
           )}
-          <Button type="submit" className="w-full">
+          <Button type="submit" variant="primary" className="w-full">
             Lưu mật khẩu
           </Button>
         </form>
       </Card>
       {!forced && (
-        <p className="text-center text-sm font-medium">
-          <Link href="/giao-vien/dashboard" className="focus-ring inline-flex items-center gap-1.5 rounded font-semibold text-brand-600 hover:underline">
+        <p className="text-center text-sm">
+          <Link href="/giao-vien/dashboard" className="focus-ring apple-link inline-flex items-center gap-1.5 font-medium">
             <BackChevron className="h-3.5 w-3.5 shrink-0" />
             Quay lại
           </Link>

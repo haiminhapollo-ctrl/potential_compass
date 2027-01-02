@@ -5,16 +5,16 @@ export default function OfflinePage() {
   return (
     <main
       id="noi-dung"
-      className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center px-4 py-10"
+      className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center px-5 py-16"
     >
-      <div className="notice-warning w-full space-y-3 p-6">
-        <div className="flex items-center gap-2 font-semibold text-status-warning">
+      <div className="notice-warning w-full space-y-4 rounded-3xl p-6 md:p-8">
+        <div className="flex items-center gap-2.5 font-semibold text-status-warning">
           <AlertIcon className="h-5 w-5 shrink-0" />
-          <h1 className="font-serif text-xl font-semibold leading-[1.3] text-status-warning">
+          <h1 className="text-xl font-semibold tracking-tight text-status-warning">
             Đang mất kết nối mạng
           </h1>
         </div>
-        <p className="text-sm leading-[1.6] text-status-warning">
+        <p className="text-sm leading-relaxed text-status-warning">
           Trang này chưa được lưu sẵn trên máy nên chưa mở được khi mất mạng. Các bài em đã làm vẫn
           được lưu tạm trên máy và sẽ gửi đi khi có mạng lại.
         </p>

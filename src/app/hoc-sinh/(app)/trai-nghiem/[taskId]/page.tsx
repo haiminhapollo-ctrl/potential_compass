@@ -66,7 +66,7 @@ export default async function WorkSampleTaskPage({
         task={task}
         domainName={domain?.name ?? task.domainCode}
         domainIcon={domain?.icon ?? "🧭"}
-        domainColorHex={domain?.colorHex ?? "#1E3A5F"}
+        domainColorHex={domain?.colorHex ?? "#0071E3"}
         allTasks={allPublicTasks}
         completedTaskIds={completedTaskIds}
         recPolicy={recPolicy}
@@ -97,7 +97,7 @@ export default async function WorkSampleTaskPage({
       task={task}
       domainName={domain?.name ?? task.domainCode}
       domainIcon={domain?.icon ?? "🧭"}
-      domainColorHex={domain?.colorHex ?? "#1E3A5F"}
+      domainColorHex={domain?.colorHex ?? "#0071E3"}
       allTasks={allPublicTasks}
       latestServerCompleted={safeCompleted}
       initialDebriefStatus={initialDebriefStatus}

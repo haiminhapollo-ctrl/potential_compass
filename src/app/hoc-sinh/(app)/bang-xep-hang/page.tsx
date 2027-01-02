@@ -41,12 +41,12 @@ export default async function StudentLeaderboardPage() {
   const classLabel = classGroup ? `Lớp ${classGroup.name}` : "Lớp của em";
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="font-serif text-2xl font-semibold leading-[1.3] text-ink-900">
+    <div className="space-y-8">
+      <div className="space-y-1.5">
+        <h1 className="text-3xl font-bold tracking-tight text-[#1D1D1F] md:text-4xl">
           Bảng xếp hạng lớp mình
         </h1>
-        <p className="mt-1 text-sm text-ink-500">
+        <p className="text-sm text-[#6E6E73]">
           {classLabel} · Ghi nhận sự kiên trì khám phá của các bạn trong lớp.
         </p>
       </div>
@@ -59,11 +59,11 @@ export default async function StudentLeaderboardPage() {
         emptyWeekText="Tuần này chưa có bạn nào hoàn thành hoạt động. Em thử làm một hoạt động ngắn nhé."
       />
 
-      <p className="panel-sunken px-4 py-3 text-sm leading-[1.6] text-ink-600">
+      <p className="panel-sunken px-5 py-4 text-sm leading-relaxed text-[#6E6E73]">
         Bảng xếp hạng chỉ ghi nhận số hoạt động đã thử để động viên nhau duy trì đều đặn, không đánh giá điểm số hay năng lực.
       </p>
 
-      <LinkButton href="/hoc-sinh/trai-nghiem" className="w-full">
+      <LinkButton href="/hoc-sinh/trai-nghiem" variant="primary" className="w-full">
         Khám phá trải nghiệm nghề
       </LinkButton>
     </div>

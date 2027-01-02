@@ -47,7 +47,7 @@ export function ZaloBanner() {
         <button
           type="button"
           onClick={dismiss}
-          className="focus-ring min-h-[36px] shrink-0 rounded border border-status-warning px-2.5 py-1 text-xs font-semibold text-status-warning hover:bg-status-warning-wash"
+          className="focus-ring min-h-[36px] shrink-0 rounded-full border border-status-warning px-4 py-1 text-xs font-medium text-status-warning transition-all duration-200 hover:bg-status-warning-wash"
         >
           Đóng
         </button>

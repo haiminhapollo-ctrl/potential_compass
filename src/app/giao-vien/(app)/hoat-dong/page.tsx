@@ -88,7 +88,7 @@ export default async function ActivityManagementPage() {
                     </form>
                     </div>
                     <details className="mt-2">
-                      <summary className="focus-ring cursor-pointer rounded text-xs font-semibold text-brand-600">
+                      <summary className="focus-ring cursor-pointer rounded-xl text-xs font-semibold text-brand-600">
                         Sửa nội dung, ảnh/video, ví dụ
                       </summary>
                       <form action={updateActivityContentAction} className="mt-3 space-y-2.5">
@@ -112,7 +112,7 @@ export default async function ActivityManagementPage() {
                       </form>
                     </details>
                     <details className="mt-2">
-                      <summary className="focus-ring cursor-pointer rounded text-xs font-semibold text-brand-600">
+                      <summary className="focus-ring cursor-pointer rounded-xl text-xs font-semibold text-brand-600">
                         Câu hỏi ôn nhanh sau hoạt động ({a.quiz.length ? `${a.quiz.length} câu` : "chưa có"})
                       </summary>
                       <QuizEditor activityId={a.id} title={a.title} initialText={quizToText(a.quiz)} />

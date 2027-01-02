@@ -23,30 +23,30 @@ export default async function WeeklyReviewPage() {
   const pastReviews = reviews.filter((r) => r.weekStartDate !== weekStartDate);
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="font-serif text-2xl font-semibold leading-[1.3] text-ink-900">
+    <div className="space-y-8">
+      <div className="space-y-1.5">
+        <h1 className="text-3xl font-bold tracking-tight text-[#1D1D1F] md:text-4xl">
           Tổng kết tuần này
         </h1>
-        <p className="mt-1 text-sm text-ink-500">
+        <p className="text-sm text-[#6E6E73]">
           Tuần bắt đầu {new Date(weekStartDate).toLocaleDateString("vi-VN")}
         </p>
       </div>
 
-      <Card className="border-brand-600 bg-brand-50 p-5">
-        <p className="nums font-serif text-4xl font-semibold leading-[1.2] text-brand-700">
+      <Card className="rounded-3xl">
+        <p className="nums text-5xl font-bold tracking-tight text-[#0071E3]">
           {currentReview.activitiesCompleted}
         </p>
-        <p className="mt-1 text-sm font-semibold text-ink-900">
+        <p className="mt-2 text-base font-medium text-[#1D1D1F]">
           hoạt động đã hoàn thành tuần này
         </p>
       </Card>
 
-      <Card>
+      <Card className="rounded-3xl">
         <CardTitle>Nhận xét của tuần</CardTitle>
-        <p className="mt-2 text-sm leading-[1.65] text-ink-800">{currentReview.summaryText}</p>
+        <p className="mt-2.5 text-base leading-relaxed text-[#1D1D1F]">{currentReview.summaryText}</p>
         {currentReview.topDomains.length > 0 && (
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap gap-2">
             {currentReview.topDomains.map((code) => {
               const d = getDomain(code);
               if (!d) return null;
@@ -58,17 +58,17 @@ export default async function WeeklyReviewPage() {
 
       {pastReviews.length > 0 && (
         <section>
-          <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.06em] text-ink-500">
+          <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.1em] text-[#6E6E73]">
             Các tuần trước
           </h2>
-          <ul className="divide-y divide-border-passive rounded border border-border-passive bg-surface-card">
+          <ul className="divide-y divide-[#D2D2D7]/60 rounded-3xl border border-[#D2D2D7]/60 bg-[#FFFFFF]">
             {pastReviews.map((r) => (
-              <li key={r.id} className="px-4 py-3.5">
-                <p className="nums text-xs font-semibold text-ink-500">
+              <li key={r.id} className="px-6 py-4">
+                <p className="nums text-xs font-medium text-[#6E6E73]">
                   Tuần {new Date(r.weekStartDate).toLocaleDateString("vi-VN")} ·{" "}
                   {r.activitiesCompleted} hoạt động
                 </p>
-                <p className="mt-1 text-sm leading-[1.6] text-ink-800">{r.summaryText}</p>
+                <p className="mt-1.5 text-sm leading-relaxed text-[#1D1D1F]">{r.summaryText}</p>
               </li>
             ))}
           </ul>

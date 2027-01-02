@@ -243,31 +243,31 @@ export default async function ProfilePage({
         Khám phá trải nghiệm nghề
       </LinkButton>
 
-      <div className="space-y-2">
+      <div className="space-y-3">
         <Link
           href="/hoc-sinh/khao-sat/xem-lai"
-          className="focus-ring flex min-h-[48px] items-center justify-between gap-3 rounded border border-border-interactive bg-surface-card px-4 py-3 hover:bg-surface-sunken"
+          className="focus-ring flex min-h-[52px] items-center justify-between gap-3 rounded-2xl border border-[#D2D2D7]/60 bg-[#FFFFFF] px-5 py-3.5 transition-all duration-200 hover:border-[#0071E3]"
         >
           <span>
-            <span className="block text-sm font-semibold text-ink-900">Xem lại bài khảo sát</span>
-            <span className="block text-xs text-ink-500">Đọc lại các câu và đáp án em đã chọn</span>
+            <span className="block text-sm font-medium text-[#1D1D1F]">Xem lại bài khảo sát</span>
+            <span className="block text-xs text-[#6E6E73]">Đọc lại các câu và đáp án em đã chọn</span>
           </span>
-          <span className="shrink-0 text-sm font-semibold text-brand-600" aria-hidden="true">
+          <span className="shrink-0 text-sm font-medium text-[#0071E3]" aria-hidden="true">
             →
           </span>
         </Link>
 
         <Link
           href="/hoc-sinh/khao-sat?lam-lai=1"
-          className="focus-ring flex min-h-[48px] items-center justify-between gap-3 rounded border border-border-interactive bg-surface-card px-4 py-3 hover:bg-surface-sunken"
+          className="focus-ring flex min-h-[52px] items-center justify-between gap-3 rounded-2xl border border-[#D2D2D7]/60 bg-[#FFFFFF] px-5 py-3.5 transition-all duration-200 hover:border-[#0071E3]"
         >
           <span>
-            <span className="block text-sm font-semibold text-ink-900">Làm lại bài khảo sát</span>
-            <span className="block text-xs text-ink-500">
+            <span className="block text-sm font-medium text-[#1D1D1F]">Làm lại bài khảo sát</span>
+            <span className="block text-xs text-[#6E6E73]">
               Đổi những câu chưa đúng với em, hồ sơ sẽ được tính lại
             </span>
           </span>
-          <span className="shrink-0 text-sm font-semibold text-brand-600" aria-hidden="true">
+          <span className="shrink-0 text-sm font-medium text-[#0071E3]" aria-hidden="true">
             →
           </span>
         </Link>

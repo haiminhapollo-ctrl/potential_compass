@@ -132,7 +132,7 @@ export function SvgGridToggle({
   }
 
   return (
-    <div className="space-y-2.5 rounded border border-border-passive bg-surface-page p-3">
+    <div className="space-y-2.5 rounded-xl border border-[#D2D2D7]/80 bg-surface-page p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-1">
         <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-700">
           {config.title}
@@ -150,7 +150,7 @@ export function SvgGridToggle({
         viewBox={`0 0 ${viewW} ${viewH}`}
         role="img"
         aria-label={config.title}
-        className="block h-auto w-full rounded border border-border-passive bg-surface-card"
+        className="block h-auto w-full rounded-xl border border-[#D2D2D7]/80 bg-surface-card"
       >
         {/* Grid cells */}
         {Array.from({ length: rows }).map((_, y) =>
@@ -172,14 +172,14 @@ export function SvgGridToggle({
               ? "#0071E3"
               : staticFeat
                 ? staticFeat.blocked
-                  ? "#CBD5E1"
+                  ? "#D2D2D7"
                   : "#FEF3C7"
-                : legend?.fill ?? "#F8F8F6";
+                : legend?.fill ?? "#F5F5F7";
             const stroke = isSelected
-              ? "#0F2036"
+              ? "#0055B3"
               : defined?.id && !defined.locked
                 ? "#0071E3"
-                : "#CBD5E1";
+                : "#D2D2D7";
             const textColor = isSelected ? "#FFFFFF" : "#18181B";
             const symbol = isSelected
               ? config.interactionMode === "ordered_path"
@@ -266,7 +266,7 @@ export function SvgGridToggle({
                   height={ph - 2}
                   rx={3}
                   fill="#0071E3"
-                  stroke="#0F2036"
+                  stroke="#0055B3"
                   strokeWidth={1.5}
                 />
                 <text
@@ -295,10 +295,10 @@ export function SvgGridToggle({
                 type="button"
                 disabled={disabled}
                 onClick={() => setActivePlaceItemId(item.itemId)}
-                className={`focus-ring rounded border px-2.5 py-2 text-xs font-semibold ${
+                className={`focus-ring rounded-xl border px-2.5 py-2 text-xs font-semibold ${
                   active
-                    ? "border-brand-700 bg-brand-600 text-white"
-                    : "border-border-interactive bg-surface-card text-ink-800"
+                    ? "border-[#0071E3] bg-[#0071E3] text-white hover:bg-[#0077ED]"
+                    : "border-[#D2D2D7] bg-surface-card text-ink-800"
                 }`}
               >
                 {item.label}
@@ -314,7 +314,7 @@ export function SvgGridToggle({
           {config.legend.map((l) => (
             <span key={l.type} className="inline-flex items-center gap-1">
               <span
-                className="inline-grid h-4 w-4 place-items-center rounded-sm border border-border-interactive text-[10px] font-semibold text-ink-900"
+                className="inline-grid h-4 w-4 place-items-center rounded-xl border border-[#D2D2D7] text-[10px] font-semibold text-ink-900"
                 style={{ backgroundColor: l.fill }}
                 aria-hidden
               >
@@ -327,7 +327,7 @@ export function SvgGridToggle({
       )}
 
       {inspectedMeta && (
-        <p className="rounded border border-border-passive bg-surface-card px-2.5 py-2 text-xs text-ink-800">
+        <p className="rounded-xl border border-[#D2D2D7]/80 bg-surface-card px-2.5 py-2 text-xs text-ink-800">
           {inspectedMeta}
         </p>
       )}

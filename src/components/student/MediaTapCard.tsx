@@ -21,8 +21,8 @@ export function MediaTapCard({ kind, title, embedUrl, imageUrl, externalUrl }: M
 
   if (kind === "video" && embedUrl) {
     return (
-      <div className="space-y-2">
-        <div className="aspect-video w-full overflow-hidden rounded border border-border-passive bg-surface-sunken">
+      <div className="space-y-2.5">
+        <div className="aspect-video w-full overflow-hidden rounded-2xl border border-[#D2D2D7]/80 bg-[#F5F5F7]">
           {loaded ? (
             <iframe
               src={embedUrl}
@@ -32,8 +32,8 @@ export function MediaTapCard({ kind, title, embedUrl, imageUrl, externalUrl }: M
               allowFullScreen
             />
           ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-4 text-center">
-              <p className="text-sm font-semibold text-ink-800">
+            <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-5 text-center">
+              <p className="text-sm font-medium text-[#1D1D1F]">
                 Video minh họa chưa được tải để tiết kiệm dung lượng mạng.
               </p>
               <Button type="button" variant="secondary" onClick={() => setLoaded(true)}>
@@ -46,7 +46,7 @@ export function MediaTapCard({ kind, title, embedUrl, imageUrl, externalUrl }: M
           href={externalUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="focus-ring inline-block text-sm font-semibold text-brand-600 underline hover:text-brand-800"
+          className="focus-ring apple-link inline-block text-sm font-medium"
         >
           Mở video trên YouTube (nhẹ hơn cho máy yếu) ↗
         </a>
@@ -56,8 +56,8 @@ export function MediaTapCard({ kind, title, embedUrl, imageUrl, externalUrl }: M
 
   if (kind === "image" && imageUrl) {
     return (
-      <div className="space-y-2">
-        <div className="aspect-video w-full overflow-hidden rounded border border-border-passive bg-surface-sunken">
+      <div className="space-y-2.5">
+        <div className="aspect-video w-full overflow-hidden rounded-2xl border border-[#D2D2D7]/80 bg-[#F5F5F7]">
           {loaded ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -66,8 +66,8 @@ export function MediaTapCard({ kind, title, embedUrl, imageUrl, externalUrl }: M
               className="h-full w-full object-contain"
             />
           ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-4 text-center">
-              <p className="text-sm font-semibold text-ink-800">
+            <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-5 text-center">
+              <p className="text-sm font-medium text-[#1D1D1F]">
                 Ảnh minh họa chưa được tải để tiết kiệm dung lượng mạng.
               </p>
               <Button type="button" variant="secondary" onClick={() => setLoaded(true)}>
@@ -80,7 +80,7 @@ export function MediaTapCard({ kind, title, embedUrl, imageUrl, externalUrl }: M
           href={externalUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="focus-ring inline-block text-sm font-semibold text-brand-600 underline hover:text-brand-800"
+          className="focus-ring apple-link inline-block text-sm font-medium"
         >
           Mở ảnh trong tab mới ↗
         </a>
@@ -93,7 +93,7 @@ export function MediaTapCard({ kind, title, embedUrl, imageUrl, externalUrl }: M
       href={externalUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="focus-ring flex min-h-[44px] items-center justify-between gap-2 rounded border border-border-interactive bg-surface-card px-4 py-2.5 text-sm font-semibold text-brand-600 hover:bg-surface-sunken"
+      className="focus-ring inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#0071E3] bg-transparent px-6 py-2.5 text-sm font-medium text-[#0071E3] transition-all duration-200 hover:bg-[#0071E3] hover:text-white"
     >
       <span>Mở tài liệu minh họa</span>
       <span aria-hidden="true">↗</span>

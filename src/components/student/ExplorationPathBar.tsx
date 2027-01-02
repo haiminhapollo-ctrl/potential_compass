@@ -51,7 +51,7 @@ export function ExplorationPathBar({ summary }: { summary: ExplorationPathSummar
             aria-expanded={open}
             aria-controls={panelId}
             onClick={() => setOpen((v) => !v)}
-            className="focus-ring inline-flex min-h-[44px] items-center gap-1.5 rounded border border-border-interactive bg-surface-card px-3 py-2 text-xs font-semibold text-ink-800 hover:bg-surface-sunken"
+            className="focus-ring inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#1D1D1F] px-4 py-1.5 text-xs font-medium text-white transition-all duration-200 hover:bg-[#333336]"
           >
             <span>{open ? "Thu gọn" : "Bản đồ 8 nhóm"}</span>
           </button>
@@ -59,7 +59,7 @@ export function ExplorationPathBar({ summary }: { summary: ExplorationPathSummar
           {nextAction && (
             <Link
               href={nextAction.href}
-              className="focus-ring inline-flex min-h-[44px] items-center gap-1.5 rounded border border-brand-800 bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700"
+              className="focus-ring inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#0071E3] px-4 py-1.5 text-xs font-medium text-white transition-all duration-200 hover:bg-[#0077ED]"
             >
               <span>{nextAction.label}</span>
               <span aria-hidden="true">→</span>
@@ -69,7 +69,7 @@ export function ExplorationPathBar({ summary }: { summary: ExplorationPathSummar
       </div>
 
       <div
-        className="mt-3.5 grid grid-cols-8 gap-1"
+        className="mt-4 grid grid-cols-8 gap-1.5"
         role="img"
         aria-label={`Đã thử ${exploredDomainsCount} trên ${totalDomains} nhóm lĩnh vực${
           currentStep ? `, đang ở nhóm ${currentStep.name}` : ""
@@ -78,47 +78,47 @@ export function ExplorationPathBar({ summary }: { summary: ExplorationPathSummar
         {steps.map((step) => {
           const segmentClass =
             step.isCurrent && !step.explored
-              ? "border-brand-600 bg-brand-100"
+              ? "border-[#0071E3] bg-[#0071E3]/20"
               : step.explored
-                ? "border-brand-800 bg-brand-600"
-                : "border-border-passive bg-surface-sunken";
+                ? "border-[#0071E3] bg-[#0071E3]"
+                : "border-transparent bg-[#E8E8ED]";
           return (
             <span
               key={step.code}
-              className={`h-2.5 rounded-sm border ${segmentClass}`}
+              className={`h-2.5 rounded-full border ${segmentClass}`}
               title={`${step.name}: ${step.explored ? `đã thử (${step.completedCount} lượt)` : "chưa thử"}`}
             />
           );
         })}
       </div>
 
-      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-ink-500">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-[#6E6E73]">
         {currentStep ? (
           <span className="truncate">
-            Đang xem: <strong className="font-semibold text-ink-900">{currentStep.name}</strong>
+            Đang xem: <strong className="font-semibold text-[#1D1D1F]">{currentStep.name}</strong>
             {!currentStep.explored && " (chưa thử)"}
           </span>
         ) : (
           <span>Mỗi nhóm có bài ngắn 3–5 phút để em thử dần.</span>
         )}
-        <span className="nums shrink-0 font-semibold text-ink-700">
+        <span className="nums shrink-0 font-medium text-[#1D1D1F]">
           {remaining > 0 ? `Còn ${remaining} nhóm chưa thử` : "Đã khám phá đủ 8 nhóm"}
         </span>
       </div>
 
       {open && (
-        <div id={panelId} className="mt-4 border-t border-border-passive pt-4">
-          <div className="panel-sunken px-3.5 py-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-brand-700">
+        <div id={panelId} className="mt-4 border-t border-[#D2D2D7]/60 pt-4">
+          <div className="panel-sunken px-4 py-3">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#0071E3]">
               <span className="nums">
                 Chặng {termStepIndex}/{totalTerms}
               </span>{" "}
               · {termLabel}
             </p>
-            <p className="mt-1 text-sm leading-[1.6] text-ink-700">Trọng tâm: {termFocus}.</p>
+            <p className="mt-1 text-sm leading-relaxed text-[#1D1D1F]">Trọng tâm: {termFocus}.</p>
           </div>
 
-          <ol className="mt-3 divide-y divide-border-passive rounded border border-border-passive bg-surface-card">
+          <ol className="mt-3 divide-y divide-[#D2D2D7]/60 overflow-hidden rounded-2xl border border-[#D2D2D7]/60 bg-[#FFFFFF]">
             {steps.map((step) => {
               const statusLabel = step.explored
                 ? `Đã thử (${step.completedCount})`
@@ -128,14 +128,14 @@ export function ExplorationPathBar({ summary }: { summary: ExplorationPathSummar
               const statusClass = step.explored
                 ? "text-status-success"
                 : step.isCurrent
-                  ? "text-brand-700"
-                  : "text-ink-500";
+                  ? "text-[#0071E3]"
+                  : "text-[#6E6E73]";
 
               const content = (
                 <>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-ink-900">{step.name}</p>
-                    <p className="mt-0.5 text-xs text-ink-500">
+                    <p className="text-sm font-medium text-[#1D1D1F]">{step.name}</p>
+                    <p className="mt-0.5 text-xs text-[#6E6E73]">
                       {step.suggestedActivityTitle ? (
                         <>Gợi ý: {step.suggestedActivityTitle}</>
                       ) : (
@@ -148,7 +148,7 @@ export function ExplorationPathBar({ summary }: { summary: ExplorationPathSummar
                       )}
                     </p>
                   </div>
-                  <span className={`nums shrink-0 text-xs font-semibold ${statusClass}`}>
+                  <span className={`nums shrink-0 text-xs font-medium ${statusClass}`}>
                     {statusLabel}
                   </span>
                 </>
@@ -160,8 +160,8 @@ export function ExplorationPathBar({ summary }: { summary: ExplorationPathSummar
                     <Link
                       href={`/hoc-sinh/hoat-dong/${step.suggestedActivityId}`}
                       onClick={() => setOpen(false)}
-                      className={`focus-ring flex min-h-[48px] items-center justify-between gap-3 px-3.5 py-3 hover:bg-surface-sunken ${
-                        step.isCurrent ? "bg-brand-50" : ""
+                      className={`focus-ring flex min-h-[48px] items-center justify-between gap-3 px-4 py-3 transition-colors duration-200 hover:bg-[#F5F5F7] ${
+                        step.isCurrent ? "bg-[#0071E3]/[0.05]" : ""
                       }`}
                     >
                       {content}
@@ -173,8 +173,8 @@ export function ExplorationPathBar({ summary }: { summary: ExplorationPathSummar
               return (
                 <li
                   key={step.code}
-                  className={`flex items-center justify-between gap-3 px-3.5 py-3 ${
-                    step.isCurrent ? "bg-brand-50" : ""
+                  className={`flex items-center justify-between gap-3 px-4 py-3 ${
+                    step.isCurrent ? "bg-[#0071E3]/[0.05]" : ""
                   }`}
                 >
                   {content}

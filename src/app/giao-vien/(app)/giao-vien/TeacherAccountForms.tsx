@@ -8,12 +8,12 @@ import { createTeacherAction, resetTeacherPasswordAction, type TempPasswordState
 function TempPasswordNotice({ state }: { state: TempPasswordState | null }) {
   if (!state) return null;
   return (
-    <div role="status" className={`mt-3 rounded px-4 py-3 text-sm ${state.ok ? "bg-status-success-wash text-status-success" : "bg-status-error-wash text-status-error-deep"}`}>
+    <div role="status" className={`mt-3 rounded-xl px-4 py-3 text-sm ${state.ok ? "bg-status-success-wash text-status-success" : "bg-status-error-wash text-status-error-deep"}`}>
       <p className="font-semibold">{state.message}</p>
       {state.tempPassword && (
         <p className="mt-1.5">
           Mật khẩu tạm cho <strong>{state.email}</strong>:{" "}
-          <code className="nums rounded bg-white/70 px-2 py-0.5 text-base font-semibold tracking-wide">{state.tempPassword}</code>
+          <code className="nums rounded-full bg-white/70 px-2 py-0.5 text-base font-semibold tracking-wide">{state.tempPassword}</code>
           <br />
           <span className="text-xs">
             Mật khẩu chỉ hiện một lần, hãy đưa trực tiếp cho thầy cô. Lần đầu đăng nhập, hệ thống sẽ bắt đổi mật khẩu.

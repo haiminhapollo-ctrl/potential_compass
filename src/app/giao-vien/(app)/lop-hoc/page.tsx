@@ -76,10 +76,10 @@ export default async function ClassManagementPage({
                 <li key={c.id}>
                   <a
                     href={`/giao-vien/lop-hoc?classId=${c.id}`}
-                    className={`focus-ring block rounded px-4 py-2.5 text-sm font-semibold
+                    className={`focus-ring block rounded-xl px-4 py-2.5 text-sm font-semibold
                        ${
                         activeClass?.id === c.id
-                          ? "bg-brand-100 text-brand-700 "
+                          ? "bg-[#F5F5F7] text-brand-700 "
                           : "text-ink-600 hover:bg-surface-sunken hover:text-ink-900"
                       }`}
                   >
@@ -243,7 +243,7 @@ export default async function ClassManagementPage({
                   Bấm vào tên học sinh để xem hồ sơ và phần các em tự viết sau mỗi hoạt động.
                 </p>
                 <div className="mt-3 overflow-x-auto">
-                  <table className="w-full text-left text-sm [&_tbody_tr]:border-b [&_tbody_tr]:border-border-passive [&_thead_tr]:border-b [&_thead_tr]:border-border-passive">
+                  <table className="w-full text-left text-sm [&_tbody_tr]:border-b [&_tbody_tr]:border-[#D2D2D7]/80 [&_thead_tr]:border-b [&_thead_tr]:border-[#D2D2D7]/80">
                     <thead>
                       <tr className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-400">
                         <th className="py-2 pr-2">Họ tên</th>
@@ -265,7 +265,7 @@ export default async function ClassManagementPage({
                                   tu viet sau tung hoat dong. */}
                               <Link
                                 href={`/giao-vien/lop-hoc/hoc-sinh/${s.id}`}
-                                className="focus-ring rounded font-semibold text-ink-800 hover:text-brand-700 hover:underline"
+                                className="focus-ring rounded-xl font-semibold text-ink-800 hover:text-brand-700 hover:underline"
                               >
                                 {s.displayName}
                               </Link>
@@ -349,7 +349,7 @@ export default async function ClassManagementPage({
                       return (
                         <div
                           key={`${task.id}_v${task.version}`}
-                          className="space-y-3 rounded border border-border-passive bg-surface-page p-4"
+                          className="space-y-3 rounded-xl border border-[#D2D2D7]/80 bg-surface-page p-4"
                         >
                           <div className="space-y-0.5">
                             <p className="text-sm font-semibold text-ink-900">{task.title}</p>
@@ -372,8 +372,8 @@ export default async function ClassManagementPage({
                           />
 
                           {students.length > 0 && (
-                            <div className="overflow-x-auto border-t border-border-passive pt-2">
-                              <table className="w-full text-left text-xs [&_tbody_tr]:border-b [&_tbody_tr]:border-border-passive [&_thead_tr]:border-b [&_thead_tr]:border-border-passive">
+                            <div className="overflow-x-auto border-t border-[#D2D2D7]/80 pt-2">
+                              <table className="w-full text-left text-xs [&_tbody_tr]:border-b [&_tbody_tr]:border-[#D2D2D7]/80 [&_thead_tr]:border-b [&_thead_tr]:border-[#D2D2D7]/80">
                                 <thead>
                                   <tr className="font-semibold uppercase tracking-[0.04em] text-ink-500">
                                     <th className="py-1.5 pr-2">Học sinh</th>

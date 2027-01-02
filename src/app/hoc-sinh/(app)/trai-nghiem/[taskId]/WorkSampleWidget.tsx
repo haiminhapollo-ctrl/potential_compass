@@ -111,7 +111,7 @@ function DataTableSvgBarWidget({
     config.series.find((s) => s.optionId && s.optionId === selectedOptionId) ?? null;
 
   return (
-    <div className="space-y-2.5 rounded border border-border-passive bg-surface-page p-3">
+    <div className="space-y-2.5 rounded-xl border border-[#D2D2D7]/80 bg-surface-page p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-1">
         <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-700">
           {config.title}
@@ -125,14 +125,14 @@ function DataTableSvgBarWidget({
         viewBox={`0 0 ${chartW} ${chartH}`}
         role="img"
         aria-label={config.title}
-        className="block h-auto w-full rounded border border-border-passive bg-surface-card"
+        className="block h-auto w-full rounded-xl border border-[#D2D2D7]/80 bg-surface-card"
       >
         <line
           x1={8}
           x2={chartW - 8}
           y1={chartH - padB}
           y2={chartH - padB}
-          stroke="#CBD5E1"
+          stroke="#D2D2D7"
           strokeWidth={1}
         />
         {refY !== null && (
@@ -224,7 +224,7 @@ function DataTableSvgBarWidget({
       </svg>
 
       {selectedItem ? (
-        <div className="rounded border border-status-warning bg-status-warning-wash px-3 py-2 text-xs text-status-warning">
+        <div className="rounded-xl border border-status-warning bg-status-warning-wash px-3 py-2 text-xs text-status-warning">
           <span className="font-semibold">
             Đang chọn {selectedItem.label} ({selectedItem.value} {selectedItem.unit ?? config.unit}):
           </span>{" "}
@@ -259,7 +259,7 @@ function DataTableSvgBarWidget({
 
 function DiagnosticChecklistWidget({ config }: { config: DiagnosticChecklistWidgetConfig }) {
   return (
-    <div className="space-y-2.5 rounded border border-border-passive bg-surface-page p-3">
+    <div className="space-y-2.5 rounded-xl border border-[#D2D2D7]/80 bg-surface-page p-3">
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-700">
           {config.title}
@@ -271,10 +271,10 @@ function DiagnosticChecklistWidget({ config }: { config: DiagnosticChecklistWidg
         {config.items.map((item) => (
           <div
             key={item.id}
-            className="space-y-1.5 rounded border border-border-passive bg-surface-card p-3"
+            className="space-y-1.5 rounded-xl border border-[#D2D2D7]/80 bg-surface-card p-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-1.5">
-              <span className="rounded bg-brand-100 px-2 py-0.5 text-xs font-semibold text-brand-800">
+              <span className="rounded-full bg-brand-100 px-2 py-0.5 text-xs font-semibold text-brand-800">
                 {item.badge}
               </span>
               <span className="text-xs font-semibold text-ink-900">{item.title}</span>
@@ -284,7 +284,7 @@ function DiagnosticChecklistWidget({ config }: { config: DiagnosticChecklistWidg
               {item.metrics.map((m) => (
                 <span
                   key={m.label}
-                  className="nums rounded border border-border-passive bg-surface-sunken px-2 py-0.5 text-xs font-semibold text-ink-800"
+                  className="nums rounded-full border border-[#D2D2D7]/80 bg-surface-sunken px-2 py-0.5 text-xs font-semibold text-ink-800"
                 >
                   {m.label}: {m.value}
                 </span>
@@ -323,7 +323,7 @@ function FilterCardsTableWidget({ config }: { config: FilterCardsTableWidgetConf
   );
 
   return (
-    <div className="space-y-2.5 rounded border border-border-passive bg-surface-page p-3">
+    <div className="space-y-2.5 rounded-xl border border-[#D2D2D7]/80 bg-surface-page p-3">
       <div className="flex items-baseline justify-between gap-2">
         <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-700">
           {config.title}
@@ -339,10 +339,10 @@ function FilterCardsTableWidget({ config }: { config: FilterCardsTableWidgetConf
           <button
             type="button"
             onClick={() => setActiveFilters((prev) => ({ ...prev, [group.colIdx]: "" }))}
-            className={`focus-ring rounded border px-2 py-1 text-xs font-semibold ${
+            className={`focus-ring rounded-full border px-2 py-1 text-xs font-semibold ${
               !activeFilters[group.colIdx]
-                ? "border-brand-700 bg-brand-600 text-white"
-                : "border-border-interactive bg-surface-card text-ink-700"
+                ? "border-[#0071E3] bg-[#0071E3] text-white hover:bg-[#0077ED]"
+                : "border-[#D2D2D7] bg-surface-card text-ink-700"
             }`}
           >
             Tất cả
@@ -359,10 +359,10 @@ function FilterCardsTableWidget({ config }: { config: FilterCardsTableWidgetConf
                     [group.colIdx]: active ? "" : val,
                   }))
                 }
-                className={`focus-ring rounded border px-2 py-1 text-xs font-semibold ${
+                className={`focus-ring rounded-full border px-2 py-1 text-xs font-semibold ${
                   active
-                    ? "border-brand-700 bg-brand-600 text-white"
-                    : "border-border-interactive bg-surface-card text-ink-700"
+                    ? "border-[#0071E3] bg-[#0071E3] text-white hover:bg-[#0077ED]"
+                    : "border-[#D2D2D7] bg-surface-card text-ink-700"
                 }`}
               >
                 {val}
@@ -372,10 +372,10 @@ function FilterCardsTableWidget({ config }: { config: FilterCardsTableWidgetConf
         </div>
       ))}
 
-      <div className="overflow-x-auto rounded border border-border-passive bg-surface-card">
+      <div className="overflow-x-auto rounded-xl border border-[#D2D2D7]/80 bg-surface-card">
         <table className="w-full min-w-[420px] border-collapse text-left text-xs">
           <thead>
-            <tr className="border-b border-border-passive bg-surface-sunken">
+            <tr className="border-b border-[#D2D2D7]/80 bg-surface-sunken">
               {config.headers.map((h) => (
                 <th key={h} className="px-2.5 py-2 font-semibold text-ink-700">
                   {h}
@@ -385,7 +385,7 @@ function FilterCardsTableWidget({ config }: { config: FilterCardsTableWidgetConf
           </thead>
           <tbody>
             {visibleRows.map((row, idx) => (
-              <tr key={idx} className="border-b border-border-passive last:border-b-0">
+              <tr key={idx} className="border-b border-[#D2D2D7]/80 last:border-b-0">
                 {row.map((cell, cIdx) => (
                   <td key={cIdx} className="px-2.5 py-2 text-ink-800">
                     {cell}
@@ -435,7 +435,7 @@ function BudgetAllocatorWidget({
   };
 
   return (
-    <div className="space-y-3 rounded border border-border-passive bg-surface-page p-3">
+    <div className="space-y-3 rounded-xl border border-[#D2D2D7]/80 bg-surface-page p-3">
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-700">
           {config.title}
@@ -454,7 +454,7 @@ function BudgetAllocatorWidget({
         aria-label={`Đã chọn ${spent}${config.unit} trên tổng quỹ ${config.totalBudget}${config.unit}`}
         className="block h-auto w-full"
       >
-        <rect x={0} y={6} width={barW} height={14} rx={2} fill="#E2E8F0" />
+        <rect x={0} y={6} width={barW} height={14} rx={2} fill="#E8E8ED" />
         <rect x={ceilingX} y={6} width={Math.max(0, barW - ceilingX)} height={14} rx={2} fill="#FEF3C7" />
         <rect
           x={0}
@@ -468,7 +468,7 @@ function BudgetAllocatorWidget({
       </svg>
 
       {overCeiling && (
-        <p className="rounded border border-status-warning bg-status-warning-wash px-2.5 py-1.5 text-xs font-semibold text-status-warning">
+        <p className="rounded-full border border-status-warning bg-status-warning-wash px-2.5 py-1.5 text-xs font-semibold text-status-warning">
           {overTotal
             ? `Đang vượt tổng quỹ ${config.totalBudget}${config.unit} (${spent - config.totalBudget}${config.unit}).`
             : `Đang lấn vào vùng dự phòng bắt buộc (${spent - config.ceilingBudget}${config.unit}).`}
@@ -484,10 +484,10 @@ function BudgetAllocatorWidget({
               type="button"
               disabled={disabled || !item.optionId}
               onClick={() => item.optionId && toggleItem(item.optionId)}
-              className={`focus-ring flex w-full items-center justify-between gap-2 rounded border px-3 py-2 text-left text-xs ${
+              className={`focus-ring flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs ${
                 checked
-                  ? "border-brand-700 bg-brand-100 text-brand-900"
-                  : "border-border-passive bg-surface-card text-ink-800"
+                  ? "border-[#0071E3] bg-[#0071E3]/[0.06] text-[#1D1D1F]"
+                  : "border-[#D2D2D7]/80 bg-surface-card text-ink-800"
               }`}
             >
               <span className="min-w-0">
@@ -514,7 +514,7 @@ function DocRuleCompareWidget({ config }: { config: DocRuleCompareWidgetConfig }
   if (!activeTab) return null;
 
   return (
-    <div className="space-y-2.5 rounded border border-border-passive bg-surface-page p-3">
+    <div className="space-y-2.5 rounded-xl border border-[#D2D2D7]/80 bg-surface-page p-3">
       <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-700">
         {config.title}
       </p>
@@ -529,10 +529,10 @@ function DocRuleCompareWidget({ config }: { config: DocRuleCompareWidgetConfig }
               role="tab"
               aria-selected={isActive}
               onClick={() => setActiveTabId(tab.id)}
-              className={`focus-ring flex-1 rounded border px-2.5 py-2 text-xs font-semibold ${
+              className={`focus-ring flex-1 rounded-xl border px-2.5 py-2 text-xs font-semibold ${
                 isActive
-                  ? "border-brand-700 bg-brand-600 text-white"
-                  : "border-border-interactive bg-surface-card text-ink-800"
+                  ? "border-[#0071E3] bg-[#0071E3] text-white hover:bg-[#0077ED]"
+                  : "border-[#D2D2D7] bg-surface-card text-ink-800"
               }`}
             >
               {tab.label}
@@ -541,7 +541,7 @@ function DocRuleCompareWidget({ config }: { config: DocRuleCompareWidgetConfig }
         })}
       </div>
 
-      <div className="space-y-1.5 rounded border border-border-passive bg-surface-card p-3">
+      <div className="space-y-1.5 rounded-xl border border-[#D2D2D7]/80 bg-surface-card p-3">
         <p className="text-xs font-semibold text-brand-800">{activeTab.title}</p>
         {activeTab.lines.map((line, i) => (
           <p key={i} className="text-xs leading-relaxed text-ink-800">

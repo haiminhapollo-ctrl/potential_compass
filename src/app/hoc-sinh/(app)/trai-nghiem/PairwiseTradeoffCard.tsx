@@ -62,62 +62,63 @@ export function PairwiseTradeoffCard({
   if (done) return null;
 
   return (
-    <Card className="space-y-3 border-brand-600 bg-brand-50 p-5">
+    <Card className="space-y-4 rounded-3xl border-[#0071E3]/40">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand-700">
+        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#0071E3]">
           So sánh nhanh · 15 giây
         </p>
-        <CardTitle className="mt-0.5">
+        <CardTitle className="mt-1">
           Trong 2 việc em vừa thử, nếu tuần sau bắt buộc phải làm thêm 1 cái giống thế, em chọn bên nào?
         </CardTitle>
       </div>
 
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <button
           type="button"
           disabled={isPending}
           onClick={() => submit("a")}
-          className="focus-ring flex flex-col items-start gap-2 rounded border border-border-passive bg-white p-3.5 text-left transition hover:border-brand-600"
+          className="focus-ring flex flex-col items-start gap-2.5 rounded-2xl border border-[#D2D2D7]/80 bg-[#F5F5F7] p-4 text-left transition-all duration-200 hover:border-[#0071E3] hover:bg-[#0071E3]/[0.04]"
         >
           {domainA && (
             <Badge colorHex={domainA.colorHex}>
               {domainA.icon} {domainA.name}
             </Badge>
           )}
-          <span className="text-sm font-semibold text-ink-900">{prompt.taskATitle}</span>
+          <span className="text-sm font-semibold text-[#1D1D1F]">{prompt.taskATitle}</span>
         </button>
 
         <button
           type="button"
           disabled={isPending}
           onClick={() => submit("b")}
-          className="focus-ring flex flex-col items-start gap-2 rounded border border-border-passive bg-white p-3.5 text-left transition hover:border-brand-600"
+          className="focus-ring flex flex-col items-start gap-2.5 rounded-2xl border border-[#D2D2D7]/80 bg-[#F5F5F7] p-4 text-left transition-all duration-200 hover:border-[#0071E3] hover:bg-[#0071E3]/[0.04]"
         >
           {domainB && (
             <Badge colorHex={domainB.colorHex}>
               {domainB.icon} {domainB.name}
             </Badge>
           )}
-          <span className="text-sm font-semibold text-ink-900">{prompt.taskBTitle}</span>
+          <span className="text-sm font-semibold text-[#1D1D1F]">{prompt.taskBTitle}</span>
         </button>
       </div>
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Button
           type="button"
-          variant="secondary"
+          variant="neutral"
+          size="sm"
           disabled={isPending}
           onClick={() => submit("unclear")}
         >
           Cả 2 đều chưa rõ
         </Button>
-        <p className="text-xs text-ink-600">
+        <p className="text-xs text-[#6E6E73]">
           Không có đúng sai — chọn bên em thấy dễ chịu hơn khi phải làm thật.
         </p>
       </div>
 
       {error && (
-        <p role="alert" className="text-sm font-semibold text-status-error">
+        <p role="alert" className="notice-error">
           {error}
         </p>
       )}

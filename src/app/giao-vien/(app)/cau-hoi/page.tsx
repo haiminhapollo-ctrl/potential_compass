@@ -78,13 +78,13 @@ export default async function SurveyQuestionsPage() {
                   return (
                     <div
                       key={opt.id}
-                      className="flex flex-col gap-2 rounded bg-surface-page p-2.5 sm:flex-row sm:items-center"
+                      className="flex flex-col gap-2 rounded-xl bg-surface-page p-2.5 sm:flex-row sm:items-center"
                     >
                       {/* Chu cai A/B/C/D cho thay ngay day la 4 phuong an cua MOT
                           cau trac nghiem, khong phai 4 cau tu luan roi rac. */}
                       <span
                         aria-hidden
-                        className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-100
+                        className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#F5F5F7]
                                    text-xs font-semibold text-brand-700 "
                       >
                         {letter}

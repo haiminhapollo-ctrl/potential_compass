@@ -31,12 +31,12 @@ export default async function SurveyReviewPage() {
   const chosen = new Map(responses.map((r) => [r.questionId, r.optionId]));
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-[-0.025em] text-ink-900">
+    <div className="space-y-8">
+      <div className="space-y-2">
+        <h1 className="text-3xl font-bold tracking-tight text-[#1D1D1F]">
           Bài khảo sát của em
         </h1>
-        <p className="mt-1.5 text-sm font-medium leading-relaxed text-ink-500">
+        <p className="text-base leading-relaxed text-[#6E6E73]">
           Đây là những gì em đã chọn ở bài khảo sát. Nếu thấy có câu chưa đúng với mình, em có thể làm lại ở
           cuối trang. Hồ sơ sở thích cũng sẽ tiếp tục thay đổi qua các hoạt động hằng ngày.
         </p>
@@ -45,15 +45,17 @@ export default async function SurveyReviewPage() {
       {questionsInDisplayOrder(questions, session.id).map((q, idx) => {
         const picked = chosen.get(q.id);
         return (
-          <Card key={q.id} className="p-5">
-            <p className="mb-4 flex items-start gap-3">
+          <Card key={q.id} className="rounded-3xl">
+            <p className="mb-5 flex items-start gap-3">
               <span
-                className="nums grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-600
-                           text-xs font-semibold text-white "
+                className="nums grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#1D1D1F]
+                           text-xs font-semibold text-white"
               >
                 {idx + 1}
               </span>
-              <span className="pt-0.5 text-sm font-semibold leading-relaxed text-ink-900">{q.scenario}</span>
+              <span className="pt-0.5 text-base font-semibold leading-snug tracking-tight text-[#1D1D1F]">
+                {q.scenario}
+              </span>
             </p>
 
             <ul className="space-y-2.5">
@@ -62,19 +64,19 @@ export default async function SurveyReviewPage() {
                 return (
                   <li
                     key={opt.id}
-                    className={`flex items-start gap-3 rounded p-3.5 text-sm leading-relaxed ${
+                    className={`flex items-start gap-3 rounded-xl border p-4 text-sm leading-relaxed ${
                       isPicked
-                        ? "bg-brand-100 font-semibold text-brand-800 "
-                        : "bg-surface-page font-medium text-ink-500"
+                        ? "border-[#0071E3] bg-[#0071E3]/[0.05] font-medium text-[#1D1D1F]"
+                        : "border-[#D2D2D7]/60 bg-[#F5F5F7] font-normal text-[#6E6E73]"
                     }`}
                   >
                     <span
                       aria-hidden
-                      className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full ${
-                        isPicked ? "bg-brand-600 " : "bg-surface-sunken "
+                      className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border ${
+                        isPicked ? "border-[#0071E3] bg-[#0071E3]" : "border-[#D2D2D7] bg-[#FFFFFF]"
                       }`}
                     >
-                      {isPicked && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
+                      {isPicked && <span className="h-2 w-2 rounded-full bg-white" />}
                     </span>
                     <span className="pretty">{opt.text}</span>
                     {isPicked && <span className="sr-only">(đáp án em đã chọn)</span>}
@@ -86,14 +88,16 @@ export default async function SurveyReviewPage() {
         );
       })}
 
-      <LinkButton href="/hoc-sinh/khao-sat?lam-lai=1" className="w-full">
-        ↻ Làm lại bài khảo sát
-      </LinkButton>
+      <div className="space-y-3">
+        <LinkButton href="/hoc-sinh/khao-sat?lam-lai=1" variant="primary" className="w-full">
+          ↻ Làm lại bài khảo sát
+        </LinkButton>
 
-      <LinkButton href="/hoc-sinh/ho-so" variant="secondary" className="w-full">
-        <BackChevron className="h-3.5 w-3.5 shrink-0" />
-        Về hồ sơ của em
-      </LinkButton>
+        <LinkButton href="/hoc-sinh/ho-so" variant="neutral" className="w-full">
+          <BackChevron className="h-3.5 w-3.5 shrink-0" />
+          Về hồ sơ của em
+        </LinkButton>
+      </div>
     </div>
   );
 }

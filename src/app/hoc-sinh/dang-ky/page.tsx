@@ -43,26 +43,26 @@ export default async function StudentRegisterPage({
   ).flat();
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col bg-[#F5F5F7]">
       <ZaloBanner />
       <main
         id="noi-dung"
-        className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-4 py-10"
+        className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-8 px-5 py-16 md:py-24"
       >
         <header className="space-y-3 text-center">
           <span className="mx-auto grid h-12 w-12 place-items-center" aria-hidden="true">
             <BrandLogo className="h-12 w-12" />
           </span>
-          <h1 className="font-serif text-2xl font-semibold leading-[1.3] text-ink-900">
+          <h1 className="text-3xl font-semibold tracking-tight text-[#1D1D1F]">
             Tạo tài khoản học sinh
           </h1>
-          <p className="text-sm text-ink-500">
+          <p className="text-sm leading-relaxed text-[#6E6E73]">
             Chọn một mã dễ nhớ để đăng nhập lần sau. Không cần email hay mật khẩu.
           </p>
         </header>
 
-        <Card>
-          <form action={studentRegisterAction} className="space-y-4">
+        <Card className="rounded-3xl">
+          <form action={studentRegisterAction} className="space-y-5">
             {error && (
               <p id="loi-dang-ky" role="alert" className="notice-error">
                 {ERROR_MESSAGES[error] ?? "Có lỗi xảy ra. Em kiểm tra lại và thử lại nhé."}
@@ -72,7 +72,7 @@ export default async function StudentRegisterPage({
             <div>
               <label
                 htmlFor="displayName"
-                className="mb-1.5 block text-sm font-semibold text-ink-900"
+                className="mb-2 block text-sm font-medium text-[#1D1D1F]"
               >
                 Họ và tên
               </label>
@@ -93,7 +93,7 @@ export default async function StudentRegisterPage({
             <div>
               <label
                 htmlFor="studentCode"
-                className="mb-1.5 block text-sm font-semibold text-ink-900"
+                className="mb-2 block text-sm font-medium text-[#1D1D1F]"
               >
                 Mã học sinh em tự chọn
               </label>
@@ -114,7 +114,7 @@ export default async function StudentRegisterPage({
                 aria-invalid={error === "code_invalid" || error === "code_taken" ? true : undefined}
                 required
               />
-              <p id="goi-y-ma" className="mt-1.5 text-xs text-ink-500">
+              <p id="goi-y-ma" className="mt-1.5 text-xs text-[#6E6E73]">
                 Gồm 3–20 ký tự chữ không dấu hoặc số. Nhớ ghi lại mã này để lần sau đăng nhập.
               </p>
             </div>
@@ -122,7 +122,7 @@ export default async function StudentRegisterPage({
             <div>
               <label
                 htmlFor="classSelection"
-                className="mb-1.5 block text-sm font-semibold text-ink-900"
+                className="mb-2 block text-sm font-medium text-[#1D1D1F]"
               >
                 Lớp học
               </label>
@@ -150,24 +150,21 @@ export default async function StudentRegisterPage({
               </select>
             </div>
 
-            <SubmitButton className="w-full" pendingText="Đang tạo tài khoản…">
+            <SubmitButton variant="primary" className="w-full" pendingText="Đang tạo tài khoản…">
               Tạo tài khoản và bắt đầu
             </SubmitButton>
           </form>
         </Card>
 
-        <div className="space-y-2 text-center text-sm text-ink-500">
+        <div className="space-y-2.5 text-center text-sm text-[#6E6E73]">
           <p>
             Đã có mã học sinh?{" "}
-            <Link
-              href="/hoc-sinh/dang-nhap"
-              className="focus-ring font-semibold text-brand-600 underline hover:text-brand-800"
-            >
+            <Link href="/hoc-sinh/dang-nhap" className="focus-ring apple-link font-medium">
               Đăng nhập
             </Link>
           </p>
           <p>
-            <Link href="/" className="focus-ring text-xs text-ink-500 underline hover:text-ink-800">
+            <Link href="/" className="focus-ring text-xs text-[#6E6E73] transition-colors duration-200 hover:text-[#1D1D1F] hover:underline">
               Quay lại trang chủ
             </Link>
           </p>

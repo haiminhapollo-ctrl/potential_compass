@@ -72,13 +72,13 @@ export function WorkSamplePostTask({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {/* Bang-ron canh bao bat buoc khi chua dong bo len server: #92400E tren #FEF3C7 */}
       {isOfflinePending ? (
         <div
           role="alert"
           style={{ backgroundColor: "#FEF3C7", color: "#92400E", borderColor: "#92400E" }}
-          className="rounded border px-4 py-3 text-sm"
+          className="rounded-2xl border px-5 py-4 text-sm"
         >
           <p className="font-semibold">Đã lưu trên máy — chưa gửi lên máy chủ</p>
           <p className="mt-1 leading-relaxed">
@@ -90,7 +90,7 @@ export function WorkSamplePostTask({
       ) : (
         <div
           role="status"
-          className="rounded border border-status-success bg-status-success-wash px-4 py-3 text-sm text-status-success-deep"
+          className="notice-success"
         >
           <p className="font-semibold">Đã nộp bài lên máy chủ</p>
           <p className="mt-0.5">
@@ -101,20 +101,20 @@ export function WorkSamplePostTask({
       )}
 
       {/* San pham cam ve dong (HTML/CSS phang, dung truc tiep tu TaskAttempt cuc bo) */}
-      <Card className="space-y-3 border-brand-600 p-4">
-        <div className="border-b border-border-passive pb-2.5">
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand-700">
+      <Card className="space-y-4 rounded-3xl border-[#0071E3]/40">
+        <div className="border-b border-[#D2D2D7]/60 pb-3">
+          <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#0071E3]">
             {deliverable.eyebrow}
           </p>
-          <CardTitle className="mt-0.5">{deliverable.title}</CardTitle>
-          <p className="nums mt-0.5 text-xs text-ink-500">
+          <CardTitle className="mt-1">{deliverable.title}</CardTitle>
+          <p className="nums mt-1 text-xs text-[#6E6E73]">
             Người lập: {studentCode} · Thời gian làm:{" "}
             {Math.max(1, Math.round(attempt.totalActiveSec / 60))} phút
           </p>
         </div>
 
         {deliverable.disclaimer && (
-          <p className="rounded border border-status-error bg-status-error-wash px-3 py-2 text-xs font-semibold text-status-error-deep">
+          <p className="notice-error text-xs font-medium">
             {deliverable.disclaimer}
           </p>
         )}
@@ -123,13 +123,13 @@ export function WorkSamplePostTask({
           {deliverable.fields.map((field) => (
             <div
               key={field.label}
-              className="rounded border border-border-passive bg-surface-page p-2.5"
+              className="rounded-xl border border-[#D2D2D7]/60 bg-[#F5F5F7] p-3.5"
             >
-              <dt className="text-xs font-semibold uppercase tracking-[0.04em] text-ink-500">
+              <dt className="text-xs font-semibold uppercase tracking-wider text-[#6E6E73]">
                 {field.label}
               </dt>
               <dd
-                className={`mt-1 text-ink-900 ${
+                className={`mt-1 text-[#1D1D1F] ${
                   field.multiline ? "whitespace-pre-wrap leading-relaxed" : "font-semibold"
                 }`}
               >
@@ -162,100 +162,100 @@ export function WorkSamplePostTask({
       />
 
       {/* Tom tat ky nang & lo trinh (HTML/CSS phang) */}
-      <Card className={`p-4 ${lowTolerance ? "border-status-warning bg-status-warning-surface" : ""}`}>
-        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-status-warning">
+      <Card className={`rounded-3xl ${lowTolerance ? "border-status-warning/40 bg-status-warning-surface" : ""}`}>
+        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-status-warning">
           {lowTolerance ? "Phát hiện loại trừ có giá trị" : "Góc nhìn tự đối chiếu"}
         </p>
-        <p className="mt-1.5 text-sm font-medium leading-relaxed text-ink-900">
+        <p className="mt-2 text-sm leading-relaxed text-[#1D1D1F]">
           {loadedDebrief?.postTaskSummary.disconfirmationInsight ??
             task.postTaskLoop.disconfirmationInsight}
         </p>
       </Card>
 
-      <Card className="space-y-4 p-4">
+      <Card className="space-y-5 rounded-3xl">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand-700">
+          <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#0071E3]">
             Tóm tắt kỹ năng & Lộ trình sau lớp 9
           </p>
-          <CardTitle className="mt-0.5">Kỹ năng đã thực hành trong bài</CardTitle>
+          <CardTitle className="mt-1">Kỹ năng đã thực hành trong bài</CardTitle>
         </div>
 
-        <ul className="space-y-1.5">
+        <ul className="space-y-2">
           {task.postTaskLoop.pathwayBridge.keyFoundationSkills.map((skill, i) => (
             <li
               key={i}
-              className="rounded border border-border-passive bg-surface-sunken px-3 py-2 text-sm font-semibold text-ink-900"
+              className="rounded-xl border border-[#D2D2D7]/60 bg-[#F5F5F7] px-4 py-2.5 text-sm font-medium text-[#1D1D1F]"
             >
               • {skill}
             </li>
           ))}
         </ul>
 
-        <div className="space-y-2.5 border-t border-border-passive pt-3">
+        <div className="space-y-3 border-t border-[#D2D2D7]/60 pt-4">
           {task.postTaskLoop.pathwayBridge.vocationalPath ? (
-            <div className="rounded border border-border-passive bg-surface-page p-3">
-              <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-600">
+            <div className="rounded-2xl border border-[#D2D2D7]/60 bg-[#F5F5F7] p-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#6E6E73]">
                 Hướng 1 · Hệ nghề 9+ / Trung cấp – Cao đẳng
               </p>
-              <p className="mt-1 text-sm leading-relaxed text-ink-900">
+              <p className="mt-1.5 text-sm leading-relaxed text-[#1D1D1F]">
                 {task.postTaskLoop.pathwayBridge.vocationalPath}
               </p>
             </div>
           ) : (
-            <div className="rounded border border-status-warning bg-status-warning-surface p-3">
-              <p className="text-xs font-semibold uppercase tracking-[0.06em] text-status-warning">
+            <div className="rounded-2xl border border-status-warning/40 bg-status-warning-surface p-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-status-warning">
                 Lưu ý bắt buộc về lộ trình
               </p>
-              <p className="mt-1 text-sm font-semibold leading-relaxed text-status-warning">
+              <p className="mt-1.5 text-sm font-medium leading-relaxed text-status-warning">
                 Nhóm nghề này không có hệ học nghề thẳng sau lớp 9 — bắt buộc hoàn thành THPT rồi
                 học Cao đẳng/Đại học.
               </p>
             </div>
           )}
-          <div className="rounded border border-border-passive bg-surface-page p-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-600">
+          <div className="rounded-2xl border border-[#D2D2D7]/60 bg-[#F5F5F7] p-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#6E6E73]">
               {task.postTaskLoop.pathwayBridge.vocationalPath
                 ? "Hướng 2 · THPT → Cao đẳng / Đại học"
                 : "Lộ trình chính · THPT → Cao đẳng / Đại học"}
             </p>
-            <p className="mt-1 text-sm leading-relaxed text-ink-900">
+            <p className="mt-1.5 text-sm leading-relaxed text-[#1D1D1F]">
               {task.postTaskLoop.pathwayBridge.academicPath}
             </p>
           </div>
         </div>
 
-        <div className="border-t border-border-passive pt-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-500">
+        <div className="border-t border-[#D2D2D7]/60 pt-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#6E6E73]">
             Bước thử nhỏ trong tuần
           </p>
-          <p className="mt-1 text-sm leading-relaxed text-ink-800">
+          <p className="mt-1.5 text-sm leading-relaxed text-[#1D1D1F]">
             {task.postTaskLoop.microNextStep}
           </p>
         </div>
 
-        <div className="border-t border-border-passive pt-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-500">
+        <div className="border-t border-[#D2D2D7]/60 pt-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#6E6E73]">
             Đoạn tóm tắt gửi bố mẹ / thầy cô chủ nhiệm
           </p>
-          <blockquote className="mt-1.5 rounded border border-border-passive bg-surface-page p-3 text-sm leading-relaxed text-ink-800">
+          <blockquote className="mt-2 rounded-2xl border border-[#D2D2D7]/60 bg-[#F5F5F7] p-4 text-sm leading-relaxed text-[#1D1D1F]">
             “{task.postTaskLoop.parentSummarySnippet}”
           </blockquote>
           <Button
             type="button"
             variant="secondary"
             onClick={handleCopyParentSnippet}
-            className="mt-2.5 w-full"
+            className="mt-3 w-full"
           >
             {copiedParent ? "Đã sao chép gửi bố mẹ / thầy cô" : "Sao chép gửi bố mẹ / thầy cô"}
           </Button>
         </div>
       </Card>
 
-      <Card className="space-y-3 p-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-500">
+      <Card className="space-y-4 rounded-3xl">
+        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#6E6E73]">
           So sánh với nhóm nghề đối lập
         </p>
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           {task.contrastingDomainCodes.map((code) => {
             const d = getDomain(code);
             if (!d) return null;
@@ -263,7 +263,7 @@ export function WorkSamplePostTask({
             return (
               <div
                 key={code}
-                className="flex flex-wrap items-center justify-between gap-2 rounded border border-border-passive bg-surface-page p-3"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#D2D2D7]/60 bg-[#F5F5F7] px-4 py-3"
               >
                 <Badge colorHex={d.colorHex}>
                   {d.icon} {d.name}
@@ -271,12 +271,12 @@ export function WorkSamplePostTask({
                 {nextTask ? (
                   <Link
                     href={`/hoc-sinh/trai-nghiem/${nextTask.id}?policy=contrasting`}
-                    className="text-sm font-semibold text-brand-700 underline"
+                    className="apple-link text-sm font-medium"
                   >
                     Thử ngay →
                   </Link>
                 ) : (
-                  <span className="text-xs text-ink-500">Sắp mở sau bản mẫu</span>
+                  <span className="text-xs text-[#6E6E73]">Sắp mở sau bản mẫu</span>
                 )}
               </div>
             );
