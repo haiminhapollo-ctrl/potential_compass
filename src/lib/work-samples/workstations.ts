@@ -1,5 +1,7 @@
 import type { DomainCode } from "../types";
 import { WORKSTATION_SPECS_V32_BATCH1 } from "./workstations-v32-batch1";
+import { WORKSTATION_SPECS_V32_BATCH2A } from "./workstations-v32-batch2a";
+import { WORKSTATION_SPECS_V32_BATCH2B } from "./workstations-v32-batch2b";
 
 // ============================================================================
 // WORKSTATION v3.1 SPECIFICATIONS — TOAN BO 8 NHOM LINH VUC (9 BAI DEEP)
@@ -2065,6 +2067,8 @@ export const WORKSTATION_SPECS: Record<string, WorkstationSpec> = {
 const ALL_WORKSTATION_SPECS: Record<string, WorkstationSpec> = {
   ...WORKSTATION_SPECS,
   ...WORKSTATION_SPECS_V32_BATCH1,
+  ...WORKSTATION_SPECS_V32_BATCH2A,
+  ...WORKSTATION_SPECS_V32_BATCH2B,
 };
 
 export function getWorkstationSpec(taskId: string): WorkstationSpec | null {
