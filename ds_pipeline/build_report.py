@@ -17,6 +17,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from ds_pipeline.activity_audit import run_activity_audit
 from ds_pipeline.behavioral_clustering import run_behavioral_clustering
 from ds_pipeline.io_utils import load_dataset
 from ds_pipeline.monte_carlo import run_monte_carlo_benchmark
@@ -227,6 +228,30 @@ def _plot_fig4_clustering(bic_table: pd.DataFrame, optimal_k: int, ari_arr: np.n
     plt.close(fig)
 
 
+def _plot_fig5_activity_audit(task_summary: pd.DataFrame, s_min: float, out_path: Path) -> None:
+    fig, ax = plt.subplots(figsize=(8.8, 4.2))
+    valid = task_summary.dropna(subset=["s_star"]).copy()
+    if not valid.empty:
+        valid = valid.sort_values("s_star", ascending=True).reset_index(drop=True)
+        y = np.arange(len(valid))
+        colors = ["#B45309" if v >= s_min else "#1E3A5F" for v in valid["s_star"].values]
+        bars = ax.barh(y, valid["s_star"].values, color=colors, height=0.6)
+        ax.axvline(s_min, color="#B45309", linestyle="--", linewidth=1.3, label=f"Audit floor s_min = {s_min:.2f}")
+        ax.set_yticks(y)
+        ax.set_yticklabels([f"{r['task_id'].replace('task_', '')} ({r['top_signal']})" for _, r in valid.iterrows()], fontsize=8.5)
+        for b, val in zip(bars, valid["s_star"].values):
+            ax.text(min(0.98, val + 0.015), b.get_y() + b.get_height() / 2.0, f"{val:.2f}", va="center", fontsize=8.5, color="#0F172A")
+        ax.legend(frameon=False, loc="lower right")
+    ax.set_xlim(0.0, 1.05)
+    ax.set_title("Pure-Bayesian Budgeted Activity Audit — Worst-Signal Exceedance s_i*", fontweight="bold", color="#0F172A")
+    ax.set_xlabel("Posterior Exceedance Probability P(theta_i > theta_{base,-i} + delta_m | data)")
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    fig.tight_layout()
+    fig.savefig(out_path, format="svg", bbox_inches="tight")
+    plt.close(fig)
+
+
 def _df_to_markdown(df: pd.DataFrame, float_fmt: str = ".3f") -> str:
     if df.empty:
         return "_Insufficient data to estimate._"
@@ -260,6 +285,7 @@ def build_report(data_dir: Path, out_dir: Path, bootstraps: int = 200) -> Path:
         k_range=(2, 7),
         n_bootstraps=bootstraps,
     )
+    audit = run_activity_audit(ds.attempts, ds.tasks)
 
     _plot_fig1_monte_carlo(mc.curves, fig_dir / "fig1_monte_carlo_convergence.svg")
     _plot_fig2_survival(
@@ -271,6 +297,7 @@ def build_report(data_dir: Path, out_dir: Path, bootstraps: int = 200) -> Path:
     )
     _plot_fig3_mixed_effects(lme.task_effects, lme.icc, fig_dir / "fig3_mixed_effects_calibration.svg")
     _plot_fig4_clustering(clust.bic_table, clust.optimal_k, clust.bootstrap_ari, fig_dir / "fig4_gmm_bic_bootstrap_ari.svg")
+    _plot_fig5_activity_audit(audit.task_summary, audit.s_min, fig_dir / "fig5_activity_audit.svg")
 
     final_mc = mc.curves[mc.curves["step"] == mc.curves["step"].max()].copy()
     final_mc = final_mc[["policy", "rmse", "top1_acc", "top3_acc"]].reset_index(drop=True)
@@ -372,7 +399,31 @@ Rather than imputing zeros into a 60–80% sparse `student × 8-domain` matrix, 
 
 ---
 
-## 5. Methodological Pitfalls Explicitly Avoided
+## 5. Pure-Bayesian Budgeted Activity Quality Audit *(Label-Free, Format-Adjusted)*
+
+Replaces low-power binary BH FDR tests and naive proxy metrics with a unified **two-tier Beta–Binomial triage framework** over 3 label-free signals (`unclear_rate`, `step1_bounce_rate`, `task_difficulty_friction`):
+- **Tier 1 (Systemic Format Alert):** Jeffreys prior `Beta(0.5, 0.5)` per `(format, signal)` with minimum guard `N_format >= 10`. Fires when `P(theta_format > c_m | data) > 0.80` (`c_m`: `0.30` unclear, `0.35` step-1 bounce, `0.60` difficulty friction).
+- **Tier 2 (Task-Level Relative Exceedance):** Per-signal guards `n_{{i,m}} >= 5` and `n_{{-i,m}} >= 5` evaluated independently; Jeffreys-smoothed Leave-One-Out baseline `p_tilde_{{-i,m}}` with **fixed shrinkage strength** `M0 = {audit.m0:.1f}` (effective prior sample size) and per-signal practical margins `delta_m` (`0.10` unclear, `0.10` step-1 bounce, `0.15` difficulty friction). Integrates over both task and LOO baseline posteriors to avoid boundary degeneracy (`Beta(0, ...)` / `NaN`).
+- **Budgeted Audit Queue:** Aggregates `s_i* = max_{{m in valid(i)}} s_{{i,m}}`, filters `s_i* >= {audit.s_min:.2f}`, sorts deterministically by `(-s_i*, signal_priority, -n_i_max, task_id)`, and caps at **Top-{audit.top_k} unique tasks** (returns empty queue when all tasks are clean).
+- **Limitations:** Attempt-level i.i.d. approximation (planned extension to GLMM with `(1 | student_id) + (1 | school_id)` random intercepts at scale); conditional independence approximation given `p_tilde_{{-i,m}}`; output is a **Human-in-the-Loop Audit Queue**, not an automated verdict on content validity.
+
+![Pure-Bayesian Activity Audit](figures/fig5_activity_audit.svg)
+
+### Tier 1 — Systemic Format Alerts
+{_df_to_markdown(audit.format_alerts)}
+
+### Tier 2 — Budgeted Human-in-the-Loop Audit Queue (Capped Top-{audit.top_k}, `s_i* >= {audit.s_min:.2f}`)
+{_df_to_markdown(audit.audit_queue) if not audit.audit_queue.empty else "_Queue empty — no tasks exceed s_min._"}
+
+### Task-Level Worst-Signal Summary
+{_df_to_markdown(audit.task_summary)}
+
+### Fixed Shrinkage Strength (`M0`) Rank Stability Check (`M0 in {{3, 5, 10, 20}}`)
+{_df_to_markdown(audit.rank_stability)}
+
+---
+
+## 6. Methodological Pitfalls Explicitly Avoided
 
 1. **No Cargo-Cult Supervised ML:** Avoids training XGBoost / deep networks on small `N` with no 5-year career outcome labels (`y`).
 2. **No Survey Fatigue / Multicollinearity:** Minimized post-task reflection to strictly 3 one-tap items (`frictionTolerance`, `perceivedDifficulty`, `wouldTryAgain`), removing redundant 1–5 star ratings and free-text notes.
